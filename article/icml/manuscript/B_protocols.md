@@ -634,6 +634,29 @@ is recomputed.
   [+0.71, +1.66] 18/20; ER-ACE +0.79 [+0.37, +1.20] 15/20; MLP-P hard +3.22 [+1.95, +4.49] 9/10;
   p_Holm <= 8.7e-4.
 
+## B.15 F17: Qwen-FT, hard mask on selected vs FIXED random units, 20 seeds
+
+- **Setting.** Qwen-FT, identical to F16 (same code at cc81913, run from a separate worktree).
+- **Question.** Same as F16, re-tested with a sample size chosen for power. F16 stays REFUTED in the
+  record regardless of this outcome; the paper reports both runs.
+- **Arms.** hard_b0.75, hard_random_fixed_b0.75, hard_permuted_b0.75.
+- **Seeds.** 600 to 619 (20), checked unused. The earlier proposal named 500-519; 500-509 had been used
+  by an exploratory pilot.
+- **Power calculation (declared before the run, from F16 only).** d = 1.5 pp, sd of the paired
+  difference ~2.2 pp from the F16 interval; n = ((1.96 + 0.84) x 2.2 / 1.5)^2 ~ 17, ~19 with the t
+  correction; n = 20.
+- **Primary endpoint.** Task-0 retention, hard_b0.75 - hard_random_fixed_b0.75, final evaluation.
+- **Test and decision rule.** Paired two-sided t, alpha 0.05, single test. CONFIRMED if mean > 0 and
+  p < 0.05; REFUTED if the 95% CI includes 0 or mean <= 0. No early stopping.
+- **Integrity gates.** As in F16: binary hard mask, equal protected counts across the three arms, fixed
+  set constant across boundaries and different from the hard set, permuted set re-drawn.
+- **Secondary endpoints.** FAA and last-task acquisition (hard - fixed); fixed - permuted;
+  hard - permuted; sign test; absolute retention of the three arms.
+- **Declared deviations and amendments.** Second attempt after a refuted run, declared as such.
+- **Protocol commit.** 9820421, docs/protocols/confirmatory_qwen_hard_random_fixed_f17.md.
+- **Outcome.** Integrity OK. CONFIRMED: +5.25 pp [+3.25, +7.25], 19/20, p 2.7e-5. FAA +5.03 pp,
+  acquisition +0.02 pp.
+
 ## Unresolved
 
 1. **Protocol file paths.** Not recorded in Appendix A or in the protocol texts for F12, F14, F15,

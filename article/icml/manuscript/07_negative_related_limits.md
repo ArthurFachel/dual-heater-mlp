@@ -8,7 +8,7 @@ method fails some of them.
 |---|---|---|---|
 | exact - frozen_A = -0.0092 forgetting, 5+/5-, p = 1.000 | Qwen-LoRA | C, null | the mask adds nothing to LoRA-FA; 1.8x slower |
 | original "confirmed" exact - lr control was matched on the wrong surface | Qwen-LoRA | C, invalidated | E 0.532 vs 0.850 (Section 6.1) |
-| M - R(fixed) = +1.50 pp [-0.07, +3.07], p = 0.060 | Qwen-FT | C, REFUTED | selection under a hard mask is not robust |
+| M - R(fixed) = +1.50 pp [-0.07, +3.07], p = 0.060 | Qwen-FT | C, REFUTED | selection under a hard mask is not robust across seed bands; a 20-seed re-run (F17) confirmed at +5.25 pp, and F16 stays refuted |
 | gradient term of the importance criterion: abs(z * dL/dz) - abs(z) = -0.17 pp, 5+/5- | BERT | C, null (Section 5.5) | the expensive part of the criterion buys nothing |
 | exact - random_fixed on the generative stream = +0.06 pp AP [-0.14, +0.27], 5/10 | Qwen-LoRA-Gen | C, null bounded within 1 pp | selection of B rows adds nothing on the second stream either |
 | our mask on DER++ under representative replay memory: -0.61 pp FAA, 1/20, p_Holm 8.0e-5; the pre-registered sign inversion between selectors did not replicate (high-loss: +0.20 pp, p_Holm 0.115) | CIFAR-replay | C, failed (RD) | with a good replay selector our mask costs accuracy |

@@ -47,13 +47,13 @@ Every confirmatory contrast in this paper followed the same procedure:
    calibration on seed 950 whose acceptance threshold was amended post hoc
    (12/15 to 11/15 tasks acquired); the amendment is committed (6d487a5).
 4. No seed is dropped. A crashed run is re-run with the same seed and the fact
-   is reported. In F11 to F16 no seed crashed. [TODO: check PM and RC logs.]
+   is reported. In F11 to F17 and T3c no seed crashed. [TODO: check PM and RC logs.]
 5. Decision rule: paired two-sided t test (or exact sign test where declared),
    alpha = 0.05, Holm over the family when there is more than one contrast.
    CONFIRMED if the mean is in the predicted direction and p (adjusted) < 0.05;
    REFUTED if the 95% CI includes zero or the mean has the wrong sign.
 
-Where a protocol declares integrity checks (F15, F16, PM, 3b, 3c, RA/RB, T3c; F11
+Where a protocol declares integrity checks (F15, F16, F17, PM, 3b, 3c, RA/RB, T3c; F11
 to F14 and RC declare none, PEN2 and RD only pre-run checks), they run before any
 endpoint is read: matched E between arms, equal
 protected counts, that the control actually received its scale and the method
@@ -74,6 +74,7 @@ never use them as the basis of a claim stated without that tag.
 | F14 | Qwen-FT | M - U | 10 (200-209) | c495d14 |
 | F15 | Qwen-FT | M - R (re-drawn) | 10 (300-309) | dab50ed |
 | F16 | Qwen-FT | M - R (fixed) | 10 (400-409) | cc81913 |
+| F17 | Qwen-FT | M - R (fixed), second attempt with power calculation; F16 stays refuted | 20 (600-619) | 9820421 |
 | PM | Qwen-LoRA | frozen_A - U, matched on the full surface | 10 | d9b57fc |
 | RC | Qwen-LoRA | frozen_A - V; exact - frozen_A | 10 | f5d77ce |
 | 3b | Qwen-LoRA-Gen | U - V with U matched to exact and to frozen_A (primary, Holm over 2); M - U and frozen_A - U (secondary). Pre-registered with declared deviations (Section 4.2, item 3) | 10 (1000-1009) | deea8d2 |

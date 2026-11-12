@@ -23,7 +23,8 @@ has a fixed size or sign, and selection, the term that justifies an importance
 criterion, is the least stable. The plasticity term ranges from +30.4 to
 -6.0 pp across settings and the shape term changes sign. Selection carries most
 of the gain in the MLP with replay baselines (+0.79 to +1.19 pp, all four
-confirmed), about a third in BERT, is small and once refuted in Qwen, and is
+confirmed), about a third in BERT, is confirmed in two of three bands and
+refuted in one in Qwen, and is
 zero under LoRA on both streams (within 1 pp of AP on the generative one), where
 freezing the LoRA down-projection explains the gain.
 Comparisons against the unconstrained learner, or against a random mask alone,
@@ -82,9 +83,8 @@ evidence that the importance criterion matters.
    +30.4 pp of retention to -6.0 pp of accuracy, and the shape term changes sign
    across hosts. Selection beats fixed random units in all five MLP contrasts
    (+0.79 to +3.22 pp) and is most of the gain with replay baselines; it is
-   +9.8 pp in BERT, present in the language model, +4.10 pp in Qwen in one
-   pre-registered band and refuted at +1.50 pp against a fixed random set in
-   the next, and zero under LoRA on both streams, where freezing the LoRA
+   +9.8 pp in BERT, present in the language model, +4.10, +1.50 (refuted) and +5.25 pp in
+   three pre-registered seed bands in Qwen, and zero under LoRA on both streams, where freezing the LoRA
    down-projection, a published method (LoRA-FA), explains the gain.
 4. *Rankings move.* Among five LoRA variants, an arm that removed 94% of the
    plasticity ranks second unmatched, above vanilla, and below vanilla once

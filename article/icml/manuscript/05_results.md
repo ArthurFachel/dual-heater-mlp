@@ -36,7 +36,7 @@ count it among the 11 primaries.
 | BERT, hard (T1 retention, pp) | +30.44 E | **-5.93**, 0/10 E | +9.83, 10/10 E | +3.90, 10/10 E |
 | BERT, soft (T1 retention, pp), 5 pairs | +5.48 to +12.10 c | not run | not run | **+2.93 to +5.20, 19-20/20 per pair, C (5/5)** |
 | LM-410M, soft (MiniPile loss, nats) | not run | +0.00436, 6/6 E | +0.00339, 6/6 E | **+0.00764 [+0.00743, +0.00785] 10/10 C** |
-| Qwen-FT, hard (T1 retention, pp) | +1.60 [+0.29, +2.91] 8/10 c | +1.97 [+0.23, +3.71] 5/10 c | **+4.10 [+0.61, +7.59] 9/10 C** (re-drawn R); **+1.50 [-0.07, +3.07] 8/10 C, REFUTED** (fixed R) | **+5.67 [+3.00, +8.33] 9/10 C** |
+| Qwen-FT, hard (T1 retention, pp) | +1.60 [+0.29, +2.91] 8/10 c | +1.97 [+0.23, +3.71] 5/10 c | **+4.10 [+0.61, +7.59] 9/10 C** (re-drawn R); **+1.50 [-0.07, +3.07] 8/10 C, REFUTED** (fixed R, F16); **+5.25 [+3.25, +7.25] 19/20 C** (fixed R, F17, 20 seeds) | **+5.67 [+3.00, +8.33] 9/10 C** |
 | Qwen-LoRA (FAA, pp) | -6.04 c | **+9.92, 10/10 C** (frozen A vs matched lr) | +0.69, 5/5 C, null (exact vs frozen A) | n/a |
 | Qwen-LoRA-Gen (AP, pp) | **+2.94 [+1.45, +4.43] 10/10 C** (E of exact); **+2.89 [+1.52, +4.26] 10/10 C** (E of frozen A) | +5.97 [+4.64, +7.30] 10/10 S (random_fixed vs lr matched to exact) | **+0.06 [-0.14, +0.27] 5/10 C, null bounded within 1 pp** (exact vs random_fixed) | +6.04 [+4.72, +7.36] 10/10 S (exact vs its matched lr) |
 
@@ -113,8 +113,14 @@ Where we could measure it:
   (p = 0.060). In the same run fixed and re-drawn random were equivalent
   (+0.30 pp [-1.06, +1.66]), so the weaker F15 control does not explain the
   drop; the selection effect itself shrank (+1.80 pp over re-drawn in the
-  F16 band). We read this as a positive but small and unstable term, not as
-  2/3 of the gain, which is what F15 alone suggested.
+  F16 band). A second attempt with 20 seeds and a power calculation (F17,
+  protocol 9820421, seeds 600-619, same code and rule, F16 kept as refuted)
+  confirmed: +5.25 pp [+3.25, +7.25], 19/20, p = 2.7e-5, with FAA +5.03 pp
+  and no acquisition cost (+0.02 pp). Across three pre-registered bands the
+  term is +4.10, +1.50 and +5.25 pp: positive in all three, significant in
+  two. The F16 band has the lowest absolute retention (4.8% for the hard arm,
+  against 7.9% and 8.5%), consistent with the floor of Section 6.2, which we
+  do not use to reinterpret F16.
 - Qwen-LoRA: exact - frozen_A = -0.0092 forgetting, 5+/5-, p = 1.000 (C).
   Selection adds nothing to LoRA-FA. The masked arm costs 1.8x the wall time
   (611 s vs 336 s per seed).
