@@ -1,0 +1,14 @@
+manifests: results/f17_confirm_qwen_hard_random_fixed/seed*/manifest.json
+seeds completas (hard e fixo): 20 [600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617, 618, 619]
+integridade (máscara hard, contagem igual, fixo constante e != hard, permutado ressorteado): OK
+
+Primário retenção t0 hard_b0.75 - hard_random_fixed_b0.75: +5.25 pp IC95 [+3.25; +7.25] p 2.74e-05 a favor 19/20 p sinal 0.0000 -> CONFIRMADO
+
+Secundários (descritivos):
+  hard_b0.75 - hard_random_fixed_b0.75 final_average_accuracy: +5.03 pp [+3.29; +6.76] 18/20 p 0.000
+  hard_b0.75 - hard_random_fixed_b0.75 acquisition_last_task: +0.02 pp [-1.29; +1.32] 9/20 p 0.979
+  hard_random_fixed_b0.75 - hard_permuted_b0.75 retention_first_task: -1.00 pp [-2.32; +0.32] 4/20 p 0.129
+  hard_b0.75 - hard_permuted_b0.75 retention_first_task: +4.25 pp [+2.29; +6.21] 16/20 p 0.000
+  média hard_b0.75 (n 20): ret 0.0850 FAA 0.4584 aq 0.8290
+  média hard_random_fixed_b0.75 (n 20): ret 0.0325 FAA 0.4082 aq 0.8288
+  média hard_permuted_b0.75 (n 20): ret 0.0425 FAA 0.4176 aq 0.8312
