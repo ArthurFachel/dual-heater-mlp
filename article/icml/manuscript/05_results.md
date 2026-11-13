@@ -34,20 +34,27 @@ count it among the 11 primaries.
 | MLP-S + ER-ACE | -0.56 [-1.07, -0.06] 4/20 S | -0.37 [-0.70, -0.05] 6/20 S | **+0.79 [+0.37, +1.20] 15/20 C** | **+0.39 [+0.15, +0.64] 15/20 C** (F11); +0.41 S (T3c) |
 | MLP-P, hard (FAA, pp) | +3.17 [+0.30, +6.04] 8/10 S | +12.34 [+8.78, +15.90] 10/10 S | **+3.22 [+1.95, +4.49] 9/10 C** | +15.56 [+12.11, +19.02] 10/10 S (T3c); +13.47 E (F8) |
 | BERT, hard (T1 retention, pp) | +30.44 E | **-5.93**, 0/10 E | +9.83, 10/10 E | +3.90, 10/10 E |
-| BERT, soft (T1 retention, pp), 5 pairs | +5.48 to +12.10 c | not run | not run | **+2.93 to +5.20, 19-20/20 per pair, C (5/5)** |
-| LM-410M, soft (MiniPile loss, nats) | not run | +0.00436, 6/6 E | +0.00339, 6/6 E | **+0.00764 [+0.00743, +0.00785] 10/10 C** |
+| BERT, soft (T1 retention, pp), 5 pairs | +4.88 to +11.20 S | -0.75 to -0.40 S | **+3.62 to +6.07, 20/20 per pair, C (5/5)** (T3b) | +3.05 to +5.50 S (T3b); **+2.93 to +5.20, 19-20/20 per pair, C (5/5)** (F12) |
+| LM-410M, soft (MiniPile loss, nats) | -0.00063 [-0.00102, -0.00024] 1/10 S (T3a) | +0.00427 [+0.00411, +0.00442] 10/10 S (T3a); +0.00436, 6/6 E (F3) | **+0.00337 [+0.00319, +0.00356] 10/10 C** (T3a) | **+0.00764 [+0.00743, +0.00785] 10/10 C** |
 | Qwen-FT, hard (T1 retention, pp) | +1.60 [+0.29, +2.91] 8/10 c | +1.97 [+0.23, +3.71] 5/10 c | **+4.10 [+0.61, +7.59] 9/10 C** (re-drawn R); **+1.50 [-0.07, +3.07] 8/10 C, REFUTED** (fixed R, F16); **+5.25 [+3.25, +7.25] 19/20 C** (fixed R, F17, 20 seeds) | **+5.67 [+3.00, +8.33] 9/10 C** |
 | Qwen-LoRA (FAA, pp) | -6.04 c | **+9.92, 10/10 C** (frozen A vs matched lr) | +0.69, 5/5 C, null (exact vs frozen A) | n/a |
 | Qwen-LoRA-Gen (AP, pp) | **+2.94 [+1.45, +4.43] 10/10 C** (E of exact); **+2.89 [+1.52, +4.26] 10/10 C** (E of frozen A) | +5.97 [+4.64, +7.30] 10/10 S (random_fixed vs lr matched to exact) | **+0.06 [-0.14, +0.27] 5/10 C, null bounded within 1 pp** (exact vs random_fixed) | +6.04 [+4.72, +7.36] 10/10 S (exact vs its matched lr) |
 
-The MLP-S and MLP-P rows come from T3c (protocol ac20479): the four arms B, U, R
-and M ran in one process per seed on new seed bands (20 and 10 seeds), so the
-three terms share seeds and sum to M - B. The M - U column also lists F11 (an
-earlier band) for reference. The LM-410M shape and selection terms come from F3 with 6 seeds; the
-plasticity term was not measured there. In Qwen-LoRA-Gen the three terms come from the same
-10 seeds and sum to M - V = +8.97 pp (2.94 + 5.97 + 0.06), the only GPU row
-with a complete decomposition on shared seeds; the frozen-A arm, a published
-method, sits at +8.69 pp. Every cell is traced to a file in Appendix A.
+The MLP-S and MLP-P rows come from T3c (protocol ac20479) and the BERT-soft row
+from T3b (protocol 1404837): in both, the four arms V, M, U and R ran in one
+process per seed on a new seed band (20 seeds per pair in BERT, 20 and 10 in the
+MLPs), so the three terms share seeds and sum to M - V, cell by cell (banking:
++7.25 - 0.52 + 3.87 = +10.60 pp). The M - U column also lists F11 (an earlier
+MLP band) and F12 (an earlier BERT-soft band) for reference. The LM-410M row
+uses the F13 seed band (100-109) plus the two arms added by T3a (protocol
+6552052) on those same seeds; that pairing across runs, rather than a new band,
+is the declared deviation, and the M - U cell also lists F3 (6 seeds, E). Seven
+rows have all three terms on shared seeds: the four MLP-S rows and MLP-P (T3c),
+BERT-soft (T3b) and Qwen-LoRA-Gen (3c and 3b). In Qwen-LoRA-Gen the three terms
+sum to M - V = +8.97 pp (2.94 + 5.97 + 0.06) and the frozen-A arm, a published
+method, sits at +8.69 pp. The BERT-hard row is exploratory and derives U - V
+from means. The Qwen-FT row is the remaining mixture: its terms come from three
+separate pre-registered bands. Every cell is traced to a file in Appendix A.
 
 Reading across rows gives findings 1 and 3 of the introduction; Section 5.5 gives finding 2.
 
@@ -76,8 +83,13 @@ the matched control, it looks like it works. Both are true.
 5.93 pp worse in retention than spreading the same plasticity uniformly (10/10
 seeds, E): freezing 75% of randomly chosen units is worse than shrinking every
 step. In LM-410M with a soft mask, the same-shape random arm is better than
-uniform (+0.00436 nats, 6/6, E), and in Qwen-FT with a hard mask the re-drawn
-random arm is better than reduced lr (+1.97 pp, c, but only 5/10 seeds). In
+uniform (+0.00427 nats, 10/10, S; +0.00436 in the 6-seed exploratory band), and
+in Qwen-FT with a hard mask the re-drawn random arm is better than reduced lr
+(+1.97 pp, c, but only 5/10 seeds). In BERT-soft, where the random mask is soft
+and of the same shape as the method's own, the term is null or slightly
+negative: -0.40 to -0.75 pp of retention in all five pairs (3 to 6 of 20 seeds
+in favour, S), so permuting the protection values between units does not help
+that host. In
 Qwen-LoRA the structural term (freezing A) is the largest gain in the table:
 +9.92 pp of FAA and -0.1260 forgetting against a learning-rate control with
 identical surface plasticity, 10/10 seeds on both endpoints, p_Holm = 0.0039,
@@ -86,7 +98,8 @@ AP over the matched lr for frozen A, and +5.97 pp [+4.64, +7.30] for the
 random-row mask with E matched to exact within 0.0006 (10/10, S).
 
 A random mask is therefore not a neutral control. Depending on the host it
-inflates (BERT) or deflates (LM-410M) the apparent value of selection. Reporting
+inflates (BERT with a hard budget), is neutral or slightly negative (BERT-soft)
+or deflates (LM-410M) the apparent value of selection. Reporting
 M - R alone, as is common, measures selection plus an unknown shape term
 measured against the wrong reference.
 
@@ -105,8 +118,15 @@ Where we could measure it:
 - BERT, hard: +9.83 pp of retention over a random mask, 10/10 (E). This
   replicates the +12.23 pp (C) of Section 5.5 in a new seed band. Against U,
   only +3.90 pp survives, and FAA ties (+0.65 pp, 6/10).
-- LM-410M, soft: +0.00339 nats over the random arm, 6/6 (E): about 44% of
-  M - U.
+- BERT, soft: +3.62 to +6.07 pp of task-1 retention over a soft random mask of
+  the same shape, in the five domain pairs (20/20 seeds in each, C, Holm
+  <= 8.8e-6, T3b, protocol 1404837). This is the largest and best measured
+  selection term we have, and the run in which shape is smallest: FAA is flat
+  or slightly negative (-0.4 to -0.1 pp) and acquisition of task 2 is
+  unchanged (R - U within +-0.4 pp).
+- LM-410M, soft: +0.00337 nats [+0.00319, +0.00356] over the random arm, 10/10
+  (C, T3a, protocol 6552052): about 44% of M - U, and the sign survives the
+  confirmatory band (the 6-seed exploratory value was +0.00339).
 - Qwen-FT, hard: +4.10 pp over a re-drawn random set in seeds 300-309 (C,
   p = 0.026, effect concentrated in three seeds). In seeds 400-409, +1.50 pp
   [-0.07, +3.07] over a fixed random set: refuted under the frozen rule

@@ -51,7 +51,10 @@ paper before submission.]
 gradient attribution on the B matrix [CITE arXiv 2610.12744]. Our BERT result
 points the other way for a different reason: a random hard mask is a weak
 control because its shape costs retention relative to a uniform scale
-(Section 5.3), so selection looks larger against it than it is. Our generative
+(Section 5.3), so selection looks larger against it than it is. That caveat is
+host-specific: in the soft-masked BERT the random arm is neutral (-0.4 to
+-0.75 pp) and selection is +3.62 to +6.07 pp of retention in all five domain
+pairs (Section 5.4). Our generative
 LoRA result agrees with theirs on B: random rows do as well as selected ones
 (Section 5.4).
 
@@ -74,9 +77,11 @@ LoRA comes from the LoRA-FA freeze.
 - **Floors.** Qwen-FT retention is 4.8 to 9.0% absolute in the best arm, and
   BERT at T = 5 has zero retention (Section 6.2). Terms measured near a floor
   are compressed toward zero.
-- **Missing cells.** Table 1 has no vanilla arm in LM-410M and only exploratory
-  random arms in BERT and LM-410M. The shape and selection terms are
-  confirmatory in MLP-S, MLP-P, Qwen-FT and the two LoRA settings. [TODO: update after the planned confirmatory runs.]
+- **Mixed bands.** No cell of Table 1 is unmeasured any more: LM-410M gained its
+  vanilla and random arms and BERT-soft its four-arm run (T3a, T3b), both
+  confirmatory on shared seeds. Two rows still mix evidence: Qwen-FT, whose
+  three terms come from three separate pre-registered seed bands, and BERT-hard,
+  which is exploratory.
 - **Hyperparameters** (beta = 30, budgets) were chosen in exploratory runs and
   not tuned per host or per baseline; the controls inherit them.
 - **Non-uniqueness.** The order of the decomposition is a choice
