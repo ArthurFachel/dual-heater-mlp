@@ -120,10 +120,12 @@ Where we could measure it:
   only +3.90 pp survives, and FAA ties (+0.65 pp, 6/10).
 - BERT, soft: +3.62 to +6.07 pp of task-1 retention over a soft random mask of
   the same shape, in the five domain pairs (20/20 seeds in each, C, Holm
-  <= 8.8e-6, T3b, protocol 1404837). This is the largest and best measured
-  selection term we have, and the run in which shape is smallest: FAA is flat
-  or slightly negative (-0.4 to -0.1 pp) and acquisition of task 2 is
-  unchanged (R - U within +-0.4 pp).
+  <= 8.8e-6, T3b, protocol 1404837), about 35 to 45% of M - V. This is the
+  best measured selection term we have: five pairs, 20 seeds each, all three
+  terms on shared seeds. The shape term beside it is small and slightly
+  negative: R - U is -0.40 to -0.75 pp of retention (3 to 6/20), -0.08 to
+  -0.37 pp of FAA (significant only in auto_and_commute -> travel), and
+  -0.10 to +0.40 pp of task-2 acquisition (n.s. in all pairs), all S.
 - LM-410M, soft: +0.00337 nats [+0.00319, +0.00356] over the random arm, 10/10
   (C, T3a, protocol 6552052): about 44% of M - U, and the sign survives the
   confirmatory band (the 6-seed exploratory value was +0.00339).
