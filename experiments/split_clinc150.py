@@ -150,7 +150,7 @@ SUPPORTED_METHODS = (
     "slowheat_ffn_attention",
     "slowheat_ffn_attention_replay",
 )
-PlasticityMaskMode = Literal["soft", "hard", "random_hard", "uniform_hard", "uniform_soft"]
+PlasticityMaskMode = Literal["soft", "hard", "random_hard", "random_soft", "uniform_hard", "uniform_soft"]
 BERT_HEAT_VARIANTS = (
     "slowheat_bound",
     "slowheat_global",
@@ -300,9 +300,9 @@ class SplitCLINC150Config:
             raise TypeError("evaluate_test deve ser booleano")
         if self.scheduler_scope not in ("task", "stream"):
             raise ValueError("scheduler_scope deve ser 'task' ou 'stream'")
-        if self.plasticity_mask_mode not in ("soft", "hard", "random_hard", "uniform_hard", "uniform_soft"):
+        if self.plasticity_mask_mode not in ("soft", "hard", "random_hard", "random_soft", "uniform_hard", "uniform_soft"):
             raise ValueError(
-                "plasticity_mask_mode deve ser 'soft', 'hard' ou 'random_hard'"
+                "plasticity_mask_mode deve ser 'soft', 'hard', 'random_hard', 'random_soft', 'uniform_hard' ou 'uniform_soft'"
             )
         if self.task_limit is not None:
             if not isinstance(self.task_limit, int) or isinstance(self.task_limit, bool):
@@ -845,6 +845,29 @@ def randomize_slowheat_protection(
             state.slow_heat[indices] = 1.0
 
 
+def permute_slowheat_protection(
+    model: SlowHeatBertForSequenceClassification,
+    *,
+    seed: int,
+) -> None:
+    """Shuffle the soft protection vector of every state across its units.
+
+    Random control for the SOFT mask (T3b): same multiset of slow_heat values per
+    state (same count protected, same lr-scale values, same mean plasticity),
+    assigned to units drawn at random instead of by importance. The hard
+    counterpart is randomize_slowheat_protection.
+    """
+
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.no_grad():
+        for state in model.get_slow_states():
+            values = state.slow_heat.detach().cpu().clone()
+            if int(torch.count_nonzero(values).item()) == 0:
+                continue
+            order = torch.randperm(values.numel(), generator=generator)
+            state.slow_heat.copy_(values[order].to(state.slow_heat.device))
+
+
 @dataclass(frozen=True)
 class ParameterDriftReference:
     kind: str
@@ -998,7 +1021,7 @@ def _build_optimizer_and_scheduler(
             register_exact_lora_masks(
                 model,
                 optimizer,
-                hard=config.plasticity_mask_mode != "soft",
+                hard=config.plasticity_mask_mode not in ("soft", "random_soft"),
             )
         elif config.plasticity_mask_mode in ("uniform_hard", "uniform_soft"):
             if slow_model.slowheat_config.freeze_unbound_parameters:
@@ -1011,7 +1034,7 @@ def _build_optimizer_and_scheduler(
         else:
             slow_model.register_plasticity_masks(
                 optimizer,
-                hard=config.plasticity_mask_mode != "soft",
+                hard=config.plasticity_mask_mode not in ("soft", "random_soft"),
             )
     else:
         optimizer = torch.optim.AdamW(parameters, **kwargs)
@@ -1525,6 +1548,11 @@ def _run_split_clinc150(
                     randomize_slowheat_protection(
                         slow_model,
                         seed=config.seed * 1_000_003 + stage * 10_007 + 97,
+                    )
+                if config.plasticity_mask_mode == "random_soft":
+                    permute_slowheat_protection(
+                        slow_model,
+                        seed=config.seed * 1_000_003 + stage * 10_007 + 101,
                     )
                 capacity_history.append(slow_model.capacity_metrics())
                 # Section F of goals/protocol_importance_criterion_ablation.md:
