@@ -1,0 +1,47 @@
+\section{Effective plasticity, controls and the three-term decomposition}\label{sec:3}
+
+Section~\ref{sec:2} defines what the method does. This section defines what it is compared against. Every control removes the same amount of plasticity as the method, measured on the same surface.
+
+\subsection{Effective plasticity}\label{sec:3.1}
+
+For a method that multiplies updates by a factor field M over a reference trainable surface S (all parameters the vanilla learner would train), we define the surface plasticity
+
+\begin{equation*}
+E_{\mathrm{sup}} = \frac{1}{|S|} \sum_{\theta \in S} M_\theta
+\end{equation*}
+
+with frozen parameters contributing M = 0. For methods that do not act through a multiplicative mask (penalties, regularizers) we use the ratio of update norms against a shadow vanilla step taken from the same state,
+
+\begin{equation*}
+E = \lVert \Delta_{\mathrm{method}} \rVert / \lVert \Delta_{\mathrm{vanilla}} \rVert,
+\end{equation*}
+
+measured at every step. \todo{state the lemma $E_{\mathrm{sup}}$ $\le$ $E_{\mathrm{bind}}$ from \texttt{goals/\allowbreak{}protocol\_\allowbreak{}plasticity\_\allowbreak{}generalization.md} and its condition.}
+
+The definition over the \emph{whole} reference surface is not a detail. Averaging M only over parameters that carry a mask (``binding'' parameters) drops every parameter the method froze outright. Section~\ref{sec:6} shows a pre-registered result in which this omission turned E = 0.532 into a reported E = 0.850.
+
+\subsection{Controls}\label{sec:3.2}
+
+All controls run in the same process, on the same seed, data order and device as the method arm.
+
+\begin{itemize}
+\item \textbf{V (vanilla).} Same model and optimizer, no protection.
+\item \textbf{U (uniform scale).} Every parameter of the surface covered by M receives the same factor, equal to the mean of M over that surface, recomputed at every consolidation. Same $E_{\mathrm{sup}}$ as M, no selection, nothing frozen. Under a mask applied to the full trainable surface this is a learning-rate reduction (the ``\texttt{reduced\_\allowbreak{}lr}'' arm in Qwen).
+\item \textbf{R (random units, same shape).} Same protected count per layer, same mask hardness or soft values, units drawn without the importance score. We use two variants: \emph{re-drawn} at every boundary (values of h permuted across units of a layer after each consolidation) and \emph{fixed} (one random order per layer drawn once per run; the first k units are protected throughout). R matches M in E, count and shape.
+\item \textbf{M (method).}
+\end{itemize}
+
+\subsection{The decomposition}\label{sec:3.3}
+
+On paired seeds,
+
+\begin{equation}
+M - V = \underbrace{(U - V)}_{\text{plasticity}} + \underbrace{(R - U)}_{\text{shape}} + \underbrace{(M - R)}_{\text{selection}}
+\label{eq:decomp}
+\end{equation}
+
+\emph{Plasticity} is what a method would gain by learning less, with no choice of where. \emph{Shape} is what the mask's structure (binary versus graded, concentrated versus spread) adds or costs when units are chosen at random. \emph{Selection} is what the importance criterion adds over random units of the same shape. M - U, the contrast we pre-registered most often, is shape plus selection.
+
+Two remarks. First, the decomposition is an identity on means; it is informative because each term is a paired contrast with its own interval, not because it sums. Second, it is not unique: ordering R before U gives a different split of the same total. We fix the order above because U is the control any method can implement without knowing its structure.
+
+\textbf{Structural variants.} Some methods remove plasticity by a structural choice rather than a mask. In LoRA, freezing the down-projection A (LoRA-FA \citep{zhang2023lorafa}) removes 37.75\% of the trainable parameters of our classification configuration (4,214,016 of 6,769,920 remain; r = 16). We treat this as a shape term with its own uniform control: a learning-rate scale equal to the remaining fraction, 4,214,016 / 6,769,920 = 0.62246, computed without reading any accuracy. Our masked LoRA arm (``exact'') adds a row mask on B on top of the frozen A. On the classification stream we split it as exact - \texttt{frozen\_\allowbreak{}A}. On the generative stream (r = 8, where frozen A keeps 2,039,808 of 3,317,760 parameters, 0.61481) we also ran the proper R arm: the same multiset of B-row factors per module assigned to a fixed random order of rows (\texttt{random\_\allowbreak{}fixed}), matched to exact in E within 0.0006 in every seed. There exact - \texttt{random\_\allowbreak{}fixed} is the selection term and \texttt{random\_\allowbreak{}fixed} - U is shape.

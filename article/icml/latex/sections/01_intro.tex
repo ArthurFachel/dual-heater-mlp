@@ -1,0 +1,40 @@
+\section{Introduction}\label{sec:1}
+
+LoRA learns less and forgets less \citep{biderman2024lora}. The observation generalizes. A CL method that protects some parameters while training on a new task does two things at once: it decides \emph{which} parameters keep their values, and it reduces \emph{how much} the network can change. The second effect alone reduces forgetting. Reporting a method's gain over the unconstrained learner mixes both effects, and the usual second control, a random mask of the same size, mixes in a third one, the structure of the mask.
+
+We ran into this while developing our own method. \method{} (Section~\ref{sec:2}) keeps a per-unit importance score, protects the top units at each task boundary under a capacity budget, and applies the protection to the optimizer's update. Its early results looked strong against vanilla and against random masks. Then a confirmatory, pre-registered result that had passed Holm correction and five integrity gates turned out to compare an arm with effective plasticity 0.532 against a control at 0.850, because our plasticity metric averaged only over parameters that carried a mask (Section~\ref{sec:6}). The verdict survived once the arms were matched, but the magnitude was the sum of a real gain and a degradation of the comparator. If a matched claim can be wrong under pre-registration, an unmatched one says little. This paper reports the method together with the controls that tell what its gain is made of.
+
+\textbf{The decomposition.} For a masking method M with mean update factor E over the trainable surface, define three controls on the same host, seeds and data: the vanilla learner V; a uniform scale U that multiplies every update by E; and a random mask R with the same count, layout and hardness as M on units chosen without the importance criterion. Then
+
+\begin{equation*}
+M - V = \underbrace{(U - V)}_{\text{plasticity}} + \underbrace{(R - U)}_{\text{shape}} + \underbrace{(M - R)}_{\text{selection}}
+\end{equation*}
+
+Each term is a paired contrast with a fixed meaning. Only the last one is evidence that the importance criterion matters.
+
+\textbf{What we find.}
+
+\begin{enumerate}
+\item \emph{The method beats matched plasticity.} M - U is positive in all 11 pre-registered primary contrasts: 4 replay-family baselines on Split-MNIST, 5 domain pairs in BERT, continued pre-training of a 410M language model, and a 10-task sequence in Qwen2.5-0.5B (Table~\ref{tab:1}).
+\item \emph{A cheap criterion is enough.} Ranking units by activation magnitude $|z|$ matches the first-order utility $|z\,\partial L/\partial z|$ (-0.17 pp, 5/10 seeds), and both beat a random mask of the same capacity by +12.23 pp of retention (10/10).
+\item \emph{Selection is the least stable term.} The plasticity term ranges from +30.4 pp of retention to -6.0 pp of accuracy, and the shape term changes sign across hosts. Selection beats fixed random units in all five MLP contrasts (+0.79 to +3.22 pp) and is most of the gain with replay baselines; it is +3.62 to +6.07 pp in the soft-masked BERT (5/5 domain pairs, 20/20 seeds) and +9.8 pp in the hard-masked one; it is +0.00337 nats in the language model (10/10) and moves across four pre-registered seed bands in Qwen (+4.10, +1.50 refuted, +5.25, +4.25 pp); and it is zero under LoRA on both streams, where freezing the LoRA down-projection, a published method (LoRA-FA), explains the gain.
+\item \emph{Rankings move.} Among five LoRA variants, an arm that removed 94\% of the plasticity ranks second unmatched, above vanilla, and below vanilla once matched (Section~\ref{sec:5.6}, exploratory).
+\end{enumerate}
+
+\textbf{Contributions.}
+
+\begin{itemize}
+\item A masking method for CL with a capacity budget and an optimizer contract that masks the update and its state, unit-tested to reproduce the native optimizer at M = 1 and to block all motion, including weight decay, at M = 0.
+\item A three-term, plasticity-matched decomposition for masking methods, with two controls that are cheap to add to existing code (a uniform update scale and a same-shape random mask).
+\item Pre-registered evidence in seven settings, including the parts that go against our method: a refuted selection contrast, a null against LoRA-FA on two streams, and a null for the gradient term of our own criterion.
+\item A case study of a confirmed, pre-registered result whose plasticity matching was wrong, and of a correctly computed endpoint that had no variance.
+\end{itemize}
+
+We do not claim a new state of the art. We claim that the method's gain over matched plasticity is real, and we show how much of it is selection.
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/fig1.pdf}{\includegraphics[width=\columnwidth]{figures/fig1.pdf}}{\fbox{Figure 1 pending}}
+\caption{Gain over the unconstrained learner split into plasticity, shape and selection per setting, only rows whose three terms come from the same seeds; hatched = not confirmatory (C). Data in Table~\ref{tab:1}.}
+\label{fig:1}
+\end{figure}

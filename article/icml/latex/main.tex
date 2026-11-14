@@ -1,0 +1,45 @@
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype,graphicx,booktabs,amsmath,amssymb,xspace,array,tabularx,longtable,xcolor}
+\usepackage{hyperref}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{}
+\usepackage{icml2026}
+% Neutral name for double-blind review; the real method name only in the camera-ready.
+\newcommand{\method}{\textsc{MaskedUpdate}\xspace}
+% Prose decisions still open: visible red text, counted before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+% Float placement: let the wide tables sit on text pages instead of queueing to the end.
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\floatpagefraction}{0.8}\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{2}\setcounter{totalnumber}{4}
+\icmltitlerunning{How Much of Their Gain Is Learning Less}
+\begin{document}
+\twocolumn[
+  \icmltitle{Importance-Masked Updates for Continual Learning, and How Much of Their Gain Is Learning Less}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous}{anon@example.com}
+  \icmlkeywords{Continual Learning, Plasticity, Controls, Pre-registration}
+  \vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\input{sections/00_abstract}
+\input{sections/01_intro}
+\input{sections/02_method}
+\input{sections/03_controls}
+\input{sections/04_setup}
+\input{sections/05_results}
+\input{sections/06_case_study}
+\input{sections/07_negative_related_limits}
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal consequences of our work, none which we feel must be specifically highlighted here.
+\bibliography{refs}
+\bibliographystyle{icml2026}
+\newpage
+\appendix
+\onecolumn
+\input{appendix/A_registry}
+\input{appendix/B_protocols}
+\end{document}
