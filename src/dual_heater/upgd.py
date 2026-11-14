@@ -98,7 +98,7 @@ class UPGD(torch.optim.Optimizer):
                 if group["weight_decay"]:
                     p.mul_(1.0 - group["lr"] * group["weight_decay"])
                 p.add_((p.grad + noise) * factor, alpha=-group["lr"])
-                self.factor_sum += float(factor.sum())
+                self.factor_sum += float(factor.sum(dtype=torch.float64))
                 self.factor_count += factor.numel()
                 self.last_factors.append(factor.detach().clone())
         return loss
