@@ -44,6 +44,9 @@
 # rd_check.py; not persisted next to the run), so they enter the formula as constants.
 0.115  # derived: max(2 * sum(comb(20, k) for k in range(14, 21)) / 2 ** 20, 2 * (2 * sum(comb(20, k) for k in range(0, 2)) / 2 ** 20))
 8.0e-5  # derived: 2 * (2 * sum(comb(20, k) for k in range(0, 2)) / 2 ** 20)
+# Appendix G, BERT hard budget curve at budget 0.1: order-2 selection term M - R equals
+# the U - R shift there (M and U coincide); from the hard-curve arm means (ga.hard.b0.1.*)
++7.00  # derived: (v('ga.hard.b0.1.M.ret') - v('ga.hard.b0.1.R.ret')) * 100
 
 # ---- settings (protocol / config values)
 95  # setting: /mnt/B-SSD/fachel/dh-paper/docs/protocols/confirmatory_protocol.md

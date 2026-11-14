@@ -413,6 +413,88 @@ fam("C120", f"{L}/dh-paper/docs/results/confirmatory_qwen_hard_results.md", [
 ])
 
 
+# ---------------------------------------------------------------- exploratory trail (Appendix F) and robustness (Appendix G)
+# Every entry here is tag E: these runs were not pre-registered as a family and no
+# body claim rests on them. Sources are the exploratory analysis files and the
+# declared run-queue/follow-up documents (Appendix F/G cite them in the .tex).
+_ET = f"{L}/dual-heat-direcoes"
+
+# F1 (LM-410M FFN, soft 30, 610 steps, 3 seeds): the long-protocol gain.
+fam("F1", f"{_ET}/2x2/ncp_ffn_soft_long.txt", [
+    ("f1.mp.mean", r"MiniPile: média " + V + r", sd \S+, (?P<k>3)/(?P<n>3) a favor", "E"),
+])
+
+# 2x2 LM-410M FFN: hard mask (6 seeds) and soft 30 (short protocol, 6 seeds).
+fam("X2X2", f"{_ET}/2x2/ncp_ffn_hard_6seeds.txt", [
+    ("x2x2.hard.mp", r"MP \[[^\]]*\] mean " + V + r" sd", "E"),
+])
+fam("X2X2S30", f"{_ET}/2x2/ncp_ffn_random_s30.txt", [
+    ("x2x2s30.mp", r"da linha 32 \(" + V + r"\)", "E"),
+])
+
+# F5 (BERT CLINC150, 4 new domain pairs, 10 seeds each).
+_F5_PAIRS = ["auto_and_commute -> travel", "kitchen_and_dining -> home", "small_talk -> meta", "utility -> work"]
+_f5: list[tuple[str, str, str]] = []
+for _p in _F5_PAIRS:
+    _b = re.escape(_p) + SKIP
+    _f5.append((f"f5.ret.{_p}", _b + r"  SH - uniforme task1_retention\s+" + V + r" pp \[" + LO + r"; " + HI
+                + r"\]  a favor " + KN + r"  p sinal " + P, "E"))
+    _f5.append((f"f5.faa.{_p}", _b + r"  SH - uniforme final_average_accuracy\s+" + V + r" pp \[" + LO + r"; " + HI
+                + r"\]  a favor " + KN + r"  p sinal " + P, "E"))
+fam("F5", f"{_ET}/followups/F5_bert_domain_pairs.txt", _f5)
+
+# F6 (LM-410M FFN, random arm, soft 3, 6 seeds).
+fam("F6", f"{_ET}/2x2/ncp_ffn_random_b3.txt", [
+    ("f6.MR", r"SlowHeat - aleatório, MiniPile: média " + V + r", sd \S+, (?P<k>\d+)/(?P<n>\d+) a favor", "E"),
+    ("f6.RU", r"Aleatório - uniforme, MiniPile: média " + V + r", sd \S+, (?P<k>\d+)/(?P<n>\d+)", "E"),
+])
+
+# F9 (LM-410M FFN, budget 0.25, soft 3, 6 seeds): mixed by the declared rule.
+fam("F9", f"{_ET}/followups/F9_ncp_ffn_p025_b3.txt", [
+    ("f9.MU", r"slowheat - uniform: n=(?P<n>\d+)\s+MiniPile media " + V + r" sd \S+ \[[^\]]*\] a favor (?P<k>\d+)/\d+", "E"),
+    ("f9.MR", r"slowheat - random: n=(?P<n>\d+)\s+MiniPile media " + V + r" sd \S+ \[[^\]]*\] a favor 6/6 <=-0.0005 (?P<k>\d+)", "E"),
+    ("f9.RU", r"random - uniform: n=(?P<n>\d+)\s+MiniPile media " + V + r" sd \S+ \[[^\]]*\] a favor (?P<k>\d+)/\d+", "E"),
+])
+
+# F10 (Split-MNIST ER-ACE, paired uniform control, 20 seeds).
+fam("F10", f"{_ET}/followups/F10_er_ace_uniform.txt", [
+    ("f10.MU", r"SlowHeat\+ER-ACE - ER-ACE\+uniforme \(PRIMARIO\): " + V + r" pp, IC95 \[" + LO + r"; " + HI
+     + r"\], sd \S+, a favor " + KN + r", p sinal " + P, "E"),
+])
+
+# F8 original Permuted-MNIST hard-vs-vanilla gap (quoted in the F8 note as "+16,99").
+fam("F8ORIG", f"{_ET}/followups/F7_F8_uniform_baselines_permuted.txt", [
+    ("f8.original", r"hard - vanilla \(original: " + V + r"\):", "E"),
+])
+
+# Q1 per-arm sd with 3 seeds (why the old run could not see an effect of F6's size).
+fam("Q1", f"{L}/ncp/results/q1_summary.md", [
+    ("q1.sd.a2", r"v3 a2 slowheat ffn \| \d+ \| \S+ \| \S+ \+-\s*" + V, "E"),
+    ("q1.sd.a3", r"v3 a3 random ffn \| \d+ \| \S+ \| \S+ \+-\s*" + V, "E"),
+])
+
+# G (BERT exploratory curves): M - U by mask strength/order, the frontier gaps, and
+# the hard-curve arm means the "+7.00 pp" order-2 term is derived from.
+_GA_CI = r"\[" + LO + r"," + HI + r"\]"
+_ga: list[tuple[str, str, str]] = []
+for _tag, _mag, _uni in (("soft3", "slowheat_magnitude_soft_b3", "slowheat_uniform_soft_b3"),
+                         ("soft30", "slowheat_magnitude_soft_b30", "slowheat_uniform_soft_b30"),
+                         ("hard", "slowheat_magnitude_hard", "slowheat_uniform_hard")):
+    _hdr = _mag + " - " + _uni + " (pareado por seed; media pp [IC95], seeds a favor, p sinal)"
+    for _bud in ("0.1", "0.25", "0.5", "0.75"):
+        _ga.append((f"ga.{_tag}.ret.b{_bud}",
+                    re.escape(_hdr) + SKIP + r"  b=" + re.escape(_bud) + r": task " + V + r" " + _GA_CI, "E"))
+        _ga.append((f"ga.{_tag}.faa.b{_bud}",
+                    re.escape(_hdr) + SKIP + r"  b=" + re.escape(_bud) + r": [^\n]*\| fina " + V + r" " + _GA_CI, "E"))
+    for _bud in ("0.25", "0.5", "0.75"):
+        _ga.append((f"ga.{_tag}.gap.b{_bud}",
+                    r"fronteira " + re.escape(_mag) + r" vs curva de " + re.escape(_uni) + r"[^\n]*\n" + SKIP
+                    + r"  b=" + re.escape(_bud) + r": [^\n]*gap=" + V + r" pp", "E"))
+for _arm, _lab in (("M", "slowheat_magnitude_hard"), ("R", "slowheat_random_hard")):
+    _ga.append((f"ga.hard.b0.1.{_arm}.ret", r"\n  0\.1  " + re.escape(_lab) + r"\s+" + V + r"\s+\S+\s+\S+\s+n=", "E"))
+fam("GA", f"{_ET}/2x2/analyze_2x2_out.txt", _ga)
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:

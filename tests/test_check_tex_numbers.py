@@ -64,6 +64,24 @@ def test_unknown_number_fails_with_location(tmp_path):
     assert m.path.name == "x.tex" and m.line == 2
 
 
+def test_miss_makes_the_process_exit_non_zero(tmp_path, monkeypatch):
+    # main() must be a real gate: a residual miss exits non-zero, a clean tree exits 0.
+    root = tmp_path / "latex"
+    (root / "sections").mkdir(parents=True, exist_ok=True)
+    tex = root / "sections" / "x.tex"
+    reg = tmp_path / "numbers.json"
+    reg.write_text(json.dumps(FAKE_REG), encoding="utf-8")
+    allow = tmp_path / "allow.txt"
+    allow.write_text("", encoding="utf-8")
+    monkeypatch.setattr(c, "TEX_ROOT", root)
+    monkeypatch.setattr(c, "NUMBERS", reg)
+    monkeypatch.setattr(c, "ALLOWLIST", allow)
+    tex.write_text("the gain is +4.31 pp.\n", encoding="utf-8")
+    assert c.main([]) == 1
+    tex.write_text("selection is +4.25 pp.\n", encoding="utf-8")
+    assert c.main([]) == 0
+
+
 def test_rounding_to_printed_precision(tmp_path):
     assert _misses(_run(tmp_path, "+12.2 pp and +12 pp\n")) == []
 

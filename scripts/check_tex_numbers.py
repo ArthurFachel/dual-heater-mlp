@@ -51,7 +51,7 @@ NUMBERS = Path("article/icml/numbers.json")
 ALLOWLIST = Path("article/icml/numbers_allowlist.txt")
 
 # keys whose value/lo/hi are LM losses in nats (display negates them)
-NAT_KEYS = re.compile(r"^(t3a|f13|f2|f3)\.")
+NAT_KEYS = re.compile(r"^(t3a|f13|f2|f3|f1|f6|f9|x2x2s30|x2x2|q1)\.")
 # keys whose value/lo/hi are fractions (display multiplies by 100)
 FRACTION_KEYS = re.compile(
     r"^(?:3b\.|3c\.|pen2\.|pm\.(?!lr_scale)|rc\.(?!time)"
