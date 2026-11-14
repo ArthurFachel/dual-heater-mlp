@@ -12,7 +12,18 @@
 - MLP-P hard beta -: share p0.1 0.33, p0.25 0.16, p0.5 0.22, p0.75 0.20; spread 0.17; n/a at none
 
 ## Q2: does any term change sign across budgets?
-(the hard-mask host has no beta; no line above means no CI-backed flip)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 3 U-B: p0.1 -, p0.25 -, p0.5 +, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 3 R-U: p0.1 -, p0.25 -, p0.5 -, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S replay beta 3 M-R: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 30 U-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 30 R-U: p0.1 -, p0.25 +, p0.5 -, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay_calibrated beta 3 U-B: p0.1 -, p0.25 -, p0.5 +, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay_calibrated beta 3 R-U: p0.1 -, p0.25 +, p0.5 -, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S replay_calibrated beta 30 U-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S er_ace beta 3 M-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S er_ace beta 30 U-B: p0.1 -, p0.25 -, p0.5 -, p0.75 + (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S er_ace beta 30 M-B: p0.1 -, p0.25 +, p0.5 +, p0.75 + (CI excludes 0 at ['0.75'])
+(the hard-mask host has no beta; lines marked means only are directional, not CI-backed)
 
 ## Q3: does beta change the picture?
 - MLP-S replay p0.1: beta3 minus beta30: U-B -0.37, R-U -0.23, M-R -0.65, M-U -0.89, M-B -1.26; share beta3 n/a beta30 0.88

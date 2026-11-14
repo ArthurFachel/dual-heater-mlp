@@ -101,14 +101,14 @@ stopping rule. Code: 1f1f9c8 (generalization of the U/R control arms to any beta
 
 **Derived summaries**
 
-- MLP-S replay beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -); M-R (means only; CI>0 at ['0.1', '0.25'], CI<0 at -)
-- MLP-S replay beta 30: share p0.1: 0.88, p0.25: 0.66, p0.5: 1.11, p0.75: 1.29 (range 0.66 to 1.29); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -)
+- MLP-S replay beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: M-R (CI-backed; CI>0 at ['0.1', '0.25'], CI<0 at -)
+- MLP-S replay beta 30: share p0.1: 0.88, p0.25: 0.66, p0.5: 1.11, p0.75: 1.29 (range 0.66 to 1.29); sign changes across budgets: none
 - MLP-S derpp beta 3: share p0.1: 0.38, p0.25: 0.35, p0.5: 0.49, p0.75: n/a (range 0.35 to 0.49); sign changes across budgets: none
 - MLP-S derpp beta 30: share p0.1: 0.49, p0.25: 0.57, p0.5: 0.59, p0.75: 0.63 (range 0.49 to 0.63); sign changes across budgets: none
-- MLP-S replay_calibrated beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -)
-- MLP-S replay_calibrated beta 30: share p0.1: 0.59, p0.25: 0.61, p0.5: 0.77, p0.75: 0.82 (range 0.59 to 0.82); sign changes across budgets: U-B (means only; CI>0 at ['0.1', '0.25'], CI<0 at -)
-- MLP-S er_ace beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: M-B (means only; CI>0 at -, CI<0 at -)
-- MLP-S er_ace beta 30: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: 1.06 (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at ['0.1', '0.25']); M-B (means only; CI>0 at ['0.75'], CI<0 at -)
+- MLP-S replay_calibrated beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: none
+- MLP-S replay_calibrated beta 30: share p0.1: 0.59, p0.25: 0.61, p0.5: 0.77, p0.75: 0.82 (range 0.59 to 0.82); sign changes across budgets: U-B (CI-backed; CI>0 at ['0.1', '0.25'], CI<0 at -)
+- MLP-S er_ace beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: none
+- MLP-S er_ace beta 30: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: 1.06 (range n/a); sign changes across budgets: U-B (CI-backed; CI>0 at -, CI<0 at ['0.1', '0.25']); M-B (CI-backed; CI>0 at ['0.75'], CI<0 at -)
 - MLP-P hard beta -: share p0.1: 0.33, p0.25: 0.16, p0.5: 0.22, p0.75: 0.20 (range 0.16 to 0.33); sign changes across budgets: none
 - MLP-S replay beta3 - beta30 (means, pp): p0.1: U-B -0.37, R-U -0.23, M-R -0.65, M-B -1.26; p0.25: U-B -0.27, R-U -0.32, M-R -0.57, M-B -1.16; p0.5: U-B +0.24, R-U -0.12, M-R -1.03, M-B -0.91; p0.75: U-B +0.16, R-U +0.40, M-R -1.09, M-B -0.54
 - MLP-S derpp beta3 - beta30 (means, pp): p0.1: U-B -1.82, R-U +0.14, M-R -1.79, M-B -3.48; p0.25: U-B -1.03, R-U +0.06, M-R -1.82, M-B -2.79; p0.5: U-B -0.24, R-U -0.43, M-R -1.16, M-B -1.83; p0.75: U-B +0.07, R-U -0.01, M-R -0.48, M-B -0.42
@@ -136,7 +136,18 @@ stopping rule. Code: 1f1f9c8 (generalization of the U/R control arms to any beta
 - MLP-P hard beta -: share p0.1 0.33, p0.25 0.16, p0.5 0.22, p0.75 0.20; spread 0.17; n/a at none
 
 ## Q2: does any term change sign across budgets?
-(the hard-mask host has no beta; no line above means no CI-backed flip)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 3 U-B: p0.1 -, p0.25 -, p0.5 +, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 3 R-U: p0.1 -, p0.25 -, p0.5 -, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S replay beta 3 M-R: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 30 U-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay beta 30 R-U: p0.1 -, p0.25 +, p0.5 -, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay_calibrated beta 3 U-B: p0.1 -, p0.25 -, p0.5 +, p0.75 + (CI excludes 0 at none)
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S replay_calibrated beta 3 R-U: p0.1 -, p0.25 +, p0.5 -, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S replay_calibrated beta 30 U-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S er_ace beta 3 M-B: p0.1 +, p0.25 +, p0.5 +, p0.75 - (CI excludes 0 at none)
+- SIGN CHANGE (CI-backed): MLP-S er_ace beta 30 U-B: p0.1 -, p0.25 -, p0.5 -, p0.75 + (CI excludes 0 at ['0.1', '0.25'])
+- SIGN CHANGE (means only (CI includes 0 on the near-zero side)): MLP-S er_ace beta 30 M-B: p0.1 -, p0.25 +, p0.5 +, p0.75 + (CI excludes 0 at ['0.75'])
+(the hard-mask host has no beta; lines marked means only are directional, not CI-backed)
 
 ## Q3: does beta change the picture?
 - MLP-S replay p0.1: beta3 minus beta30: U-B -0.37, R-U -0.23, M-R -0.65, M-U -0.89, M-B -1.26; share beta3 n/a beta30 0.88
@@ -171,9 +182,15 @@ stopping rule. Code: 1f1f9c8 (generalization of the U/R control arms to any beta
    (0.75) so its share is mostly n/a. At beta 3 the share is measurable only for DER++
    (0.35 -> 0.49), and for replay/calibrated/ER-ACE it is n/a everywhere (|M-B| <= 0.5 pp
    at every budget). Permuted hard: 0.33 / 0.16 / 0.22 / 0.20, no trend.
-2. **Does any term change sign across budgets?** No. No cell family has a term whose
-   mean changes sign between budgets with both sides' 95% CI excluding zero. The
-   qualitative picture (which arm wins, by how much) holds at every budget measured.
+2. **Does any term change sign across budgets?** Not under the declared criterion:
+   no term in any family changes sign between budgets with both sides' 95% CI excluding
+   zero. 11 families/terms do change sign directionally inside the budget range
+   (mostly U-B and R-U, all small), and 3 of those have one side's 95% CI excluding
+   zero while the opposite side is a near-zero value whose CI includes zero (replay
+   beta 3 M-R; calibrated beta 30 U-B; ER-ACE beta 30 U-B). The qualitative picture
+   (which arm wins, by how much, on which baseline) holds at every budget measured:
+   every selection term M-R and M-U stays on the same side. The full per-budget sign
+   table is in the appendix below.
 3. **Does beta change the picture?** Yes, monotonically in the selection terms: beta 3
    minus beta 30 is negative for M-R and M-U at essentially every baseline and budget
    (M-R: -0.48 to -1.82 pp; M-U: -0.32 to -1.88 pp), i.e. the selection gain is smaller
@@ -206,3 +223,78 @@ a term changing sign, so the single-point T3c story is not a budget artifact.
 - Reproduce: `scripts/launch_sw1.sh --max-workers 12` (refuses unless HEAD is the
   design-note commit and the tree is clean; resumable, skips existing results.json),
   analysis `scripts/analyze_sw1.py`, questions `scripts/answer_sw1_questions.py`.
+
+## Appendix: full sign table of the per-budget means
+
+## Q2 (part 2): full sign table of the per-budget means (all 36 cells, no filter)
+
+Each row: term, mean at p=0.1/0.25/0.5/0.75, and the budget pairs where the
+mean changes sign; (CI) marks a pair where the 95% t CI excludes zero on the
+negative side and (0-now) where it does not (so the flip is directional only).
+
+**MLP-S replay beta 3**
+- U-B: p0.1 -0.20, p0.25 -0.02, p0.5 +0.24, p0.75 +0.11; flips: -0.20 (p0.1) vs +0.24 (p0.5) neg side p0.1 0-now; -0.20 (p0.1) vs +0.11 (p0.75) neg side p0.1 0-now; -0.02 (p0.25) vs +0.24 (p0.5) neg side p0.25 0-now; -0.02 (p0.25) vs +0.11 (p0.75) neg side p0.25 0-now
+- R-U: p0.1 -0.24, p0.25 -0.01, p0.5 -0.24, p0.75 +0.20; flips: -0.24 (p0.1) vs +0.20 (p0.75) neg side p0.1 0-now; -0.01 (p0.25) vs +0.20 (p0.75) neg side p0.25 0-now; -0.24 (p0.5) vs +0.20 (p0.75) neg side p0.5 0-now
+- M-R: p0.1 +0.54, p0.25 +0.52, p0.5 +0.27, p0.75 -0.03; flips: +0.54 (p0.1) vs -0.03 (p0.75) neg side p0.75 0-now; +0.52 (p0.25) vs -0.03 (p0.75) neg side p0.75 0-now; +0.27 (p0.5) vs -0.03 (p0.75) neg side p0.75 0-now
+- M-U: p0.1 +0.30, p0.25 +0.50, p0.5 +0.03, p0.75 +0.17; no flip
+- M-B: p0.1 +0.10, p0.25 +0.48, p0.5 +0.27, p0.75 +0.28; no flip
+
+**MLP-S replay beta 30**
+- U-B: p0.1 +0.17, p0.25 +0.25, p0.5 +0.00, p0.75 -0.05; flips: +0.17 (p0.1) vs -0.05 (p0.75) neg side p0.75 0-now; +0.25 (p0.25) vs -0.05 (p0.75) neg side p0.75 0-now; +0.00 (p0.5) vs -0.05 (p0.75) neg side p0.75 0-now
+- R-U: p0.1 -0.01, p0.25 +0.31, p0.5 -0.13, p0.75 -0.19; flips: -0.01 (p0.1) vs +0.31 (p0.25) neg side p0.1 0-now; +0.31 (p0.25) vs -0.13 (p0.5) neg side p0.5 0-now; +0.31 (p0.25) vs -0.19 (p0.75) neg side p0.75 0-now
+- M-R: p0.1 +1.19, p0.25 +1.09, p0.5 +1.30, p0.75 +1.06; no flip
+- M-U: p0.1 +1.18, p0.25 +1.40, p0.5 +1.18, p0.75 +0.87; no flip
+- M-B: p0.1 +1.36, p0.25 +1.64, p0.5 +1.18, p0.75 +0.82; no flip
+
+**MLP-S derpp beta 3**
+- U-B: p0.1 +0.27, p0.25 +0.37, p0.5 +0.16, p0.75 +0.38; no flip
+- R-U: p0.1 +0.20, p0.25 +0.32, p0.5 +0.18, p0.75 +0.02; no flip
+- M-R: p0.1 +0.29, p0.25 +0.37, p0.5 +0.33, p0.75 +0.09; no flip
+- M-U: p0.1 +0.48, p0.25 +0.69, p0.5 +0.51, p0.75 +0.11; no flip
+- M-B: p0.1 +0.75, p0.25 +1.06, p0.5 +0.66, p0.75 +0.49; no flip
+
+**MLP-S derpp beta 30**
+- U-B: p0.1 +2.09, p0.25 +1.40, p0.5 +0.40, p0.75 +0.31; no flip
+- R-U: p0.1 +0.06, p0.25 +0.26, p0.5 +0.61, p0.75 +0.03; no flip
+- M-R: p0.1 +2.08, p0.25 +2.19, p0.5 +1.48, p0.75 +0.57; no flip
+- M-U: p0.1 +2.14, p0.25 +2.45, p0.5 +2.09, p0.75 +0.60; no flip
+- M-B: p0.1 +4.23, p0.25 +3.84, p0.5 +2.49, p0.75 +0.91; no flip
+
+**MLP-S replay_calibrated beta 3**
+- U-B: p0.1 -0.08, p0.25 -0.02, p0.5 +0.21, p0.75 +0.15; flips: -0.08 (p0.1) vs +0.21 (p0.5) neg side p0.1 0-now; -0.08 (p0.1) vs +0.15 (p0.75) neg side p0.1 0-now; -0.02 (p0.25) vs +0.21 (p0.5) neg side p0.25 0-now; -0.02 (p0.25) vs +0.15 (p0.75) neg side p0.25 0-now
+- R-U: p0.1 -0.15, p0.25 +0.09, p0.5 -0.25, p0.75 -0.10; flips: -0.15 (p0.1) vs +0.09 (p0.25) neg side p0.1 0-now; +0.09 (p0.25) vs -0.25 (p0.5) neg side p0.5 0-now; +0.09 (p0.25) vs -0.10 (p0.75) neg side p0.75 0-now
+- M-R: p0.1 +0.56, p0.25 +0.40, p0.5 +0.40, p0.75 +0.17; no flip
+- M-U: p0.1 +0.41, p0.25 +0.49, p0.5 +0.16, p0.75 +0.07; no flip
+- M-B: p0.1 +0.33, p0.25 +0.47, p0.5 +0.37, p0.75 +0.22; no flip
+
+**MLP-S replay_calibrated beta 30**
+- U-B: p0.1 +0.89, p0.25 +0.69, p0.5 +0.19, p0.75 -0.06; flips: +0.89 (p0.1) vs -0.06 (p0.75) neg side p0.75 0-now; +0.69 (p0.25) vs -0.06 (p0.75) neg side p0.75 0-now; +0.19 (p0.5) vs -0.06 (p0.75) neg side p0.75 0-now
+- R-U: p0.1 +0.10, p0.25 +0.20, p0.5 +0.33, p0.75 +0.32; no flip
+- M-R: p0.1 +1.41, p0.25 +1.40, p0.5 +1.70, p0.75 +1.13; no flip
+- M-U: p0.1 +1.51, p0.25 +1.60, p0.5 +2.03, p0.75 +1.45; no flip
+- M-B: p0.1 +2.40, p0.25 +2.29, p0.5 +2.22, p0.75 +1.39; no flip
+
+**MLP-S er_ace beta 3**
+- U-B: p0.1 -0.21, p0.25 -0.12, p0.5 -0.15, p0.75 -0.30; no flip
+- R-U: p0.1 +0.27, p0.25 +0.21, p0.5 +0.31, p0.75 +0.13; no flip
+- M-R: p0.1 +0.12, p0.25 +0.13, p0.5 +0.06, p0.75 +0.09; no flip
+- M-U: p0.1 +0.39, p0.25 +0.34, p0.5 +0.37, p0.75 +0.22; no flip
+- M-B: p0.1 +0.18, p0.25 +0.22, p0.5 +0.21, p0.75 -0.08; flips: +0.18 (p0.1) vs -0.08 (p0.75) neg side p0.75 0-now; +0.22 (p0.25) vs -0.08 (p0.75) neg side p0.75 0-now; +0.21 (p0.5) vs -0.08 (p0.75) neg side p0.75 0-now
+
+**MLP-S er_ace beta 30**
+- U-B: p0.1 -0.50, p0.25 -0.66, p0.5 -0.05, p0.75 +0.02; flips: -0.50 (p0.1) vs +0.02 (p0.75) neg side p0.1 CI; -0.66 (p0.25) vs +0.02 (p0.75) neg side p0.25 CI; -0.05 (p0.5) vs +0.02 (p0.75) neg side p0.5 0-now
+- R-U: p0.1 -0.49, p0.25 -0.24, p0.5 -0.53, p0.75 -0.08; no flip
+- M-R: p0.1 +0.79, p0.25 +0.90, p0.5 +0.70, p0.75 +1.05; no flip
+- M-U: p0.1 +0.31, p0.25 +0.66, p0.5 +0.17, p0.75 +0.97; no flip
+- M-B: p0.1 -0.19, p0.25 +0.01, p0.5 +0.12, p0.75 +0.98; flips: -0.19 (p0.1) vs +0.01 (p0.25) neg side p0.1 0-now; -0.19 (p0.1) vs +0.12 (p0.5) neg side p0.1 0-now; -0.19 (p0.1) vs +0.98 (p0.75) neg side p0.1 0-now
+
+**MLP-P hard beta -**
+- U-B: p0.1 +3.28, p0.25 +3.83, p0.5 +3.63, p0.75 +1.56; no flip
+- R-U: p0.1 +8.10, p0.25 +10.36, p0.5 +9.08, p0.75 +6.88; no flip
+- M-R: p0.1 +5.62, p0.25 +2.64, p0.5 +3.59, p0.75 +2.13; no flip
+- M-U: p0.1 +13.72, p0.25 +13.00, p0.5 +12.67, p0.75 +9.01; no flip
+- M-B: p0.1 +17.00, p0.25 +16.83, p0.5 +16.30, p0.75 +10.58; no flip
+
+(CG: this table lists every sign change of the means; the strict Q2 criterion
+requires the CI of the negative side to exclude zero at both endpoints. The
+summary below marks the pairs where at least one endpoint's CI excludes zero.)

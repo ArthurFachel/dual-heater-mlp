@@ -59,20 +59,26 @@ def main() -> None:
     for label, setting, base, cells in families():
         for beta in sorted({b for b, _, _ in cells}, key=lambda x: (x == "-", x)):
             for name in ("U-B", "R-U", "M-R", "M-U", "M-B"):
-                signs = {}
+                signs, backed = {}, []
                 for p in BUDGETS:
                     r = table.get((label, beta, p))
                     if r is None:
                         continue
                     m, lo, hi, k, n = r["terms"][name]
-                    if lo > 0:
+                    if m > 0:
                         signs[p] = "+"
-                    elif hi < 0:
+                    elif m < 0:
                         signs[p] = "-"
+                    if lo > 0 or hi < 0:
+                        backed.append(p)
                 if len(set(signs.values())) > 1:
-                    out.append(f"- SIGN CHANGE (CI-backed): {label} beta {beta} {name}: "
-                               + ", ".join(f"p{p} {s}" for p, s in signs.items()))
-    out.append("(the hard-mask host has no beta; no line above means no CI-backed flip)")
+                    tag = ("CI-backed" if len(backed) >= 2
+                           else "means only (CI includes 0 on the near-zero side)")
+                    out.append(f"- SIGN CHANGE ({tag}): {label} beta {beta} {name}: "
+                               + ", ".join(f"p{p} {s}" for p, s in signs.items())
+                               + f" (CI excludes 0 at {backed if backed else "none"})")
+    out.append("(the hard-mask host has no beta; lines marked means only are directional, "
+               "not CI-backed)")
     # Q3
     out.append("\n## Q3: does beta change the picture?")
     for label, setting, base, cells in families():

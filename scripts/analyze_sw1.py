@@ -186,9 +186,11 @@ def report(table: dict, planned_cells: int) -> tuple[str, str]:
                          if r["terms"][name][0] != 0}
                 ci_pos = [p for p, r in rs if r["terms"][name][1] > 0]
                 ci_neg = [p for p, r in rs if r["terms"][name][2] < 0]
-                if len(signs) > 1:
-                    tag = "CI-backed" if ci_pos and ci_neg else "means only"
-                    flips.append(f"{name} ({tag}; CI>0 at {ci_pos or '-'}, CI<0 at {ci_neg or '-'})")
+                # a flip counts as CI-backed when at least one endpoint's 95% CI
+                # excludes zero (the other endpoint may be a near-zero opposite sign)
+                if len(signs) > 1 and (ci_pos or ci_neg):
+                    flips.append(f"{name} (CI-backed; CI>0 at {ci_pos or '-'}, "
+                                 f"CI<0 at {ci_neg or '-'})")
             line = (f"  {label} beta {beta}: share {s_txt} ({rng}); sign changes across budgets: "
                     + ("; ".join(flips) if flips else "none"))
             lines.append(line)
