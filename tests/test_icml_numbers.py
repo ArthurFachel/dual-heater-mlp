@@ -53,3 +53,41 @@ def test_t3a(reg):
 def test_t3b(reg):
     _check(reg, "t3b.MR.0", 3.87, 3.00, 4.73, 20, 20)
     _check(reg, "t3b.MR.4", 6.07, 5.06, 7.07, 20, 20)
+
+
+def test_f11(reg):
+    _check(reg, "f11.MU.replay", 0.62, 0.25, 0.98, 17, 20)
+    _check(reg, "f11.MU.derpp", 1.91, 1.39, 2.43, 19, 20)
+    _check(reg, "f11.MU.replay_calibrated", 1.49, 1.21, 1.78, 20, 20)
+    _check(reg, "f11.MU.er_ace", 0.39, 0.15, 0.64, 15, 20)
+    assert max(reg[f"f11.MU.{b}"]["p_holm"] for b in ("replay", "derpp", "replay_calibrated", "er_ace")) <= 4.3e-3
+    _check(reg, "f11.faa.B.replay", 0.7586)
+    _check(reg, "f11.faa.UN.er_ace", 0.7044)
+
+
+def test_t3c(reg):
+    _check(reg, "t3c.MR.replay", 1.14, 0.64, 1.64, 16, 20)
+    _check(reg, "t3c.MR.derpp", 1.14, 0.87, 1.40, 20, 20)
+    _check(reg, "t3c.MR.mlpp", 3.22, 1.95, 4.49, 9, 10)
+    _check(reg, "t3c.UB.er_ace", -0.56, -1.07, -0.06, 4, 20)
+    _check(reg, "t3c.RU.mlpp", 12.34, 8.78, 15.90, 10, 10)
+    _check(reg, "t3c.MU.replay_calibrated", 1.28)
+    _check(reg, "t3c.MB.mlpp", 18.73)
+    _check(reg, "t3c.overlap.mlpp", 0.709)
+
+
+def test_f19(reg):
+    _check(reg, "f19.MR", -0.24, -0.37, -0.11, 2, 20)
+    assert reg["f19.MR"]["tag"] == "C"
+    _check(reg, "f19.UV", -1.52)
+    _check(reg, "f19.RU", -0.03)
+    _check(reg, "f19.MU", -0.27)
+    _check(reg, "f19.MV", -1.80)
+
+
+def test_f7_f8(reg):
+    _check(reg, "f7.derpp.UB", 1.40, 0.95, 1.86, 19, 20)
+    _check(reg, "f7.cal.UB", 0.84, 0.49, 1.19, 18, 20)
+    _check(reg, "f8.HU", 13.47, 11.57, 15.36, 10, 10)
+    _check(reg, "f8.UV", 3.02, 1.41, 4.63, 9, 10)
+    assert reg["f8.HU"]["tag"] == "E"

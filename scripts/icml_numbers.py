@@ -121,6 +121,56 @@ for _i, _pair in enumerate(PAIRS):
 fam("T3b", f"{L}/dh-conc2x2/results/t3b_bert_random_soft/analysis_preregistered.txt", _t3b)
 
 
+# ---------------------------------------------------------------- F11 (MLP-S, M - U, 4 baselines)
+_MLP_BASES = ["replay", "derpp", "replay_calibrated", "er_ace"]
+_f11: list[tuple[str, str, str]] = []
+for _b in _MLP_BASES:
+    _f11.append((f"f11.MU.{_b}", r"\n" + _b + r"\s+SH-uniforme " + V + r" pp " + CI95 + r" p " + P + r" Holm " + PH
+                 + r" a favor " + KN, "C"))
+    for _metric, _word in (("faa", "FAA"), ("fgt", "esquec.")):
+        for _arm in ("B", "SH", "UN"):
+            _f11.append((f"f11.{_metric}.{_arm}.{_b}",
+                         r"\n" + _b + r"\s+[^\n]*?" + re.escape(_word) + r"[^\n]*?\b" + _arm + " " + V, "c"))
+fam("F11", f"{L}/dh-uniform-ctrl/results/confirm_uniform_control/analysis_preregistered.txt", _f11)
+
+# ---------------------------------------------------------------- T3c (MLP-S x4 + MLP-P, M - R(fixed))
+_T3C_HOSTS = {"replay": "MLP-S replay", "derpp": "MLP-S derpp", "replay_calibrated": "MLP-S replay_calibrated",
+              "er_ace": "MLP-S er_ace", "mlpp": "MLP-P hard"}
+_T3C_CONTRASTS = {"RU": "shape R - U", "UB": "plasticity U - B", "MU": "M - U (replication)", "MB": "M - B",
+                  "fgt.MR": "forgetting M - R"}
+_t3c: list[tuple[str, str, str]] = []
+for _h, _lab in _T3C_HOSTS.items():
+    _t3c.append((f"t3c.MR.{_h}", r"\n  " + re.escape(_lab) + r"\s+" + V + r" pp " + CI95 + r" p " + P + r" Holm " + PH
+                 + " " + KN + r" sign p", "C"))
+    for _c, _cl in _T3C_CONTRASTS.items():
+        _t3c.append((f"t3c.{_c}.{_h}", r"\n  " + re.escape(_lab) + r"\s+" + re.escape(_cl) + ": " + V + r" pp " + CI
+                     + " " + KN + r" p " + P, "S"))
+    _t3c.append((f"t3c.overlap.{_h}", r"\n  " + re.escape(_lab) + r"\s+mean overlap of R with own selection: " + V, "c"))
+fam("T3c", f"{L}/dh-uniform-ctrl/results/t3c_random_fixed_mlp/analysis_preregistered.txt", _t3c)
+
+# ---------------------------------------------------------------- F19 (UPGD on MLP-S, 4 arms)
+_f19 = [("f19.MR", r"UPGD M - R: " + V + r" pp " + CI95 + r" p " + P + " " + KN + r" sign p", "C")]
+for _c, _lab in (("UV", "plasticity U - V"), ("RU", "shape R - U"), ("MU", "M - U"), ("MV", "M - V"),
+                 ("fgt.MR", "forgetting M - R")):
+    _f19.append((f"f19.{_c}", r"\n  " + re.escape(_lab) + ": " + V + r" pp " + CI + " " + KN + r" p " + P, "S"))
+for _arm, _name in (("V", "replay_upgd_vanilla"), ("M", "replay_upgd"), ("U", "replay_upgd_uniform"),
+                    ("R", "replay_upgd_random_fixed")):
+    _f19.append((f"f19.mean_faa.{_arm}", r"means FAA:[^\n]*? " + _name + " " + V, "c"))
+_f19 += [("f19.mean_E.M", r"mean E_M " + V, "c"), ("f19.mean_E.R", r"mean E_R " + V, "c")]
+fam("F19", f"{L}/dh-uniform-ctrl/results/f19_upgd_decomp/analysis_preregistered.txt", _f19)
+
+# ---------------------------------------------------------------- F7 / F8 (exploratory, MLP-S and MLP-P)
+_F78_TAIL = r" pp, " + CI95 + r", sd \S+, a favor " + KN
+_f78: list[tuple[str, str, str]] = []
+for _b, _hdr in (("derpp", "## B = derpp"), ("cal", "## B = replay_calibrated")):
+    for _c, _lab in (("MU", "SlowHeat+B - B+uniforme (PRIMARIO)"), ("MB", "SlowHeat+B - B"), ("UB", "B+uniforme - B")):
+        _f78.append((f"f7.{_b}.{_c}", re.escape(_hdr) + r"\n" + SKIP + r"  " + re.escape(_lab) + ": " + V + _F78_TAIL, "E"))
+for _c, _lab in (("HU", "hard - uniforme (PRIMARIO)"), ("UV", "uniforme - vanilla"),
+                 ("HV", "hard - vanilla (original: +16,99)")):
+    _f78.append((f"f8.{_c}", r"F8 Permuted-MNIST" + SKIP + r"  " + re.escape(_lab) + ": " + V + _F78_TAIL, "E"))
+fam("F7F8", f"{L}/dual-heat-direcoes/followups/F7_F8_uniform_baselines_permuted.txt", _f78)
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:
