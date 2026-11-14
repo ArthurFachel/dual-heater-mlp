@@ -42,6 +42,18 @@ class UPGD(torch.optim.Optimizer):
     def factor_mean(self):
         return self.factor_sum / self.factor_count if self.factor_count else None
 
+    def perm_digest(self):
+        """Short hash of every random_fixed permutation (None in other modes or before step 1)."""
+        perms = [self.state[p]["perm"] for g in self.param_groups for p in g["params"]
+                 if "perm" in self.state[p]]
+        if not perms:
+            return None
+        import hashlib
+        h = hashlib.sha1()
+        for perm in perms:
+            h.update(perm.cpu().numpy().tobytes())
+        return h.hexdigest()[:16]
+
     @torch.no_grad()
     def step(self, closure=None):
         loss = None

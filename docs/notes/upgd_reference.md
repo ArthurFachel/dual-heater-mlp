@@ -53,7 +53,8 @@ extreme. We follow the official code:
   `test_global_scale_matches_official_first_order_global_upgd`, which recomputes a
   2-step, 2-parameter update by hand from the official formula. The plan's six tests do
   not distinguish the two scalings, so they are kept unchanged (except the dead line in
-  `test_noise_is_seeded`, removed). 7 tests total instead of 6.
+  `test_noise_is_seeded`, removed). 7 tests at commit 336f9d9; an 8th
+  (`test_noise_is_scaled_by_the_factor`) came from the mutation check below.
 
 Other differences, all deliberate:
 - noise comes from a seeded `torch.Generator` (official: global RNG `randn_like`), so the
@@ -65,4 +66,16 @@ Other differences, all deliberate:
 
 ## Mutation check (T1.4)
 
-Filled in after the run, see below.
+`/tmp/f19_mutate.sh` on Lab: each mutant is a single exact-string replacement in a copy of
+`upgd.py` (asserted to occur once), then `pytest tests/test_upgd.py`, then restore.
+Run on the 8-test suite (7 committed in 336f9d9 + `test_noise_is_scaled_by_the_factor`,
+added because M6 survived the first round):
+
+| mutant | change | result |
+|---|---|---|
+| M1 | `alpha=-group["lr"]` -> `alpha=group["lr"]` | killed (3 failed) |
+| M2 | `factor.flatten()[perm]` -> `factor.flatten()` | killed (1 failed) |
+| M3 | `-p.grad * p` -> `p.grad * p` (utility sign) | killed (2 failed) |
+| M4 | `seed + 500_000` -> `seed` (perm generator offset) | **survives** (known, expected: no test pins which permutation is drawn) |
+| M5 | global max over bias-corrected trace (the plan's original formula) | killed (1 failed) |
+| M6 | noise outside the factor (`g*factor + xi`, the "non-protecting" UPGD variant) | first round survived (7 passed); killed after adding `test_noise_is_scaled_by_the_factor` (1 failed) |

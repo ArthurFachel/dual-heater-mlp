@@ -93,6 +93,16 @@ def test_noise_is_seeded():
     assert a.detach().abs().sum() > 0
 
 
+def test_noise_is_scaled_by_the_factor():
+    # UPGD (utility controls gradient): the perturbation is inside the factor, (g + xi) * factor.
+    a, b = _param([0.0] * 8), _param([0.0] * 8)
+    oa = UPGD([a], lr=0.1, sigma=0.01, beta_utility=0.9, mode="vanilla", seed=7)
+    ob = UPGD([b], lr=0.1, sigma=0.01, beta_utility=0.9, mode="uniform", uniform_factor=0.5, seed=7)
+    _step(oa, a, [0.0] * 8)
+    _step(ob, b, [0.0] * 8)
+    assert torch.allclose(b.detach(), 0.5 * a.detach())
+
+
 def test_rejects_bad_configuration():
     p = _param([1.0])
     with pytest.raises(ValueError):
