@@ -218,3 +218,46 @@ def test_pen2(reg):
     _check(reg, "pen2.ML.fgt", -0.0400, k=12, cnt=12)
     assert reg["pen2.ML.fgt"]["p"] == pytest.approx(0.00049)
     assert [reg[f"pen2.acc.{a}"]["value"] for a in ("V", "M", "L")] == [0.1487, 0.1976, 0.1601]
+
+
+# ---------------------------------------------------------------- table builder
+_bspec = importlib.util.spec_from_file_location("build_icml_tables", ROOT / "scripts" / "build_icml_tables.py")
+b = importlib.util.module_from_spec(_bspec)
+_bspec.loader.exec_module(b)
+
+
+@pytest.fixture(scope="module")
+def rows(reg):
+    return {row[0]: row for row in b.table1_rows(b.Reg(reg))}
+
+
+def test_table1_shape(rows):
+    assert len(rows) == 11
+    assert all(len(r) == 5 for r in rows.values())
+
+
+def test_table1_conversions(rows):
+    lm = rows["LM-410M, soft (MiniPile loss, nats)"]
+    assert lm[1] == "-0.00063 [-0.00102, -0.00024] 1/10 S (T3a)"  # nats negated, lo/hi swapped
+    assert lm[3] == "**+0.00337 [+0.00319, +0.00356] 10/10 C** (T3a)"
+    assert rows["BERT, hard (T1 retention, pp)"][1] == "+30.44 E"  # derived from means
+    assert rows["BERT, hard (T1 retention, pp)"][2] == "**-5.93**, 0/10 E"
+    assert rows["Qwen-LoRA (FAA, pp)"][1] == "-6.04 c"
+    assert rows["Qwen-LoRA (FAA, pp)"][2] == "**+9.92, 10/10 C** (frozen A vs matched lr)"
+    assert "+1.50 C, REFUTED (F16)" in rows["Qwen-FT, hard (T1 retention, pp)"][3]
+    assert rows["Qwen-LoRA-Gen (AP, pp)"][3] == "**+0.06 [-0.14, +0.27] 5/10 C, null bounded within 1 pp** (exact vs random_fixed)"
+
+
+def test_to_tex():
+    assert b.to_tex("**+1.14 [-0.87, +1.40] 19-20/20 C** (random_fixed)") == \
+        r"\textbf{\boldmath $+1.14$ [$-0.87$, $+1.40$] 19--20/20 C} (random\_fixed)"
+
+
+def test_table1_file_up_to_date():
+    import os
+    cwd = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        assert b.main(["--check"]) == 0
+    finally:
+        os.chdir(cwd)
