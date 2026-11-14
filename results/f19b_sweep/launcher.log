@@ -1,0 +1,5 @@
+launch stageA 2026-11-14T15:20:59-03:00 commit b31c8ff122ebd1bdd11d8ac9413c88fbe6733b4d est 54340 arm-s/24 workers ~38-50 min, no shrink
+budget 2026-11-14T15:33:00-03:00: solo timing 97.5s/13s underestimated; measured 625 s per permuted job under 24 workers -> full grid ~4 h > 3 h; rule step 1 applied: drop wd 1e-3 (placeholders); re-estimate ~1.9 h
+STAGEA DONE exit=0 2026-11-14T17:30:01-03:00
+selected 2026-11-14T17:30:04-03:00
+launch stageB 2026-11-14T17:31:12-03:00 commit c249e9935d55ae7245425fcbad06fec6730d3ab3

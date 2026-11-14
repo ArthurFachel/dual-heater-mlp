@@ -1,0 +1,29 @@
+split_replay {'best_faa_v': 0.7704, 'best_faa_m': 0.7678, 'eligible_for_c': 110} 9 configs
+   ['a'] lr0.1_s0_wd0_b0.999_global_e10
+   ['b'] lr0.3_s0.0001_wd0_b0.9999_global_e10
+   ['c1'] lr0.03_s0.01_wd0_b0.9999_global_e10
+   ['c2'] lr0.03_s0.001_wd0_b0.9999_global_e10
+   ['c3'] lr0.03_s0.0001_wd0_b0.9999_global_e10
+   ['d'] lr1e-05_s0.001_wd0.001_b0.999_global_e10
+   ['e'] lr0.03_s0.001_wd0_b0.999_global_e10
+   ['a1'] lr0.1_s0_wd0_b0.999_global_e1
+   ['b1'] lr0.3_s0.0001_wd0_b0.9999_global_e1
+split_noreplay {'best_faa_v': 0.1964, 'best_faa_m': 0.1964, 'eligible_for_c': 200} 9 configs
+   ['a'] lr0.3_s0.01_wd0_b0.999_global_e10
+   ['b'] lr0.3_s0_wd0_b0_local_e10
+   ['c1'] lr0.003_s0.01_wd0_b0.9999_global_e10
+   ['c2'] lr0.003_s0.001_wd0_b0.9999_global_e10
+   ['c3'] lr0.003_s0.0001_wd0_b0.9999_global_e10
+   ['d'] lr1e-05_s0.001_wd0.001_b0.999_global_e10
+   ['e'] lr0.03_s0.001_wd0_b0.999_global_e10
+   ['a1'] lr0.3_s0.01_wd0_b0.999_global_e1
+   ['b1'] lr0.3_s0_wd0_b0_local_e1
+permuted_noreplay {'best_faa_v': 0.9037, 'best_faa_m': 0.9126, 'eligible_for_c': 80} 8 configs
+   ['a', 'e'] lr0.03_s0.001_wd0_b0.999_global_e10
+   ['b'] lr0.1_s0.0001_wd0_b0.9999_local_e10
+   ['c1'] lr0.01_s0.01_wd0_b0.9999_global_e10
+   ['c2'] lr0.01_s0.001_wd0_b0.9999_global_e10
+   ['c3'] lr0.01_s0.0001_wd0_b0.9999_global_e10
+   ['d'] lr1e-05_s0.001_wd0.001_b0.999_global_e10
+   ['a1'] lr0.03_s0.001_wd0_b0.999_global_e1
+   ['b1'] lr0.1_s0.0001_wd0_b0.9999_local_e1

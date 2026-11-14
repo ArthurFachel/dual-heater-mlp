@@ -1,0 +1,2 @@
+wrote results/f19b_part1_repro/sweep_runner_check/V.json 16.5s {'V': 0.7624000000000001}
+wrote results/f19b_part1_repro/sweep_runner_check/MRU.json 45.4s {'M': 0.74, 'R': 0.7426, 'U': 0.7442}
