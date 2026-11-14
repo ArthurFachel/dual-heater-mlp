@@ -1,0 +1,38 @@
+% Appendix F: the exploratory trail. Condensed from the run queue (notes/fila.md), the experiment diary and
+% notes/followups/*.txt; numbers are copied from those files, nothing is recomputed here.
+\section{The exploratory trail}\label{app:F}
+
+Every confirmatory family in Appendix~\ref{app:B} was preceded by exploratory runs. This appendix lists them with the question, the result and why it did or did not become confirmatory, so that a reader can see which ideas were tried and dropped. All runs here are tagged E: seeds were not pre-registered as a family, and no claim in the body rests on them without that tag. Each queue item declared its reading rule before it ran; the rule is quoted where it decided the outcome. Sources: the run queue (\texttt{notes/\allowbreak{}fila.md}), the experiment diary, and the analysis outputs in \texttt{notes/\allowbreak{}followups/}.
+
+\subsection{Where the trail started: the concentration law and its refutation}\label{app:F.1}
+
+The first hypothesis was a \emph{concentration law}: selection by importance would pay only when importance is concentrated in few units. Phase 0 measured concentration without training, on saved checkpoints: $C_{25}$, the share of importance held by the top 25\% of units (0.25 for a uniform spread), was 0.42 in the BERT FFN (CV 0.59) and 0.30 in the LM-410M FFN (CV 0.22), i.e.\ concentrated in BERT and almost flat in the LM. The 2x2 that followed crossed concentration (BERT FFN vs LM FFN) with mask type (hard vs soft). Selection beat the matched control in all four cells: in BERT +5.0 pp of task-1 retention with either mask (budget 0.50, soft at strength 30), and in the LM $-0.0046$ nat (hard, 6/6) and $-0.0077$ nat (soft 30, 6/6) of MiniPile loss. Concentration did not predict when selection pays, and soft masks with enough strength paid as much as hard ones. The law was declared refuted and replaced by the candidate thesis that the confirmatory families then tested: selection beats a plasticity-matched control across MLP, encoder and LM.
+
+\subsection{F1 to F10}\label{app:F.2}
+
+\begin{itemize}
+\item \textbf{F1} (LM-410M FFN, soft 30, 610 steps, 3 seeds). Does the short-protocol gain survive a longer run, or does selection only delay forgetting? MiniPile $-0.0050$ nat, 3/3 $\le -0.004$; the declared reading (``survives'') held. F13 then used the short protocol.
+\item \textbf{F2} (LM-410M FFN, soft strength 3 vs uniform, 6 seeds). Does a weak strength explain an older null result? $-0.0015$ nat, 6/6, between the declared cut-offs: strength 3 cuts the gain about fivefold but does not remove it. Fed Appendix~\ref{app:G.3}.
+\item \textbf{F3} (LM-410M FFN, random arm at strength 30, 6 seeds). Does a random control hide the selection gain? Selection $-$ random $-0.0034$ nat and random $-$ uniform $-0.0044$ nat, both 6/6; they sum to the $-0.0077$ of the 2x2. The random soft arm already captures more than half of the gain. This is the first LM decomposition; T3a later confirmed M $-$ R on the F13 band.
+\item \textbf{F4} (MLP-S, replay, 20 seeds). Does the earlier +0.87 pp of the method over replay survive a matched uniform control? M $-$ U +0.49 pp, 95\% CI [+0.15, +0.84], 15/20. Became the validation data of the F11 analysis script.
+\item \textbf{F5} (BERT, four new domain pairs, 10 seeds each). Does the BERT gain generalise beyond banking $\to$ credit cards? Task-1 retention in favour in 10/10 seeds in all four pairs (+2.57 to +5.17 pp); FAA +0.42 to +2.30 pp. Declared rule (retention $\ge$ 8/10 and FAA mean $>$ 0 in $\ge$ 3 of 4 pairs) met; the five pairs became the F12 family.
+\item \textbf{F6} (LM-410M FFN, random arm at strength 3, 6 seeds). Do weak strength and a random control together reproduce the old null? Selection $-$ random $-0.00076$ nat, 6/6; random $-$ uniform $-0.00074$ nat, 6/6. Neither combination reproduces it.
+\item \textbf{F7} (MLP-S, DER++ and calibrated replay, 20 seeds). Does selection add to stronger baselines? DER++: M $-$ U +1.93 pp [+1.39, +2.47], 19/20; calibrated replay: +1.16 pp [+0.80, +1.52], 19/20. Uniform alone also helped (+1.40 and +0.84 pp). Validation data for F11.
+\item \textbf{F8} (MLP-P, hard mask, 10 seeds). Does the +16.99 pp of hard over vanilla survive a matched control? Hard $-$ uniform +13.47 pp [+11.57, +15.36], 10/10; uniform $-$ vanilla +3.02 pp (9/10). Run on a different device from the original, so not bit-identical to it; all F8 arms shared one device. MLP-P was later decomposed in T3c.
+\item \textbf{F9} (LM-410M FFN, budget 0.25, strength 3, three arms, 6 seeds). Does the budget of the old run explain its null? Selection $-$ uniform $-0.00213$ nat (6/6), selection $-$ random $-0.00076$ (6/6, only 4/6 beyond the declared $-0.0005$), random $-$ uniform $-0.00137$ (6/6): a mixed case by the declared rule, reported descriptively. The budget does not reproduce the null.
+\item \textbf{F10} (MLP-S, ER-ACE, 20 seeds). Does selection add to ER-ACE? M $-$ U +0.76 pp [+0.37, +1.15], 17/20, but M $-$ B only +0.34 pp, because the uniform control alone hurts ER-ACE ($-0.42$ pp). Validation data for F11.
+\end{itemize}
+
+F2, F3, F6 and F9 together closed the question of why an older LM run (strength 3, random control, 610 steps, budget 0.25, a converted model) had found no gain: none of the differences tested, alone or combined, reproduces the null. The untested ones are the converted model and the long duration at strength 3, and the old run was too noisy to see effects of this size (per-arm sd of 0.0037 to 0.0065 nat with 3 seeds).
+
+\subsection{P1: mask timing on Qwen-FT}\label{app:F.3}
+
+Trigger: an exploratory measurement on one seed showed that the hard set of Qwen-FT changes by 5 to 15\% per boundary and that only 66\% of the units protected after task 1 are still protected at the end (25\% by chance), while F16 had refuted selection against a fixed random set. P1 (10 exploratory seeds, 500 to 509) asked whether freezing the mask early (after the first or the first three boundaries) or warming up the head for 20 steps per task helps. Declared reading: FAA as endpoint, last-task acquisition may drop at most 2 pp, a variant becomes a confirmatory candidate at $\ge$ +2 pp FAA in $\ge$ 8/10 seeds. Result: negative, no candidate (freeze after 1 boundary $-1.31$ pp FAA, 3/10; after 3, $-1.30$ pp, 1/10; warm-up $-2.90$ pp, 2/10, failing the acquisition guard). The replica of hard $-$ reduced lr gave +4.83 pp FAA, 10/10. The line was closed.
+
+\subsection{C3b to C3d: calibration of the Qwen-LoRA-Gen protocol (3b)}\label{app:F.4}
+
+\begin{itemize}
+\item \textbf{C3b} chose the number of epochs per task on SuperNI-15 (1, 3 or 5) with one calibration seed (950) and a rule declared in advance: the fewest epochs at which vanilla acquires $\ge$ 12 of 15 tasks (G-aq: post-training ROUGE-L $-$ zero-shot $\ge$ 0.05) and forgets at least 0.05 (G-disp), with the importance gate of \texttt{exact} passing. One and three epochs failed G-aq (11/15 each); the five-epoch run ran out of memory in the \texttt{exact} arm before writing its manifest. No choice was possible under the rule.
+\item \textbf{C3c} (re-running the five-epoch vanilla) was superseded: the acceptance threshold was amended post hoc from 12/15 to 11/15, which selects one epoch. The amendment is committed (6d487a5) and declared in Section~\ref{sec:4.2}.
+\item \textbf{C3d} ran the two learning-rate controls at one epoch on the same seed, with scales equal to the E measured for \texttt{exact} and frozen A (0.55987 and 0.61481): both acquired 11/15 tasks. One seed measures regime and cost, not effect, and no effect was read. The confirmatory 3b and 3c families followed on seeds 1000 to 1009.
+\end{itemize}
