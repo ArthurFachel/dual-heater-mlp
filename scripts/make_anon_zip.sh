@@ -69,6 +69,8 @@ SCRUB='
   s#Dual-Heat#Two-Rate#g; s#Dual-heat#Two-rate#g; s#dual-heat#two-rate#g;
   s#Dual Heat#Two-Rate#g; s#Dual heat#Two-rate#g; s#dual heat#two-rate#g;
   s#dual(.?)heat#two${1}rate#gi;
+  s#Slow([_ ]?)Heat#Slow${1}Rate#g; s#slow([_ ]?)heat#slow${1}rate#gi;
+  s#Fast([_ ]?)Heat#Fast${1}Rate#g; s#fast([_ ]?)heat#fast${1}rate#gi;
 '
 # LC_ALL=C: in a UTF-8 locale grep -I would treat files with a stray
 # non-UTF-8 byte as binary and skip them.
@@ -108,12 +110,12 @@ Anonymized copy of the research code for double-blind review.
 NOTE
 
 # --- 5. identity check ---------------------------------------------------
-PATTERN='fachel|pucrs|arthur|nunes|@gmail|github\.com/Arthur|/home/|/mnt/B-SSD|motoz|rafaelprestes|slowheat|dual.?heat'
+PATTERN='fachel|pucrs|arthur|nunes|@gmail|github\.com/Arthur|/home/|/mnt/B-SSD|motoz|rafaelprestes|slowheat|dual.?heat|slow.?heat|fast.?heat'
 HITS=$(mktemp)
 LC_ALL=C grep -rIl -i -E "$PATTERN" "$PKG" > "$HITS" || true
 find "$PKG" | grep -i -E "$PATTERN" >> "$HITS" || true
 # binary files are not grepped above: refuse any that carry an identity string
-find "$PKG" -type f -print0 | LC_ALL=C xargs -0 grep -l -a -i -E 'fachel|arthur|nunes|pucrs|slowheat|dual.?heat' 2>/dev/null >> "$HITS" || true
+find "$PKG" -type f -print0 | LC_ALL=C xargs -0 grep -l -a -i -E 'fachel|arthur|nunes|pucrs|slowheat|dual.?heat|slow.?heat|fast.?heat' 2>/dev/null >> "$HITS" || true
 sort -u -o "$HITS" "$HITS"
 if [ -s "$HITS" ]; then echo "ANON FAIL"; sed "s#$PKG/##" "$HITS"; rm -f "$HITS"; exit 1; fi
 rm -f "$HITS"
