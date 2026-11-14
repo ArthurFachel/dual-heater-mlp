@@ -127,6 +127,12 @@ def test_non_counts_are_skipped(tmp_path):
     assert _misses(res) == []
 
 
+def test_unit_must_fit_the_family(tmp_path):
+    # a nat number must come from an LM (nat) family and a pp/% number must not
+    assert _misses(_run(tmp_path, "+4.25 nats\n")) == ["+4.25"]
+    assert _misses(_run(tmp_path, "0.00337 pp\n")) == ["0.00337"]
+
+
 def test_comments_are_ignored(tmp_path):
     assert _misses(_run(tmp_path, "% +99.99 pp in a comment\nok 50\\% escaped +4.25 pp\n")) == ["50"]
 

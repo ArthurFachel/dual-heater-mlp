@@ -1,0 +1,55 @@
+# Numbers printed in article/icml/latex that are not a registry field under the
+# display conversions of scripts/check_tex_numbers.py. One token per line, exactly
+# as printed, then either
+#   # derived: <python expression over numbers.json>   (recomputed by tests/test_check_tex_numbers.py)
+#   # setting: <file that contains the value>          (protocol / config value, not a result)
+# Tokens are global: an allowlisted token passes wherever it is printed.
+
+# ---- derived (arithmetic on registry entries)
+# U - B from F11 means, FAA in pp (Appendix A); order replay, DER++, replay calibrated, ER-ACE
++0.58  # derived: (v('f11.faa.UN.replay') - v('f11.faa.B.replay')) * 100
++1.51  # derived: (v('f11.faa.UN.derpp') - v('f11.faa.B.derpp')) * 100
++1.05  # derived: (v('f11.faa.UN.replay_calibrated') - v('f11.faa.B.replay_calibrated')) * 100
+-0.65  # derived: (v('f11.faa.UN.er_ace') - v('f11.faa.B.er_ace')) * 100
+# Qwen-LoRA plasticity U - V, FAA in pp, from PM absolutes (same arithmetic as Table 1)
+-6.04  # derived: (v('pm.abs.L.faa') - v('pm.abs.V.faa')) * 100
+# Qwen-LoRA-Gen M - V and frozen A - V, AP in pp, from 3c arm means
++8.97  # derived: (v('3c.mean.exact.ap') - v('3c.mean.vanilla.ap')) * 100
++8.69  # derived: (v('3c.mean.frozen_a.ap') - v('3c.mean.vanilla.ap')) * 100
+# BERT hard U - V retention in pp, from BH means (same arithmetic as Table 1)
++30.44  # derived: (v('bh.ret.U') - v('bh.ret.V')) * 100
++30.4  # derived: (v('bh.ret.U') - v('bh.ret.V')) * 100
+# BERT hard FAA M - U sign split printed "6/4" (favour/against)
+6/4  # derived: f"{v('bh.MU.faa', 'k')}/{v('bh.MU.faa', 'n') - v('bh.MU.faa', 'k')}"
+# confirmed pairs out of 5 (p_Holm < 0.05), T3b M - R and F12 M - U (Table 1 builder: _confirmed)
+5/5  # derived: f"{sum(v(k, 'p_holm') < 0.05 for k in keys('t3b.MR.?'))}/5" if all(v(k, 'p_holm') < 0.05 for k in keys('f12.MU.?')) else 'f12 differs'
+# BERT soft: selection M - R as a share of M - V, upper end over the 5 pairs ("about 35 to 45%")
+45  # derived: max(v(f't3b.MR.{i}') / v(f't3b.MV.ret.{i}') for i in range(5)) * 100
+# LoRA-FA removes 1 - 4,214,016/6,769,920 of the trainable parameters
+37.75  # derived: (1 - v('pm.lr_scale')) * 100
+# LM-410M F3 band (force 30): M - U = (M - R) + (R - U), nats
+-0.00775  # derived: v('f3.MR') + v('f3.RU')
+# LoRA rank table: slice unmatched removed 1 - E of the plasticity
+94  # derived: (1 - v('rank.slice.E_unmatched')) * 100
+# Qwen hard-set churn (seed 900): share of the protected set changed per boundary, range 5-15%;
+# 66% of the T1 set still protected at the end
+5  # derived: (1 - max(v(f'churn.kept.b{b}') for b in range(1, 9))) * 100
+15  # derived: (1 - min(v(f'churn.kept.b{b}') for b in range(1, 9))) * 100
+66  # derived: v('churn.vs_first.final') * 100
+# PEN2 power remark: exact two-sided sign test, 9 of 12 seeds
+0.146  # derived: 2 * sum(comb(12, k) for k in range(9, 13)) / 2 ** 12
+# R-D pre-registered primary, exact two-sided sign test on masked_derpp - derpp FAA, n = 20, Holm over 2.
+# The counts 14/20 (loss) and 1/20 (representative) are from Appendix A (computed by the review script
+# rd_check.py; not persisted next to the run), so they enter the formula as constants.
+0.115  # derived: max(2 * sum(comb(20, k) for k in range(14, 21)) / 2 ** 20, 2 * (2 * sum(comb(20, k) for k in range(0, 2)) / 2 ** 20))
+8.0e-5  # derived: 2 * (2 * sum(comb(20, k) for k in range(0, 2)) / 2 ** 20)
+
+# ---- settings (protocol / config values)
+95  # setting: /mnt/B-SSD/fachel/dh-paper/docs/protocols/confirmatory_protocol.md
+0.25  # setting: /mnt/B-SSD/fachel/dh-uniform-ctrl/experiments/confirmatory_split_mnist.py
+11/15  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3b_confirmatory.md
+12/15  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/calibracao_3b.md
+80  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
+85  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
+96  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
+47  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md

@@ -4,7 +4,8 @@ derivable from article/icml/numbers.json or justified in the allowlist.
 
 What is checked (after dropping LaTeX comments and normalising $, \\,, ~, \\%,
 U+2212 and $p_{\\mathrm{Holm}}$):
-  - numbers followed by a unit: pp, nat/nats, %; ranges and lists that end in
+  - numbers followed by a unit: pp, nat/nats, % (a nat number must come from
+    an LM family; a pp or % number must not); ranges and lists that end in
     a unit ("+0.39 to +1.91 pp", "+2.94 and +2.89 pp") check every endpoint;
   - p-values: "p = x", "p < x", "p_Holm = x";
   - CI brackets "[a, b]" with at least one decimal number;
@@ -25,7 +26,11 @@ Otherwise it must appear in article/icml/numbers_allowlist.txt as
     <number as printed>  # setting: <file that contains the value>
 The derived formulas are recomputed by tests/test_check_tex_numbers.py.
 In a formula, v(key, field="value") reads the registry, R is the registry dict,
-keys(glob) lists matching keys.
+keys(glob) lists matching keys; comb, range, sum, min, max, all are available.
+Allowlist tokens are global (a token passes wherever it is printed).
+
+Known weakness: rounding to the printed precision means short tokens (integers,
+one decimal) can match an unrelated registry value by coincidence.
 
 Usage (repo root): python scripts/check_tex_numbers.py [-v]
 Prints one "file:line: number (role) [nearest ...]" per miss, a count line, and
@@ -35,6 +40,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import math
 import re
 import sys
 from dataclasses import dataclass, field
@@ -55,7 +61,7 @@ FRACTION_KEYS = re.compile(
 
 NUM = r"[+\-]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?"
 _N = r"(?<![\w.])" + "(" + NUM + ")"  # a number not glued to a word, digit or dot
-UNIT_RE = re.compile(_N + r"\s*(?:pp\b|nats?\b|%)")
+UNIT_RE = re.compile(_N + r"\s*(pp\b|nats?\b|%)")
 CHAIN_RE = re.compile(_N + r"\s*(?:to|and|or|,|vs\.?|\u2013)\s*$")
 P_RE = re.compile(r"\bp(?:_Holm)?\s*(?:=|<|>|\\leq?|\\geq?|≤)\s*" + "(" + NUM + ")")
 CI_RE = re.compile(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]")
@@ -121,7 +127,7 @@ def eval_formula(formula: str, reg: dict):
         return sorted(k for k in reg if fnmatch.fnmatchcase(k, pattern))
 
     ns = {"v": v, "R": reg, "keys": keys, "abs": abs, "min": min, "max": max, "sum": sum, "len": len,
-          "round": round, "sorted": sorted, "__builtins__": {}}
+          "round": round, "sorted": sorted, "range": range, "all": all, "comb": math.comb, "__builtins__": {}}
     # eval is deliberate: formulas come from the versioned allowlist in this repo (trusted), builtins removed
     # eval is deliberate: formulas come from the versioned allowlist in this repo (trusted); builtins removed
     return eval(formula, ns)  # noqa: S307
@@ -166,7 +172,8 @@ def setting_ok(entry: AllowEntry, repo_root: Path) -> bool:
 # ---------------------------------------------------------------- candidates
 @dataclass
 class Pools:
-    values: list[tuple[float, str]]
+    values: list[tuple[float, str]]  # every value/lo/hi under its display conversions
+    nats: list[tuple[float, str]]  # the subset from nat families
     pvals: list[tuple[float, str]]
     counts: dict[tuple[int, int], str]
 
@@ -189,7 +196,8 @@ def build_pools(reg: dict) -> Pools:
         if e.get("k") is not None and e.get("n") is not None:
             counts.setdefault((e["k"], e["n"]), key)
             counts.setdefault((e["n"] - e["k"], e["n"]), f"{key} (n-k)")
-    return Pools(values, pvals, counts)
+    nats = [(x, k) for x, k in values if NAT_KEYS.match(k.lstrip("-"))]
+    return Pools(values, nats, pvals, counts)
 
 
 def _nearest(tok: str, pool: list[tuple[float, str]]) -> str:
@@ -234,7 +242,8 @@ def scan_line(s: str) -> list[tuple[str, str, tuple[int, int]]]:
     for m in P_RE.finditer(s):
         add(m.group(1), "p", m.span(1))
     for m in UNIT_RE.finditer(s):
-        add(m.group(1), "unit", m.span(1))
+        role = "nat" if m.group(2).startswith("nat") else "unit"
+        add(m.group(1), role, m.span(1))
         end, dotted = m.start(1), "." in m.group(1)
         while True:
             c = CHAIN_RE.search(s[:end])
@@ -242,7 +251,7 @@ def scan_line(s: str) -> list[tuple[str, str, tuple[int, int]]]:
             # so "seeds 400-409, +1.50 pp" does not pull 409 in
             if not c or ("." in c.group(1)) != dotted:
                 break
-            add(c.group(1), "unit", c.span(1))
+            add(c.group(1), role, c.span(1))
             end = c.start(1)
     for m in SPLIT_RE.finditer(s):
         add(m.group(0), "split", m.span())
@@ -264,7 +273,11 @@ def token_ok(tok: str, role: str, pools: Pools) -> bool:
         m = COUNT_RE.fullmatch(tok)
         k1, k2, n = m.group(1), m.group(2), int(m.group(3))
         return all((int(k), n) in pools.counts for k in (k1, k2) if k is not None)
-    return any(number_matches(tok, x) for x, _ in pools.values)
+    if role == "nat":
+        return any(number_matches(tok, x) for x, _ in pools.nats)
+    if role == "unit":  # pp or %: never an LM loss
+        return any(number_matches(tok, x) for x, k in pools.values if not NAT_KEYS.match(k.lstrip("-")))
+    return any(number_matches(tok, x) for x, _ in pools.values)  # CI ends: unit not on the token
 
 
 def check(root: Path, reg: dict, allow: dict[str, AllowEntry]) -> Result:
@@ -280,7 +293,7 @@ def check(root: Path, reg: dict, allow: dict[str, AllowEntry]) -> Result:
                     res.allowlisted += 1
                 else:
                     pool = pools.pvals if role == "p" else pools.values
-                    hint = _nearest(tok, pool) if role in ("p", "unit", "ci") else ""
+                    hint = _nearest(tok, pool) if role in ("p", "unit", "nat", "ci") else ""
                     res.misses.append(Hit(tex, i, tok, role, hint))
     return res
 
