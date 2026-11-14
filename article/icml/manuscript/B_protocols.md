@@ -858,12 +858,14 @@ is recomputed.
    pre-run checks.
 10. **Fields the protocols do not determine.**
     - F11 does not state soft vs hard or the MLP architecture, so the Section 4.1 TODO for MLP-S
-      cannot be resolved from the protocol.
+      cannot be resolved from the protocol. [RESOLVED 14/11 from the code at the protocol commit:
+      FROZEN_CONFIG, soft mask, MLP (256, 128), 10 epochs per task; Appendix A, Settings.]
     - RC does not restate its Qwen-LoRA configuration (rank, lr, epochs). The "r = 16" in Section
       4.1 comes from PM.
     - T3c gives its seed bands only as formulas, not as explicit lists.
     - Whether any seed crashed and was re-run in PM and RC (the Section 4.2 TODO) is not recorded in
-      these inputs.
+      these inputs. [RESOLVED 14/11 from the run logs: 10/10 seeds started once and completed in
+      each; Appendix A, Settings.]
 11. **Seed counts.** No discrepancy was found between the protocols and Appendix A: F11 20, F12 20
     per pair, F13 10, F14 10, F15 10, F16 10, PM 10, RC 10, 3b 10, 3c 10, RARB 10, RD 20, PEN2 12.
     The sign counts in Appendix A are consistent with these n.

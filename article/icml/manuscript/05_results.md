@@ -209,11 +209,12 @@ Five LoRA variants on Qwen-LoRA, 10 seeds:
 | leak | 0.6586 | 5 (0.5958) | 4 (0.5865) |
 
 `slice` ranks second only because it removed 94% of the plasticity. Matched at
-E = 0.85 it falls below vanilla. (The project compendium says "falls to 4th";
-counting the five arms in this table it is 3rd. The claim that matters, above
-vanilla unmatched and below it matched, holds either way.) [TODO: lr_control at E = 0.85 appears in the
-matched table (FAA 0.5684) but its E column says 1.000 in the compendium; check
-before printing.]
+E = 0.85 it falls below vanilla, to 3rd of the five arms (mean FAA over the 10
+manifests: exact 0.6494, vanilla 0.6016, slice 0.5875, leak 0.5865, rank
+0.5808). The learning-rate control of that run (FAA 0.5684, last) is left out
+of the table: its learning rate is 0.85 times the base (8.5e-5 vs 1e-4), but
+its manifests record E = 1.000 at every stage because the instrument reads the
+mask and this arm has none, so its E was not measured.
 
 ## 5.7 Penalty methods: E depends on the optimizer
 

@@ -4,7 +4,7 @@
 
 | host | model | stream | protected surface | budget / factor | primary endpoint |
 |---|---|---|---|---|---|
-| MLP-S | MLP | Split-MNIST, class-IL, with a replay-family baseline B | hidden units | p = 0.25, beta = 30 [TODO: confirm soft vs hard in FROZEN_CONFIG] | final average accuracy (FAA), test |
+| MLP-S | MLP | Split-MNIST, class-IL, with a replay-family baseline B | hidden units | soft, p = 0.25, beta = 30, hidden layers only | final average accuracy (FAA), test |
 | MLP-P | MLP | Permuted-MNIST | hidden units | hard | FAA |
 | BERT | bert_uncased_L-4_H-256_A-4 | CLINC150 "plus" without OOS, class-IL, 2 tasks of 15 intents, 4 epochs/task, lr 5e-5, batch 32, seq 128 | FFN + attention | p = 0.50, soft beta = 30, criterion abs(z) | task-1 retention, validation |
 | LM-410M | ConceptLM Pythia-410M [CITE ConceptLM], released weights | continued pre-training on FineWeb-Edu, importance measured on MiniPile; 125 steps (~4M tokens), lr 3e-5, grad. accum. 64, warmup 25 | FFN units | p = 0.75, soft beta = 30 | MiniPile test next-token loss (nats) at the last step |
@@ -12,7 +12,7 @@
 | Qwen-LoRA | Qwen2.5-0.5B + LoRA r = 16 | Split-CLINC150, 10 tasks | LoRA A, B | frozen A; mask on rows of B | forgetting |
 | Qwen-LoRA-Gen | Qwen2.5-0.5B + LoRA r = 8, alpha 16, FFN | SuperNI-15 (SAPT order 1) [CITE SAPT], generative, loss on answer tokens, 1 epoch/task, lr 1e-4, batch 2, greedy decoding up to 50 tokens, fp32 | LoRA A, B | frozen A; soft mask on rows of B (p = 0.50, beta = 3) | AP, ROUGE-L, as in SAPT |
 | BERT-crit | same model as BERT | Split-CLINC150, 2 tasks, 4 epochs/task, seq 128, batch 2 (protocol I11) | FFN + attention | hard, slow_strength 3.0, 2,364,672 protected entries in every protected arm | task-1 retention |
-| CIFAR-replay | MLP [TODO: width from replay_selection config] | Split-CIFAR-100, replay buffer, 6 learners | replay memory (which examples are stored) | n/a | FAA |
+| CIFAR-replay | MLP (1024, 512) | Split-CIFAR-100, replay buffer, 6 learners | replay memory (which examples are stored) | n/a | FAA |
 
 The MLP and BERT hosts ran on CPU; LM-410M and Qwen ran on one GPU per seed
 (GTX 1080 Ti or Titan Xp, fp32; Pascal has no bf16). All arms of a seed share a
@@ -20,8 +20,9 @@ process and a device, with three declared exceptions: in F13 the two arms of a
 seed ran as separate runs on any of the three GPUs; in 3b the matched-lr arms ran
 in a chained second process; in 3c the new arm ran alone and is paired by seed
 with the 3b runs, after a CPU check that the shared arms are bit-identical across
-the two code versions. [TODO: MLP width/depth and Split-MNIST epochs from
-FROZEN_CONFIG in experiments/confirmatory_split_mnist.py.]
+the two code versions. The MLP-S network has two hidden layers of 256 and 128
+units and trains 10 epochs per task (batch 128, lr 1e-3; FROZEN_CONFIG in
+experiments/confirmatory_split_mnist.py, used by F11 and T3c).
 
 **On the LM-410M host.** Continuing pre-training of Pythia on MiniPile, a subset
 of its own pre-training corpus, cannot improve its test loss at any learning
@@ -47,7 +48,8 @@ Every confirmatory contrast in this paper followed the same procedure:
    calibration on seed 950 whose acceptance threshold was amended post hoc
    (12/15 to 11/15 tasks acquired); the amendment is committed (6d487a5).
 4. No seed is dropped. A crashed run is re-run with the same seed and the fact
-   is reported. In F11 to F17 and T3c no seed crashed. [TODO: check PM and RC logs.]
+   is reported. In F11 to F18, T3a, T3c, PM and RC no seed crashed (run logs in
+   Appendix A).
 5. Decision rule: paired two-sided t test (or exact sign test where declared),
    alpha = 0.05, Holm over the family when there is more than one contrast.
    CONFIRMED if the mean is in the predicted direction and p (adjusted) < 0.05;

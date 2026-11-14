@@ -48,9 +48,18 @@ the Lab (/mnt/B-SSD/fachel/...) unless they start with ~/ (laptop).
 | F7 MLP-S | DER++: U - B +1.40 [+0.95, +1.86] 19/20; cal.: +0.84 [+0.49, +1.19] 18/20 | ~/Desktop/dual-heat-direcoes/followups/F7_F8_uniform_baselines_permuted.txt |
 | F8 MLP-P | hard - U +13.47 [+11.57, +15.36] 10/10; U - V +3.02 [+1.41, +4.63] 9/10 | same file |
 | LoRA rank table | exact/slice/vanilla/rank/leak FAA and E, matched and unmatched | dh-qwen-f14 docs/results/compendium_accuracy_forgetting.md section 12 |
+| LoRA rank at E = 0.85 (Section 5.6) | mean FAA over 10 seeds: exact .6494, vanilla .6016, slice .5875, leak .5865, rank .5808, lr_control .5684; slice is 3rd of the five arms (the compendium's "4th" is a miscount); lr_control: effective_learning_rate 8.5e-5 (base 1e-4), effective_plasticity 1.000 at all 10 stages and calibration solved = 0, so its E is not measured | recomputed 2026-11-14 from dual-heater-mlp results/qwen_lora_iso_10seed/seed_*/manifest.json (10 manifests, config.target_plasticity 0.85), fields final_average_accuracy, effective_learning_rate, stages[].effective_plasticity, calibration[].solved |
 | Penalty E under AdamW, CIFAR-100 | EWC 1.00128, SI 1.01238, MAS 1.01939, 12/12 > 1; MAS cosine min -0.8758 | compendium section 15.1 |
-| Penalty E under SGD | 0.955 / 0.976 / 0.993 at lr 3e-3 | goals/roadmap_icml_ijcnn.md item 2.11; docs/results/sgd_plasticity_results.md [TODO: read the table directly] |
+| Penalty E under SGD | EWC 0.9552, SI 0.9757, MAS 0.9926 at lr 3e-3 (rounded 0.955 / 0.976 / 0.993), 0+/12- each, exact p 0.00049; host Split-MNIST MLP (256, 128), plain SGD; E < 1 in 8 of 9 lr x method cells (SI at lr 1e-2 diverged) | dh-qwen-f14 docs/results/sgd_plasticity_results.md, table "A métrica primária, por ponto do eixo" (commit 7dfcd3d); protocol goals/protocol_sgd_plasticity.md @ f9f9bb0, amended 80bd322 |
 | Floor effect | T1 retention 0.0000 in 4 arms at T = 5; FAA 13-14x chance; T = 2 spread 0.354 | docs/results/retention_floor_effect.md |
 | Hard vs soft CIFAR-100 MLP | forgetting -11.68 pp, FAA -1.41 pp (.0373 vs .0514), 10/10 | compendium section 6 |
 | Hard-set churn in Qwen (Section 2.2) | 5-15% of the protected set changes per boundary; 66% of units protected after T1 still protected at the end (chance 25%); 1 seed (900) | dh-qwen-f14 results/explore_hard_churn; ~/Desktop/dual-heat-direcoes/fila.md P1 trigger |
 | P1 mask timing | freeze1 -1.31, freeze3 -1.30, warm-up -2.90 pp FAA | ~/Desktop/dual-heat-direcoes/fila.md P1; dh-qwen-f14 docs/results/pilot_mask_timing_results.md |
+
+## Settings and run logs (Section 4)
+
+| claim | value | source |
+|---|---|---|
+| MLP-S mask and network (Section 4.1) | soft mask (hard only for HARD_MASK_METHODS: hard_freeze, hard_freeze_replay, uniform_hard_freeze, and random_fixed_hard_freeze from ac20479), strength 30, budget 0.25, hidden layers only (protect_output=False); hidden_dims (256, 128), 10 epochs per task, batch 128, lr 1e-3, weight decay 1e-4 | dual-heater-mlp experiments/confirmatory_split_mnist.py FROZEN_CONFIG (identical at e7a2ece, ac20479 and 85c11c8) and experiments/split_mnist.py (_METHOD_SPECS, HARD_MASK_METHODS); FROZEN_CONFIG used by scripts/run_confirm_uniform.py @ e7a2ece (F11) and scripts/run_t3c_random_mlp.py @ ac20479 (T3c) |
+| CIFAR-replay MLP | hidden_dims (1024, 512), input 3072, 10 epochs per task | dual-heater-mlp results/replay_selector_confirmation/split_cifar100/*/seed_*/config.json (80 files, identical in these fields) |
+| No crashed seed (Section 4.2) | PM: 10/10 seeds started once and completed (3 shards, 4 + 3 + 3); RC: 10/10 started once and done; F18: 12/12 exit=0; T3a: 20/20 runs exit=0 | dual-heater-mlp results/plasticity_matched/run_shard{0,1,2}.log and results/exact_decomposition/run.log (PM/RC result docs in dh-qwen-f14 point to these artefacts, matching seed bands and run times); dh-qwen-decomp results/f18_qwen_decomp_4arms.log; ncp runs/logs/t3a_confirm_random_vanilla.log |
