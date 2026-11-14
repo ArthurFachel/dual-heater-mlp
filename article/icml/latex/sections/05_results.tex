@@ -48,7 +48,7 @@ Under matched capacity in BERT (protocol a3f5117, 10 seeds, Holm over two contra
 
 This contrast is M - R in Table~\ref{tab:1}'s sense, measured against random units, so it inherits the shape caveat of Section~\ref{sec:5.3}: against a uniform scale the same host keeps only +3.90 pp (E).
 
-\textbf{Replay selection (E).} Choosing which examples a replay memory keeps is another importance criterion. On Split-CIFAR-100 (20 seeds), storing the highest-loss examples lowered FAA relative to the reference selector in all four learners (-2.72 to -4.05 pp, 0/20 in favor each) and storing representative ones raised it (+0.67 to +1.01 pp). These selector contrasts are exploratory by the protocol's own declaration. The pre-registered question of that run was different: whether our mask's effect on DER++ changes sign between the two selectors. It did not replicate: +0.20 pp with high-loss memory (14/20, $p_{\mathrm{Holm}}$ = 0.115) and -0.61 pp with representative memory (1/20, $p_{\mathrm{Holm}}$ = 8.0e-5). Details in Appendix K and Section~\ref{sec:7}.
+\textbf{Replay selection (E)}: see Appendix~\ref{app:K}.
 
 \subsection{Rankings change when plasticity is matched (E)}\label{sec:5.6}
 

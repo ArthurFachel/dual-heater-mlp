@@ -1,0 +1,5 @@
+% Moved from Section 5.5 of the body (T9, page limit); text unchanged.
+\setcounter{section}{10}
+\section{Replay selection}\label{app:K}
+
+\textbf{Replay selection (E).} Choosing which examples a replay memory keeps is another importance criterion. On Split-CIFAR-100 (20 seeds), storing the highest-loss examples lowered FAA relative to the reference selector in all four learners (-2.72 to -4.05 pp, 0/20 in favor each) and storing representative ones raised it (+0.67 to +1.01 pp). These selector contrasts are exploratory by the protocol's own declaration. The pre-registered question of that run was different: whether our mask's effect on DER++ changes sign between the two selectors. It did not replicate: +0.20 pp with high-loss memory (14/20, $p_{\mathrm{Holm}}$ = 0.115) and -0.61 pp with representative memory (1/20, $p_{\mathrm{Holm}}$ = 8.0e-5). Details in Appendix K and Section~\ref{sec:7}.
