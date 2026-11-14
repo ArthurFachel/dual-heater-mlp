@@ -265,7 +265,7 @@ def figure(table: dict, out: Path) -> None:
     fig.savefig(out.with_suffix(".png"), dpi=150)
 
 
-def validate_t3c(anchor: Path, t3c_split: Path, t3c_perm: Path) -> int:
+def validate_t3c(anchor: Path, t3c_split: Path, t3c_perm: Path, present_only: bool = False) -> int:
     """Anchor reproduction: exact FAA equality per arm and seed, then the terms."""
     bad = 0
     print("ANCHOR REPRODUCTION: FAA(anchor run, new code) vs FAA(T3c results.json)")
@@ -279,8 +279,9 @@ def validate_t3c(anchor: Path, t3c_split: Path, t3c_perm: Path) -> int:
             ref = json.load(open(t3c_dir / f"seed_{seed}" / "results.json"))
             for arm in sorted(ref):
                 if arm not in runs[seed]:
-                    print(f"  MISSING {setting} seed {seed} {arm}")
-                    bad += 1
+                    if not present_only:
+                        print(f"  MISSING {setting} seed {seed} {arm}")
+                        bad += 1
                     continue
                 a, b = runs[seed][arm]["metrics"][FAA], ref[arm]["metrics"][FAA]
                 ok = a == b
@@ -295,8 +296,8 @@ def validate_t3c(anchor: Path, t3c_split: Path, t3c_perm: Path) -> int:
         t3c_dir = t3c_split if setting == "split" else t3c_perm
         r_new = table_new.get(key)
         if r_new is None:
-            print(f"  {label}: no anchor data")
-            bad += 1
+            print(f"  {label}: no seed with both the base and the anchor cell")
+            bad += not present_only
             continue
         names = roles(setting, base, key[1], "0.25")
         t3c_runs = {s: json.load(open(t3c_dir / f"seed_{s}" / "results.json")) for s in r_new["seeds"]}
@@ -315,9 +316,11 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--root", default="results/sw1_budget_sweep")
     p.add_argument("--validate-t3c", nargs=3, metavar=("ANCHOR", "T3C_SPLIT", "T3C_PERM"))
+    p.add_argument("--present-only", action="store_true",
+                   help="with --validate-t3c: compare only the arms present in ANCHOR")
     a = p.parse_args()
     if a.validate_t3c:
-        sys.exit(1 if validate_t3c(*map(Path, a.validate_t3c)) else 0)
+        sys.exit(1 if validate_t3c(*map(Path, a.validate_t3c), present_only=a.present_only) else 0)
     root = Path(a.root)
     table = analyze(root)
     planned = len(BASELINES) * len(BETAS) * len(BUDGETS) + len(BUDGETS)

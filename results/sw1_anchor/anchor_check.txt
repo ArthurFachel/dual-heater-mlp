@@ -1,0 +1,80 @@
+ANCHOR REPRODUCTION: FAA(anchor run, new code) vs FAA(T3c results.json)
+  OK   split    seed 19000033 derpp                                                      new 0.8152000000000001 t3c 0.8152000000000001
+  OK   split    seed 19000033 er_ace                                                     new 0.7012 t3c 0.7012
+  DIFF split    seed 19000033 random_fixed_derpp_hidden_beta_30_budget_0.25              new 0.8379999999999999 t3c 0.8373999999999999
+  OK   split    seed 19000033 random_fixed_er_ace_hidden_beta_30_budget_0.25             new 0.7022 t3c 0.7022
+  OK   split    seed 19000033 random_fixed_replay_hidden_beta_30_budget_0.25             new 0.7438 t3c 0.7438
+  OK   split    seed 19000033 random_fixed_replay_hidden_beta_30_budget_0.25_calibrated  new 0.8240000000000001 t3c 0.8240000000000001
+  OK   split    seed 19000033 replay                                                     new 0.7596 t3c 0.7596
+  OK   split    seed 19000033 replay_calibrated                                          new 0.8301999999999999 t3c 0.8301999999999999
+  DIFF split    seed 19000033 slowheat_derpp_hidden_beta_30_budget_0.25                  new 0.8416 t3c 0.8413999999999999
+  OK   split    seed 19000033 slowheat_er_ace_hidden_beta_30_budget_0.25                 new 0.7238 t3c 0.7238
+  OK   split    seed 19000033 slowheat_replay_hidden_beta_30_budget_0.25                 new 0.7434 t3c 0.7434
+  OK   split    seed 19000033 slowheat_replay_hidden_beta_30_budget_0.25_calibrated      new 0.8291999999999999 t3c 0.8291999999999999
+  DIFF split    seed 19000033 uniform_derpp_hidden_beta_30_budget_0.25                   new 0.8460000000000001 t3c 0.8454
+  OK   split    seed 19000033 uniform_er_ace_hidden_beta_30_budget_0.25                  new 0.7222 t3c 0.7222
+  DIFF split    seed 19000033 uniform_replay_hidden_beta_30_budget_0.25                  new 0.7468 t3c 0.7506
+  DIFF split    seed 19000033 uniform_replay_hidden_beta_30_budget_0.25_calibrated       new 0.827 t3c 0.8305999999999999
+  DIFF split    seed 19008242 derpp                                                      new 0.8236000000000001 t3c 0.8220000000000001
+  OK   split    seed 19008242 er_ace                                                     new 0.7156 t3c 0.7156
+  DIFF split    seed 19008242 random_fixed_derpp_hidden_beta_30_budget_0.25              new 0.8413999999999999 t3c 0.8426
+  OK   split    seed 19008242 random_fixed_er_ace_hidden_beta_30_budget_0.25             new 0.6972 t3c 0.6972
+  OK   split    seed 19008242 random_fixed_replay_hidden_beta_30_budget_0.25             new 0.7628 t3c 0.7628
+  OK   split    seed 19008242 random_fixed_replay_hidden_beta_30_budget_0.25_calibrated  new 0.828 t3c 0.828
+  OK   split    seed 19008242 replay                                                     new 0.7762 t3c 0.7762
+  OK   split    seed 19008242 replay_calibrated                                          new 0.8324 t3c 0.8324
+  DIFF split    seed 19008242 slowheat_derpp_hidden_beta_30_budget_0.25                  new 0.8548 t3c 0.8558
+  OK   split    seed 19008242 slowheat_er_ace_hidden_beta_30_budget_0.25                 new 0.708 t3c 0.708
+  OK   split    seed 19008242 slowheat_replay_hidden_beta_30_budget_0.25                 new 0.7796 t3c 0.7796
+  OK   split    seed 19008242 slowheat_replay_hidden_beta_30_budget_0.25_calibrated      new 0.8552 t3c 0.8552
+  DIFF split    seed 19008242 uniform_derpp_hidden_beta_30_budget_0.25                   new 0.8501999999999998 t3c 0.8506
+  OK   split    seed 19008242 uniform_er_ace_hidden_beta_30_budget_0.25                  new 0.7072 t3c 0.7072
+  DIFF split    seed 19008242 uniform_replay_hidden_beta_30_budget_0.25                  new 0.7703999999999999 t3c 0.7699999999999999
+  DIFF split    seed 19008242 uniform_replay_hidden_beta_30_budget_0.25_calibrated       new 0.8320000000000001 t3c 0.8318
+  DIFF split    seed 19016451 derpp                                                      new 0.8234 t3c 0.8244
+  OK   split    seed 19016451 er_ace                                                     new 0.6932 t3c 0.6932
+  DIFF split    seed 19016451 random_fixed_derpp_hidden_beta_30_budget_0.25              new 0.8566 t3c 0.8560000000000001
+  OK   split    seed 19016451 random_fixed_er_ace_hidden_beta_30_budget_0.25             new 0.6921999999999999 t3c 0.6921999999999999
+  OK   split    seed 19016451 random_fixed_replay_hidden_beta_30_budget_0.25             new 0.7693999999999999 t3c 0.7693999999999999
+  OK   split    seed 19016451 random_fixed_replay_hidden_beta_30_budget_0.25_calibrated  new 0.8346 t3c 0.8346
+  OK   split    seed 19016451 replay                                                     new 0.7684 t3c 0.7684
+  OK   split    seed 19016451 replay_calibrated                                          new 0.8231999999999999 t3c 0.8231999999999999
+  DIFF split    seed 19016451 slowheat_derpp_hidden_beta_30_budget_0.25                  new 0.8572 t3c 0.8596
+  OK   split    seed 19016451 slowheat_er_ace_hidden_beta_30_budget_0.25                 new 0.6966 t3c 0.6966
+  OK   split    seed 19016451 slowheat_replay_hidden_beta_30_budget_0.25                 new 0.7719999999999999 t3c 0.7719999999999999
+  OK   split    seed 19016451 slowheat_replay_hidden_beta_30_budget_0.25_calibrated      new 0.8470000000000001 t3c 0.8470000000000001
+  OK   split    seed 19016451 uniform_derpp_hidden_beta_30_budget_0.25                   new 0.8426 t3c 0.8426
+  DIFF split    seed 19016451 uniform_er_ace_hidden_beta_30_budget_0.25                  new 0.6986 t3c 0.6983999999999999
+  DIFF split    seed 19016451 uniform_replay_hidden_beta_30_budget_0.25                  new 0.773 t3c 0.7722
+  DIFF split    seed 19016451 uniform_replay_hidden_beta_30_budget_0.25_calibrated       new 0.841 t3c 0.8394
+  DIFF permuted seed 19500017 vanilla                                                    new 0.7598400000000001 t3c 0.76124
+  DIFF permuted seed 19508334 vanilla                                                    new 0.68216 t3c 0.65248
+  DIFF permuted seed 19516651 vanilla                                                    new 0.6644 t3c 0.68764
+
+TERMS on the anchor seeds: this script on the anchor run vs on T3c's files
+  DIFF MLP-S replay           U-B: new -0.47 [-2.64;+1.71] 1/3 | t3c -0.38 [-2.05;+1.29] 1/3
+  DIFF MLP-S replay           R-U: new -0.47 [-1.09;+0.15] 0/3 | t3c -0.56 [-1.16;+0.04] 0/3
+  OK   MLP-S replay           M-R: new +0.63 [-1.65;+2.92] 2/3 | t3c +0.63 [-1.65;+2.92] 2/3
+  DIFF MLP-S replay           M-U: new +0.16 [-1.50;+1.82] 1/3 | t3c +0.07 [-2.02;+2.17] 1/3
+  OK   MLP-S replay           M-B: new -0.31 [-3.13;+2.52] 2/3 | t3c -0.31 [-3.13;+2.52] 2/3
+  DIFF MLP-S derpp            U-B: new +2.55 [+1.09;+4.01] 3/3 | t3c +2.57 [+0.95;+4.19] 3/3
+  DIFF MLP-S derpp            R-U: new -0.09 [-3.31;+3.12] 1/3 | t3c -0.09 [-3.16;+2.98] 1/3
+  DIFF MLP-S derpp            M-R: new +0.59 [-1.08;+2.25] 3/3 | t3c +0.69 [-0.66;+2.04] 3/3
+  DIFF MLP-S derpp            M-U: new +0.49 [-1.87;+2.85] 2/3 | t3c +0.61 [-2.01;+3.22] 2/3
+  DIFF MLP-S derpp            M-B: new +3.05 [+2.11;+3.98] 3/3 | t3c +3.17 [+1.97;+4.38] 3/3
+  DIFF MLP-S replay_calibrated U-B: new +0.47 [-2.36;+3.31] 1/3 | t3c +0.53 [-1.81;+2.87] 2/3
+  DIFF MLP-S replay_calibrated R-U: new -0.45 [-0.88;-0.01] 0/3 | t3c -0.51 [-0.86;-0.15] 0/3
+  OK   MLP-S replay_calibrated M-R: new +1.49 [-1.29;+4.28] 3/3 | t3c +1.49 [-1.29;+4.28] 3/3
+  DIFF MLP-S replay_calibrated M-U: new +1.05 [-1.73;+3.83] 3/3 | t3c +0.99 [-2.13;+4.11] 2/3
+  OK   MLP-S replay_calibrated M-B: new +1.52 [-1.97;+5.01] 2/3 | t3c +1.52 [-1.97;+5.01] 2/3
+  DIFF MLP-S er_ace           U-B: new +0.60 [-3.05;+4.25] 2/3 | t3c +0.59 [-3.06;+4.25] 2/3
+  DIFF MLP-S er_ace           R-U: new -1.21 [-2.96;+0.54] 0/3 | t3c -1.21 [-2.98;+0.56] 0/3
+  OK   MLP-S er_ace           M-R: new +1.23 [-0.93;+3.39] 3/3 | t3c +1.23 [-0.93;+3.39] 3/3
+  DIFF MLP-S er_ace           M-U: new +0.01 [-0.46;+0.48] 2/3 | t3c +0.02 [-0.42;+0.46] 2/3
+  OK   MLP-S er_ace           M-B: new +0.61 [-3.18;+4.41] 2/3 | t3c +0.61 [-3.18;+4.41] 2/3
+  MLP-P hard: no seed with both the base and the anchor cell
+
+VERDICT: NOT REPRODUCED (34 mismatches)
+
+ADDENDUM (OMP=1 run-to-run determinism): permuted vanilla seed 19508334 re-run at 1 thread in a fresh process (results/sw1_anchor_rep): 0.68216, first 1-thread run 0.68216 -> EQUAL.
+ADDENDUM: the DIFF lines above are a thread-count effect (this run used OMP_NUM_THREADS=1, T3c used 6); the same code at 6 threads reproduces T3c exactly: results/sw1_anchor_omp6/anchor_check.txt (20/20 arms).

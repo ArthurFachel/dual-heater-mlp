@@ -6,7 +6,9 @@ Before each launch it measures the CPU used by every process NOT in this pool
 (utime+stime deltas from /proc over the last tick) and keeps
     own workers + other load <= --cap   (default 28 cores)
 and own workers <= --max-workers (or the integer in <root>/max_workers, read live).
-A file <root>/STOP stops new launches (running jobs finish). Jobs whose
+A file <root>/STOP stops new launches (running jobs finish). A file
+<root>/skip_cells ("<setting> <cell>" per line) drops those cells' pending jobs
+(stopping rule of the design note). Jobs whose
 results.json exists are skipped; a failed job is retried once. Events go to
 <root>/pool_log.jsonl, per-job stdout/stderr to <root>/logs/.
 """
@@ -110,6 +112,7 @@ def main() -> None:
     running: dict[int, tuple[subprocess.Popen, tuple, float]] = {}
     attempts: dict[tuple, int] = {}
     meter = LoadMeter()
+    window: list[float] = []
     time.sleep(2.0)
     last_allowed = None
     while pending or running:
@@ -122,7 +125,11 @@ def main() -> None:
                 wall_s=round(time.monotonic() - started, 1))
             if not ok and attempts[job] < 2:
                 pending.insert(0, job)
-        other = meter.other_cores({pid for pid in running})
+        # F19b turns jobs over constantly; a single tick can catch it between jobs
+        # and under-read its load. Use the max over the last 6 ticks (~2 min).
+        window.append(meter.other_cores({pid for pid in running}))
+        del window[:-6]
+        other = max(window)
         cap_workers = a.max_workers
         override = root / "max_workers"
         if override.is_file():
@@ -135,6 +142,13 @@ def main() -> None:
             log(event="allowed", allowed=allowed, other_cores=round(other, 1),
                 running=len(running))
             last_allowed = allowed
+        skip_file = root / "skip_cells"  # stopping rule: lines "<setting> <cell>"
+        if skip_file.is_file():
+            skip = {tuple(x.split()) for x in skip_file.read_text().splitlines() if x.strip()}
+            dropped = [j for j in pending if (j[0], j[1]) in skip]
+            if dropped:
+                pending = [j for j in pending if (j[0], j[1]) not in skip]
+                log(event="skipped_by_stopping_rule", jobs=[list(j) for j in dropped])
         stop = (root / "STOP").is_file()
         started_now = 0
         # at most 4 launches per tick so the load measurement can catch up

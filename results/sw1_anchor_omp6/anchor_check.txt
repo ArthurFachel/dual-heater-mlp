@@ -1,0 +1,30 @@
+ANCHOR REPRODUCTION: FAA(anchor run, new code) vs FAA(T3c results.json)
+  OK   split    seed 19000033 random_fixed_derpp_hidden_beta_30_budget_0.25              new 0.8373999999999999 t3c 0.8373999999999999
+  OK   split    seed 19000033 random_fixed_er_ace_hidden_beta_30_budget_0.25             new 0.7022 t3c 0.7022
+  OK   split    seed 19000033 random_fixed_replay_hidden_beta_30_budget_0.25             new 0.7438 t3c 0.7438
+  OK   split    seed 19000033 random_fixed_replay_hidden_beta_30_budget_0.25_calibrated  new 0.8240000000000001 t3c 0.8240000000000001
+  OK   split    seed 19000033 slowheat_derpp_hidden_beta_30_budget_0.25                  new 0.8413999999999999 t3c 0.8413999999999999
+  OK   split    seed 19000033 slowheat_er_ace_hidden_beta_30_budget_0.25                 new 0.7238 t3c 0.7238
+  OK   split    seed 19000033 slowheat_replay_hidden_beta_30_budget_0.25                 new 0.7434 t3c 0.7434
+  OK   split    seed 19000033 slowheat_replay_hidden_beta_30_budget_0.25_calibrated      new 0.8291999999999999 t3c 0.8291999999999999
+  OK   split    seed 19000033 uniform_derpp_hidden_beta_30_budget_0.25                   new 0.8454 t3c 0.8454
+  OK   split    seed 19000033 uniform_er_ace_hidden_beta_30_budget_0.25                  new 0.7222 t3c 0.7222
+  OK   split    seed 19000033 uniform_replay_hidden_beta_30_budget_0.25                  new 0.7506 t3c 0.7506
+  OK   split    seed 19000033 uniform_replay_hidden_beta_30_budget_0.25_calibrated       new 0.8305999999999999 t3c 0.8305999999999999
+  OK   split    seed 19008242 derpp                                                      new 0.8220000000000001 t3c 0.8220000000000001
+  OK   split    seed 19008242 er_ace                                                     new 0.7156 t3c 0.7156
+  OK   split    seed 19008242 replay                                                     new 0.7762 t3c 0.7762
+  OK   split    seed 19008242 replay_calibrated                                          new 0.8324 t3c 0.8324
+  OK   permuted seed 19500017 hard_freeze                                                new 0.88544 t3c 0.88544
+  OK   permuted seed 19500017 random_fixed_hard_freeze                                   new 0.874 t3c 0.874
+  OK   permuted seed 19500017 uniform_hard_freeze                                        new 0.8020400000000001 t3c 0.8020400000000001
+  OK   permuted seed 19508334 vanilla                                                    new 0.65248 t3c 0.65248
+
+TERMS on the anchor seeds: this script on the anchor run vs on T3c's files
+  MLP-S replay: no seed with both the base and the anchor cell
+  MLP-S derpp: no seed with both the base and the anchor cell
+  MLP-S replay_calibrated: no seed with both the base and the anchor cell
+  MLP-S er_ace: no seed with both the base and the anchor cell
+  MLP-P hard: no seed with both the base and the anchor cell
+
+VERDICT: REPRODUCED (exact)
