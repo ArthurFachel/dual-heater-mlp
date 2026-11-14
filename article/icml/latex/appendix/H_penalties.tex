@@ -1,5 +1,6 @@
-% Moved from Section 5.7 of the body (T9, page limit); text unchanged.
-\setcounter{section}{7}
+% Appendix H. First part moved from Section 5.7 of the body (T9, page limit); text unchanged. Tables app_H_* generated
+% by scripts/build_icml_appendix_tables.py from the aggregates of the penalty passes; prose condensed from the
+% penalty_pass1_*, sgd_plasticity, lambda_sweep and penalty_pass2 result docs.
 \section{Penalty methods: E depends on the optimizer}\label{app:H}\label{sec:5.7}
 
 For EWC, SI and MAS with published strengths \citep{hsu2018reevaluating}, E measured as an update-norm ratio is above 1 under AdamW in all 12 seeds on Split-CIFAR-100 (EWC 1.00128, SI 1.01238, MAS 1.01939): the penalty \emph{amplifies} the step, so a ``learning-rate matched'' control would need a learning rate above the baseline. For MAS the update can flip direction (cosine with the vanilla step down to -0.876). Under plain SGD the three methods give E $<$ 1 in 12/12 seeds (E = 0.955, 0.976, 0.993 at lr 3e-3), so E $>$ 1 is an interaction with the adaptive optimizer, not a property of the penalties. With a matched SGD control on Split-MNIST, MAS at 30x beats the control in forgetting (-0.0400, 12/12, p = 0.00049), but all three arms end near chance (final accuracy 0.149 / 0.198 / 0.160 against chance 0.10), so the contrast cannot separate consolidation from changing less. We report it with that caveat.
@@ -17,3 +18,18 @@ MAS & 1.01939, 12/12 $>$ 1 & 0.993, 12/12 $<$ 1 & -0.0445 S (30x strength) & -0.
 \bottomrule
 \end{tabularx}
 \end{table*}
+
+\subsection{The sequence of passes}\label{app:H.1}
+
+The penalty study ran as four pre-registered passes. The first three read no accuracy endpoint (for L2 and L3 a test checks that the runner references no accuracy field), so that the learning-rate scale of any matched control was fixed before accuracy could influence it.
+
+\begin{itemize}
+\item \textbf{Pass 1} (AdamW, published strengths, 12 seeds, Split-MNIST and Split-CIFAR-100; Table~\ref{tab:H-pass1}). E is measured with a shadow step from the same state: the penalised update is compared with the vanilla update the optimizer would have taken. On CIFAR-100 all three methods raise the norm of the update in 12/12 seeds; on MNIST, EWC stays just below 1 (0.9958) while SI and MAS are above 1. Since the strengths are identical across hosts, the change of sign for EWC is an effect of the host. MAS also rotates the update (mean cosine 0.449 on CIFAR-100, minimum $-0.876$). With E $>$ 1, a matched control would need a learning rate above the baseline, so no matched contrast exists under AdamW.
+\item \textbf{Pass L2} (plain SGD, three learning rates, 12 seeds; Table~\ref{tab:H-sgd}). The protocol predicted, by an arithmetic argument, that E $>$ 1 would persist under SGD. The prediction was falsified: E $<$ 1 in 8 of 9 method-by-learning-rate cells, 12/12 seeds each; the ninth cell (SI at lr 1e-2) diverged numerically. E $>$ 1 is therefore an interaction with the adaptive optimizer. But at the published strengths E stays close to 1 (0.955 to 0.993 at lr 3e-3), too close for a reduced-learning-rate control to differ from vanilla.
+\item \textbf{Pass L3} (plain SGD, lr 3e-3, strength multiplied by 1 to 100, 10 seeds; Table~\ref{tab:H-lambda}). Is there a strength at which E is far enough from 1 (declared threshold E $\le$ 0.90) while the method stays numerically sound? EWC and SI diverge from 10x upward before reaching the threshold; MAS reaches it at 30x (E = 0.8541) and 100x without diverging. Over the cells that did not diverge, E decreases monotonically with strength for every method.
+\item \textbf{Pass 2} (plain SGD, MAS at 30x, control at lr $\times$ 0.8541, 12 seeds; per seed in Table~\ref{tab:D-pen2}). The only pass that reads accuracy. MAS forgets less than the matched control in 12/12 seeds, and the control forgets less than vanilla, so the control is a real control. All three arms end close to chance, which is the caveat stated above: a forgetting contrast between models that barely learned measures how much each arm failed to acquire, not preserved knowledge.
+\end{itemize}
+
+\input{tables/app_H_pass1}
+\input{tables/app_H_sgd}
+\input{tables/app_H_lambda}
