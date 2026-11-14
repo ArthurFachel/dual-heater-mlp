@@ -1,0 +1,17 @@
+{
+ "split_replay": {
+  "best_faa_v": 0.7704,
+  "best_faa_m": 0.7678,
+  "eligible_for_c": 110
+ },
+ "split_noreplay": {
+  "best_faa_v": 0.1964,
+  "best_faa_m": 0.1964,
+  "eligible_for_c": 200
+ },
+ "permuted_noreplay": {
+  "best_faa_v": 0.9037,
+  "best_faa_m": 0.9126,
+  "eligible_for_c": 80
+ }
+}
