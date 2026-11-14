@@ -91,3 +91,42 @@ def test_f7_f8(reg):
     _check(reg, "f8.HU", 13.47, 11.57, 15.36, 10, 10)
     _check(reg, "f8.UV", 3.02, 1.41, 4.63, 9, 10)
     assert reg["f8.HU"]["tag"] == "E"
+
+
+def test_f12(reg):
+    _check(reg, "f12.MU.0", 4.07, 2.98, 5.15, 19, 20)
+    _check(reg, "f12.MU.4", 5.20, 4.05, 6.35, 20, 20)
+    assert [reg[f"f12.UV.{i}"]["value"] for i in range(5)] == [7.47, 6.97, 5.48, 5.52, 12.10]
+    faa = [reg[f"f12.faa.MU.{i}"]["value"] for i in range(5)]
+    assert (min(faa), max(faa)) == (0.84, 2.40)
+    assert max(reg[f"f12.MU.{i}"]["p_holm"] for i in range(5)) == pytest.approx(1.01e-6)
+
+
+def test_bert_hard(reg):
+    assert [reg[f"bh.ret.{a}"]["value"] for a in "VRUM"] == [0.0983, 0.3433, 0.4027, 0.4417]
+    _check(reg, "bh.MR.ret", 9.83, k=10, cnt=10)
+    _check(reg, "bh.UR.ret", 5.93, k=10, cnt=10)
+    _check(reg, "bh.MU.ret", 3.90, k=10, cnt=10)
+    _check(reg, "bh.MU.faa", 0.65, k=6, cnt=10)
+    assert reg["bh.MU.ret"]["tag"] == "E"
+
+
+def test_ra_rb(reg):
+    _check(reg, "ra.MR", 12.23, k=10, cnt=10)
+    assert reg["ra.MR"]["p_holm"] == pytest.approx(0.00391)
+    _check(reg, "rb.FM", -0.17, k=5, cnt=10)
+    assert [reg[f"ra.abs.{a}.ret"]["value"] for a in ("mag", "func", "random", "vanilla")] == [44.23, 44.07, 32.00, 8.87]
+    assert reg["ra.var.func"]["value"] == pytest.approx(2.9124e-3)
+
+
+def test_f13(reg):
+    _check(reg, "f13.MU", -0.00764, -0.00785, -0.00743, 10, 10)
+    assert reg["f13.MU"]["p"] == pytest.approx(3.54e-14)
+    _check(reg, "f13.uniform_forgetting", 0.07111)
+    _check(reg, "f13.rel_D", -10.7)
+
+
+def test_f3(reg):
+    _check(reg, "f3.MR", -0.00339, k=6, cnt=6)
+    _check(reg, "f3.RU", -0.00436, k=6, cnt=6)
+    assert reg["f3.RU"]["lo"] is None and reg["f3.RU"]["tag"] == "E"

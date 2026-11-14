@@ -171,6 +171,66 @@ for _c, _lab in (("HU", "hard - uniforme (PRIMARIO)"), ("UV", "uniforme - vanill
 fam("F7F8", f"{L}/dual-heat-direcoes/followups/F7_F8_uniform_baselines_permuted.txt", _f78)
 
 
+# ---------------------------------------------------------------- F12 (BERT soft 30, M - U, 5 pairs)
+_f12: list[tuple[str, str, str]] = []
+for _i, _pair in enumerate(PAIRS):
+    _p = re.escape(_pair)
+    _f12.append((f"f12.MU.{_i}", _p + r"\s+n " + NN + r"\s+" + V + r" pp " + CI95 + r" p " + P + r" Holm " + PH
+                 + r" a favor " + K + r"/\d+", "C"))
+    _l1 = _p + r"\s+ret T1 "
+    _l2 = _l1 + r"[^\n]*\n\s+FAA "
+    for _arm in ("VA", "SH", "UN"):
+        _f12.append((f"f12.ret.{_arm}.{_i}", _l1 + r"[^\n]*?\b" + _arm + " " + V, "c"))
+        _f12.append((f"f12.faa.{_arm}.{_i}", _l2 + r"[^\n]*?\b" + _arm + " " + V, "c"))
+    _f12.append((f"f12.faa.MU.{_i}", _l1 + r"[^\n]*?\| fina SH-UN " + V + " " + CI + " " + KN, "c"))
+    _f12.append((f"f12.acq.MU.{_i}", _l1 + r"[^\n]*?\| task SH-UN " + V + " " + CI + " " + KN, "c"))
+    _f12.append((f"f12.MV.{_i}", _l2 + r"[^\n]*?SH-VA ret " + V + " pp", "c"))
+    _f12.append((f"f12.UV.{_i}", _l2 + r"[^\n]*?UN-VA ret " + V + " pp", "c"))
+fam("F12", f"{L}/dh-conc2x2/results/confirm_bert_soft30/analysis_preregistered.txt", _f12)
+
+# ---------------------------------------------------------------- BERT hard decomposition (exploratory)
+_CELL = r"\s*\**"
+_bh: list[tuple[str, str, str]] = []
+for _arm, _lab in (("V", "vanilla"), ("R", "máscara aleatória"), ("U", "lr uniforme"), ("M", "SlowHeat `\\|z\\|`")):
+    for _col, _ep in enumerate(("acq1", "ret", "acq2", "faa")):
+        _bh.append((f"bh.{_ep}.{_arm}", r"\| " + re.escape(_lab) + r" \|" + r"[^|\n]*\|" * _col + _CELL + V + r"\**\s*\|", "E"))
+for _c, _lab in (("MR", "SlowHeat \u2212 aleatório"), ("UR", "lr uniforme \u2212 aleatório"), ("MU", "SlowHeat \u2212 lr uniforme")):
+    for _col, _ep in enumerate(("ret", "faa", "acq2")):
+        _bh.append((f"bh.{_c}.{_ep}", r"\| \**" + re.escape(_lab) + r"\** \|" + r"[^|\n]*\|" * _col + _CELL + V
+                    + r" pp, " + KSPLIT + r"(?:, p=" + P + r")?\**\s*\|", "E"))
+fam("BH", f"{L}/dh-conc2x2/docs/results/uniform_lr_control_exploratory.md", _bh)
+
+# ---------------------------------------------------------------- R-A / R-B (criterion ablation, BERT hard)
+_RA_ROW = r" \| \**" + V + r" pp\** \| [^|]* \| \**" + KSPLIT + r"\** \| " + P + r" \| \**" + PH
+_ra = [("ra.MR", r"\| `magnitude \u2212 aleatório`" + _RA_ROW, "C"),
+       ("rb.FM", r"\| `funcional \u2212 magnitude`" + _RA_ROW, "C")]
+for _arm, _lab in (("mag", "`slowheat_magnitude_hard`"), ("func", "`slowheat_hard` (funcional)"),
+                   ("random", "`slowheat_random_hard`"), ("vanilla", "`vanilla`")):
+    _ra.append((f"ra.abs.{_arm}.ret", r"\| " + re.escape(_lab) + r" \| \**" + V + r"%", "c"))
+    _ra.append((f"ra.abs.{_arm}.faa", r"\| " + re.escape(_lab) + r" \| \**" + NUM + r"%\** \| \**" + V + r"%", "c"))
+    if _arm != "vanilla":
+        _ra.append((f"ra.var.{_arm}", r"\| " + re.escape(_lab) + r" \| " + V + r" \|\n", "c"))
+fam("RA", f"{L}/dh-paper/docs/results/criterion_ablation_results.md", _ra)
+
+# ---------------------------------------------------------------- F13 (LM-410M FFN soft 30, M - U)
+fam("F13", f"{L}/ncp/runs/f13_confirm_ffn_soft30/analysis_preregistered.txt", [
+    ("f13.MU", r"Primário MiniPile SH - uniforme: " + V + r" nat " + CI95 + r" sd \S+ p " + P + r" a favor " + KN, "C"),
+    ("f13.fw.MU", r"Secundário FineWeb SH - uniforme: " + V + r" nat " + CI95 + r" a favor " + KN, "S"),
+    ("f13.uniform_forgetting", r"Esquecimento do uniforme \(MiniPile final - step 0\): " + V + " nat", "c"),
+    ("f13.rel_D", r"D relativo " + V + "%", "c"),
+])
+
+# ---------------------------------------------------------------- F2 / F3 (LM-410M short protocol, exploratory)
+_f3: list[tuple[str, str, str]] = []
+for _key, _hdr in (("f2.MU", "## F2 forca 3: slowheat - uniform"), ("f3.MR", "## F3 forca 30: slowheat - random"),
+                   ("f3.RU", "## F3 forca 30: random - uniform")):
+    for _corpus, _sfx in (("MiniPile", ""), ("FineWeb", ".fw")):
+        _name = _key.replace(".", _sfx + ".", 1) if _sfx else _key
+        _f3.append((_name, re.escape(_hdr) + r"\n" + SKIP + _corpus + r": n=" + NN + r" media " + V
+                    + r" sd \S+ min \S+ max \S+ a favor " + K + r"/\d+", "E"))
+fam("F2F3", f"{L}/dual-heat-direcoes/followups/F2_F3_ncp_ffn.txt", _f3)
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:
