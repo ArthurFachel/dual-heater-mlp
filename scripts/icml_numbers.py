@@ -231,6 +231,123 @@ for _key, _hdr in (("f2.MU", "## F2 forca 3: slowheat - uniform"), ("f3.MR", "##
 fam("F2F3", f"{L}/dual-heat-direcoes/followups/F2_F3_ncp_ffn.txt", _f3)
 
 
+# ---------------------------------------------------------------- F14 - F17 (Qwen-FT hard, earlier bands)
+# arm codes: M hard_b0.75, U reduced_lr, V vanilla, R hard_random_fixed_b0.75 (fixed), Rp hard_permuted_b0.75 (re-drawn)
+_QARMS = {"M": "hard_b0.75", "U": "reduced_lr", "V": "vanilla", "R": "hard_random_fixed_b0.75",
+          "Rp": "hard_permuted_b0.75"}
+_QEP = {"ret": "retention_first_task", "faa": "final_average_accuracy", "acq": "acquisition_last_task"}
+
+
+def _qwen_family(prefix, primary, secondaries, means, mean_words=("ret", "FAA", "aq")):
+    a, b = primary
+    out = [(f"{prefix}.{a}{b}.ret", r"Primário retenção t0 " + re.escape(f"{_QARMS[a]} - {_QARMS[b]}") + ": " + V
+            + r" pp " + CI95 + r" p " + P + r" a favor " + KN + r" p sinal", "C")]
+    for a, b, ep in secondaries:
+        out.append((f"{prefix}.{a}{b}.{ep}", r"\n  " + re.escape(f"{_QARMS[a]} - {_QARMS[b]} {_QEP[ep]}") + ": " + V
+                    + r" pp " + CI + " " + KN + r" p " + P, "c"))  # A_registry labels these "c"
+    for arm in means:
+        for word, ep in zip(mean_words, ("ret", "faa", "acq")):
+            out.append((f"{prefix}.mean.{arm}.{ep}", r"média " + re.escape(_QARMS[arm]) + r"(?: \(n " + NN + r"\))?:"
+                        + r"[^\n]*?\b" + word + " " + V, "c"))
+    return out
+
+
+fam("F14", f"{L}/dh-qwen-f14/results/f14_confirm_qwen_hard/analysis_preregistered.txt", _qwen_family(
+    "f14", ("M", "U"), [("M", "U", "faa"), ("M", "U", "acq"), ("M", "V", "ret"), ("U", "V", "ret")],
+    ("M", "U", "V"), mean_words=("ret", "FAA")))
+fam("F15", f"{L}/dh-qwen-f14/results/f15_confirm_qwen_hard_permuted/analysis_preregistered.txt", _qwen_family(
+    "f15", ("M", "Rp"), [("M", "Rp", "faa"), ("M", "Rp", "acq"), ("M", "U", "ret"), ("Rp", "U", "ret"),
+                         ("M", "U", "faa")], ("M", "Rp", "U")))
+for _f, _dir in (("F16", f"{L}/dh-qwen-f14/results/f16_confirm_qwen_hard_random_fixed"),
+                 ("F17", f"{L}/dh-f17/results/f17_confirm_qwen_hard_random_fixed")):
+    fam(_f, f"{_dir}/analysis_preregistered.txt", _qwen_family(
+        _f.lower(), ("M", "R"), [("M", "R", "faa"), ("M", "R", "acq"), ("R", "Rp", "ret"), ("M", "Rp", "ret")],
+        ("M", "R", "Rp")))
+
+
+# ---------------------------------------------------------------- markdown helpers (Portuguese result docs)
+MINUS = "\u2212"
+_MDNUM = r"\s*\**" + NUM + r"\**\s*"
+
+
+def md_row(label: str, ncols: int, col: int) -> str:
+    """Regex for '| label | n1 | n2 | ... |' with all ncols numeric; captures column col as value."""
+    cells = [(r"\s*\**" + V + r"\**\s*") if i == col else _MDNUM for i in range(ncols)]
+    return r"\n\| " + re.escape(label) + r" \|" + r"\|".join(cells) + r"\|"
+
+
+_SIGNTAB = r" \| \**" + V + r"\** \| [^|]* \| \**" + KSPLIT + r"\** \| " + P + r" \| \**" + PH + r"\**"
+
+# ---------------------------------------------------------------- PM (Qwen-LoRA plasticity matched)
+_pm = [("pm.FL.fgt", r"\| `frozen_a_control " + MINUS + r" lr_control` \(forgetting\)" + _SIGNTAB, "C"),
+       ("pm.FL.faa", r"\| `frozen_a_control " + MINUS + r" lr_control` \(FAA\)" + _SIGNTAB, "C"),
+       ("pm.FV.fgt", r"\| `frozen_a_control " + MINUS + r" vanilla` \| \**" + V + r"\** \| \**" + KSPLIT
+        + r"\** \| \**" + P, "c"),
+       ("pm.LV.fgt", r"\| `lr_control " + MINUS + r" vanilla` \| \**" + V + r"\** \| \**" + KSPLIT
+        + r"\** \| \**" + P, "c"),
+       ("pm.lr_scale", r"6\.769\.920 = " + V, "c")]
+for _arm, _lab in (("V", "`vanilla`"), ("L", "`lr_control`"), ("F", "`frozen_a_control`")):
+    for _col, _ep in enumerate(("fgt", "faa", "acq", "ret")):
+        _pm.append((f"pm.abs.{_arm}.{_ep}", md_row(_lab, 4, _col), "c"))
+fam("PM", f"{L}/dh-qwen-f14/docs/results/plasticity_matched_results.md", _pm)
+
+# ---------------------------------------------------------------- RC (exact decomposition: frozen A vs SlowHeat on B)
+fam("RC", f"{L}/dh-qwen-f14/docs/results/exact_decomposition_results.md", [
+    ("rc.FV.fgt", r"\| `frozen_a_control " + MINUS + r" vanilla`" + _SIGNTAB, "C"),
+    ("rc.EF.fgt", r"\| `exact " + MINUS + r" frozen_a_control`" + _SIGNTAB, "C"),
+    ("rc.FV.faa", r"FAA \(secundário, exploratório\): `frozen_a_control " + MINUS + r" vanilla` " + V + r" \("
+     + KSPLIT + r",\s+p = " + P, "c"),
+    ("rc.EF.faa", r"`exact " + MINUS + r" frozen_a_control` " + V + r" \(" + KSPLIT + r", p = " + P, "c"),
+    ("rc.EL.fgt", r"`exact " + MINUS + r" lr_control` \(forgetting " + V + ", " + KSPLIT + r",\s+p = " + P, "C"),
+    ("rc.time.exact", r"`exact` roda a ~" + V + " s", "c"),
+    ("rc.time.frozen", r"`exact` roda a ~\d+ s contra ~" + V + " s", "c"),
+])
+
+# ---------------------------------------------------------------- 3b (Qwen-LoRA-Gen, plasticity U - V)
+_GEN = r"\s+" + V + r" \(sd \S+\) " + CI95 + " " + KN + r" [<>]0\s+p " + P
+_3b = [("3b.UV.exact", r"PRIMARIO:" + SKIP + r"  exact" + _GEN + r"\s+Holm " + PH, "C"),
+       ("3b.UV.frozen", r"PRIMARIO:" + SKIP + r"  frozen_a_control" + _GEN + r"\s+Holm " + PH, "C"),
+       ("3b.frac.exact", r"PRIMARIO:" + SKIP + r"  exact\s[^\n]*\n[^\n]*fracao D_matched/D_unmatched " + V, "c"),
+       ("3b.frac.frozen", r"PRIMARIO:" + SKIP + r"  frozen_a_control\s[^\n]*\n[^\n]*fracao D_matched/D_unmatched "
+        + V, "c"),
+       ("3b.S1.exact", r"\nS1:" + SKIP + r"  exact" + _GEN, "S"),
+       ("3b.S1.frozen", r"\nS1:" + SKIP + r"  frozen_a_control" + _GEN, "S"),
+       ("3b.S3.ap", r"\nS3:" + SKIP + r"  AP\s+" + V + " " + CI95 + " " + KN + r" >0\s+p " + P, "S"),
+       ("3b.S3.fgt", r"\nS3:" + SKIP + r"  FGT\s+" + V + " " + CI95 + " " + KN + r" >0\s+p " + P, "S")]
+for _k, _lab in (("lrcE_V", "lrc_exact - vanilla"), ("E_lrc", "exact - lrc"), ("E_V", "exact - vanilla"),
+                 ("lrcF_V", "lrc_frozen_a_control - vanilla"), ("F_lrc", "frozen_a_control - lrc"),
+                 ("F_V", "frozen_a_control - vanilla")):
+    _3b.append((f"3b.S2.{_k}", r"\n  " + re.escape(_lab) + r"\s+" + V + " " + CI95 + " " + KN + r" <0\s+p " + P, "S"))
+for _k, _arm in (("vanilla", "vanilla"), ("exact", "exact"), ("frozen", "frozen_a_control"),
+                 ("lrc_exact", "lrc_exact"), ("lrc_lorafa", "lrc_lorafa")):
+    _3b.append((f"3b.mean.{_k}.ap", r"MEDIAS POR BRACO" + SKIP + r"  " + _arm + r"\s+AP " + V, "c"))
+    _3b.append((f"3b.mean.{_k}.fgt", r"MEDIAS POR BRACO" + SKIP + r"  " + _arm + r"\s+AP \S+\s+Fgt " + V, "c"))
+fam("3b", f"{L}/dh-qwen-f14/results/3b_confirm/analysis_preregistered.txt", _3b)
+
+# ---------------------------------------------------------------- 3c (Qwen-LoRA-Gen, selection M - R(fixed))
+_3c = [("3c.MR", r"PRIMARIO:[^\n]*\n  " + V + r" \(sd \S+\) " + CI95 + " " + KN + r" >0\s+p " + P, "C")]
+for _k, _lab in (("S1", "S1 forma: random_fixed - lrc_exact"), ("S2", "S2 random_fixed - frozen_a (E nao pareado)"),
+                 ("S3", "S3 exact - frozen_a (repete o S3 do 3b)"),
+                 ("S4.fgt.MR", "S4 Fgt exact - random_fixed (neg favorece exact)"),
+                 ("S4.fgt.R_lrc", "S4 Fgt random_fixed - lrc_exact"), ("S4.fgt.R_F", "S4 Fgt random_fixed - frozen_a")):
+    _3c.append((f"3c.{_k}", r"\n  " + re.escape(_lab) + r"\s+(?:AP|Fgt)\s+" + V + r" \(sd \S+\) " + CI95 + " " + KN
+                + r" >0\s+p " + P, "S"))
+_3c.append(("3c.overlap", r"S5 sobreposicao media [^\n]*: " + V, "S"))
+for _arm in ("vanilla", "lrc_exact", "lrc_lorafa", "frozen_a", "random_fixed", "exact"):
+    _3c.append((f"3c.mean.{_arm}.ap", r"MEDIAS \(AP / Fgt" + SKIP + r"  " + _arm + r"\s+AP " + V, "c"))
+    _3c.append((f"3c.mean.{_arm}.fgt", r"MEDIAS \(AP / Fgt" + SKIP + r"  " + _arm + r"\s+AP \S+\s+Fgt " + V, "c"))
+fam("3c", f"{L}/dh-qwen-f14/results/3c_random_fixed/analysis_preregistered.txt", _3c)
+
+# ---------------------------------------------------------------- PEN2 (penalty pass 2, MAS vs lr control, SGD MLP)
+_pen2 = [("pen2.ML.fgt", r"`mas " + MINUS + r" lr_control` \*\*não\*\*[^\n]*?\| " + V + r", \**" + KSPLIT
+          + r"\**, `p = " + P, "C"),
+         ("pen2.LV.fgt", r"`lr_control " + MINUS + r" vanilla` reduz esquecimento[^\n]*?\| " + V + r", `p = " + P, "S")]
+for _arm, _lab in (("V", "`vanilla`"), ("M", "`mas`"), ("L", "`lr_control`")):
+    _pen2.append((f"pen2.fgt.{_arm}", md_row(_lab, 4, 0), "c"))
+    _pen2.append((f"pen2.acc.{_arm}", md_row(_lab, 4, 2), "c"))
+fam("PEN2", f"{L}/dh-qwen-f14/docs/results/penalty_pass2_results.md", _pen2)
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:

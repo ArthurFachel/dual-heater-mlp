@@ -130,3 +130,91 @@ def test_f3(reg):
     _check(reg, "f3.MR", -0.00339, k=6, cnt=6)
     _check(reg, "f3.RU", -0.00436, k=6, cnt=6)
     assert reg["f3.RU"]["lo"] is None and reg["f3.RU"]["tag"] == "E"
+
+
+def test_f14(reg):
+    _check(reg, "f14.MU.ret", 5.67, 3.00, 8.33, 9, 10)
+    assert reg["f14.MU.ret"]["p"] == pytest.approx(9.65e-4)
+    _check(reg, "f14.UV.ret", 1.60, 0.29, 2.91, 8, 10)
+    _check(reg, "f14.MV.ret", 7.27)
+    _check(reg, "f14.MU.acq", -0.10, -1.99, 1.79)
+    _check(reg, "f14.mean.M.ret", 0.0900)
+
+
+def test_f15(reg):
+    _check(reg, "f15.MRp.ret", 4.10, 0.61, 7.59, 9, 10)
+    assert reg["f15.MRp.ret"]["p"] == pytest.approx(0.0262)
+    _check(reg, "f15.RpU.ret", 1.97, 0.23, 3.71, 5, 10)
+    _check(reg, "f15.MU.ret", 6.07)
+    _check(reg, "f15.mean.M.ret", 0.0793)
+
+
+def test_f16(reg):
+    _check(reg, "f16.MR.ret", 1.50, -0.07, 3.07, 8, 10)
+    assert reg["f16.MR.ret"]["p"] == pytest.approx(0.0596)
+    _check(reg, "f16.RRp.ret", 0.30, -1.06, 1.66)
+    _check(reg, "f16.MRp.ret", 1.80, 0.38, 3.22, 9, 10)
+    _check(reg, "f16.mean.M.ret", 0.0480)
+
+
+def test_f17(reg):
+    _check(reg, "f17.MR.ret", 5.25, 3.25, 7.25, 19, 20)
+    assert reg["f17.MR.ret"]["p"] == pytest.approx(2.74e-5)
+    _check(reg, "f17.MR.faa", 5.03, 3.29, 6.76, 18, 20)
+    _check(reg, "f17.MR.acq", 0.02, -1.29, 1.32)
+    _check(reg, "f17.RRp.ret", -1.00, -2.32, 0.32, 4, 20)
+    _check(reg, "f17.MRp.ret", 4.25, 2.29, 6.21, 16, 20)
+    assert [reg[f"f17.mean.{a}.ret"]["value"] for a in ("M", "R", "Rp")] == [0.0850, 0.0325, 0.0425]
+
+
+def test_pm(reg):
+    _check(reg, "pm.FL.fgt", -0.1260, k=10, cnt=10)
+    assert reg["pm.FL.fgt"]["p_holm"] == pytest.approx(0.00391)
+    _check(reg, "pm.FL.faa", 0.0992, k=0, cnt=10)
+    _check(reg, "pm.LV.fgt", 0.0616, k=9, cnt=10)
+    assert reg["pm.LV.fgt"]["p"] == pytest.approx(0.0215)
+    _check(reg, "pm.FV.fgt", -0.0644)
+    assert reg["pm.FV.fgt"]["p"] == pytest.approx(0.109)
+    _check(reg, "pm.abs.L.faa", 0.5275)
+    _check(reg, "pm.abs.V.faa", 0.5879)
+
+
+def test_rc(reg):
+    _check(reg, "rc.FV.fgt", -0.1118, k=1, cnt=10)
+    assert reg["rc.FV.fgt"]["p_holm"] == pytest.approx(0.043)
+    _check(reg, "rc.EF.fgt", -0.0092, k=5, cnt=10)
+    _check(reg, "rc.EF.faa", 0.0069, k=5, cnt=10)
+    _check(reg, "rc.EL.fgt", -0.0921, k=9, cnt=10)
+    assert reg["rc.EL.fgt"]["p"] == pytest.approx(0.02148)
+    assert (reg["rc.time.exact"]["value"], reg["rc.time.frozen"]["value"]) == (611.0, 336.0)
+
+
+def test_3b(reg):
+    _check(reg, "3b.UV.exact", 0.0294, 0.0145, 0.0443, 10, 10)
+    _check(reg, "3b.UV.frozen", 0.0289, 0.0152, 0.0426, 10, 10)
+    assert reg["3b.UV.exact"]["p_holm"] == pytest.approx(2.02e-3)
+    assert (reg["3b.frac.exact"]["value"], reg["3b.frac.frozen"]["value"]) == (0.673, 0.668)
+    _check(reg, "3b.S1.exact", 0.0604, 0.0472, 0.0736, 10, 10)
+    _check(reg, "3b.S1.frozen", 0.0581, 0.0466, 0.0696, 10, 10)
+    _check(reg, "3b.S2.lrcE_V", -0.0353)
+    _check(reg, "3b.S2.lrcF_V", -0.0350)
+    _check(reg, "3b.S3.ap", 0.0028, -0.0026, 0.0082, 5, 10)
+    _check(reg, "3b.S3.fgt", -0.0044, -0.0095, 0.0007)
+    means = [reg[f"3b.mean.{a}.ap"]["value"] for a in ("vanilla", "exact", "frozen", "lrc_exact", "lrc_lorafa")]
+    assert means == [0.3723, 0.4620, 0.4592, 0.4017, 0.4012]
+
+
+def test_3c(reg):
+    _check(reg, "3c.MR", 0.0006, -0.0014, 0.0027, 5, 10)
+    assert reg["3c.MR"]["p"] == pytest.approx(0.497)
+    _check(reg, "3c.S1", 0.0597, 0.0464, 0.0730, 10, 10)
+    _check(reg, "3c.S2", 0.0021)
+    _check(reg, "3c.S4.fgt.MR", -0.0024, -0.0051, 0.0004)
+    _check(reg, "3c.overlap", 0.500)
+    _check(reg, "3c.mean.random_fixed.ap", 0.4614)
+
+
+def test_pen2(reg):
+    _check(reg, "pen2.ML.fgt", -0.0400, k=12, cnt=12)
+    assert reg["pen2.ML.fgt"]["p"] == pytest.approx(0.00049)
+    assert [reg[f"pen2.acc.{a}"]["value"] for a in ("V", "M", "L")] == [0.1487, 0.1976, 0.1601]
