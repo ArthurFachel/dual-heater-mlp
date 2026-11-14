@@ -285,7 +285,8 @@ _pm = [("pm.FL.fgt", r"\| `frozen_a_control " + MINUS + r" lr_control` \(forgett
         + r"\** \| \**" + P, "c"),
        ("pm.LV.fgt", r"\| `lr_control " + MINUS + r" vanilla` \| \**" + V + r"\** \| \**" + KSPLIT
         + r"\** \| \**" + P, "c"),
-       ("pm.lr_scale", r"6\.769\.920 = " + V, "c")]
+       ("pm.lr_scale", r"6\.769\.920 = " + V, "c"),
+       ("pm.prior.E085", r"com `E = " + V + r"` e deu\s+nulo \(p = " + P + r"\)", "c")]
 for _arm, _lab in (("V", "`vanilla`"), ("L", "`lr_control`"), ("F", "`frozen_a_control`")):
     for _col, _ep in enumerate(("fgt", "faa", "acq", "ret")):
         _pm.append((f"pm.abs.{_arm}.{_ep}", md_row(_lab, 4, _col), "c"))
@@ -346,6 +347,70 @@ for _arm, _lab in (("V", "`vanilla`"), ("M", "`mas`"), ("L", "`lr_control`")):
     _pen2.append((f"pen2.fgt.{_arm}", md_row(_lab, 4, 0), "c"))
     _pen2.append((f"pen2.acc.{_arm}", md_row(_lab, 4, 2), "c"))
 fam("PEN2", f"{L}/dh-qwen-f14/docs/results/penalty_pass2_results.md", _pen2)
+
+# ---------------------------------------------------------------- L3 (lambda sweep: MAS at 30x, update-norm contrast)
+fam("L3", f"{L}/dh-paper/docs/results/lambda_sweep_results.md", [
+    ("l3.control_contrast_pct", r"\| contraste do controle \| [^|\n]* \| \*\*" + V + r"%\*\* \|", "c"),
+])
+
+# ---------------------------------------------------------------- RD (replay selector vs reference, Split-CIFAR-100; FAA fractions)
+_rd: list[tuple[str, str, str]] = []
+for _lk, _lab in (("derpp", "derpp"), ("replay", "replay"), ("mderpp", "slowheat+derpp"), ("mreplay", "slowheat+replay")):
+    for _sel in ("loss", "representative"):
+        _rd.append((f"rd.{_lk}.{_sel}", r"\n\| " + re.escape(_lab) + r" \| `" + _sel + r"` \| \**" + V
+                    + r"\** \| (?:" + CI + r"|\u2014) \| " + KSPLIT + r" \| " + P + r" \|", "E"))
+fam("RD", f"{L}/dh-paper/docs/results/replay_selector_results.md", _rd)
+
+# R-D pre-registered primary (masked_derpp - derpp FAA per selector): mean from the sweep report; the sign
+# counts and the exact sign / Holm p-values are not persisted there (see numbers_allowlist.txt)
+fam("RDP", f"{L}/dual-heater-mlp/results/replay_selector_confirmation/sweep_report.json", [
+    (f"rdp.MD.{_sel}", r'"slowheat_vs_derpp": \{' + SKIP + r'\s+"' + _sel + r'": \{' + SKIP
+     + r'\s+"final_average_accuracy": \{' + SKIP + r'\s+"mean": ' + V, "C") for _sel in ("loss", "representative")])
+
+# R-D 50-seed re-analysis (masked_derpp - derpp FAA, Split-CIFAR-100)
+fam("RD50", f"{L}/dh-paper/docs/results/replay_selection_50seed_analysis.md", [
+    (f"rd50.MD.{_sel}", r"\n\| `" + _sel + r"` \| \**" + V + r"\** \| " + KSPLIT + r" \| " + P + r" \|", "E")
+    for _sel in ("first", "loss", "representative")])
+
+# ---------------------------------------------------------------- P1 (mask-timing pilot, Qwen-FT hard, exploratory)
+_P1_TAIL = r"\s+" + V + r" pp \[\s*" + LO + r";\s+" + HI + r"\] a favor " + KN + r" p " + P
+_p1: list[tuple[str, str, str]] = []
+for _k, _lab, _ep in (("freeze1.faa", "hard_freeze1_b0.75 - hard", "FAA"),
+                      ("freeze1.ret", "hard_freeze1_b0.75 - hard", "retenção T1 (secundário)"),
+                      ("freeze3.faa", "hard_freeze3_b0.75 - hard", "FAA"),
+                      ("freeze3.ret", "hard_freeze3_b0.75 - hard", "retenção T1 (secundário)"),
+                      ("warmup.faa", "hard_warmup20_b0.75 - hard", "FAA"),
+                      ("warmup.acq", "hard_warmup20_b0.75 - hard", "aquisição (guarda)"),
+                      ("warmup_ctrl.faa", "reduced_lr_warmup20 - reduced_lr", "FAA"),
+                      ("did.faa", "DiD FAA (warmup ajuda mais a máscara que o controle)", ""),
+                      ("ref.faa", "hard - reduced_lr", "FAA"),
+                      ("ref.ret", "hard - reduced_lr", "retenção T1")):
+    _p1.append((f"p1.{_k}", r"\n  " + re.escape(_lab) + (r"\s+" + re.escape(_ep) if _ep else "") + _P1_TAIL, "E"))
+fam("P1", f"{L}/dh-paper/docs/results/pilot_mask_timing_results.md", _p1)
+
+# ---------------------------------------------------------------- COMP (compendium: hard vs soft CIFAR-100 MLP; LoRA rank E)
+_HS_FAA = r"\n\| \*\*split_cifar100_mlp\*\* \| Hard vs Soft \| "
+_HS_FGT = r"\n\| split_cifar100_mlp \| Hard vs Soft \| "
+_HS_TAIL = r" pp\** \| " + KSPLIT + r" \| \**" + P + r"\**\s*\|"
+fam("COMP", f"{L}/dh-paper/docs/results/compendium_accuracy_forgetting.md", [
+    ("hs.c100.faa", _HS_FAA + NUM + r" \| " + NUM + r" \| \**" + V + _HS_TAIL, "E"),
+    ("hs.c100.faa.hard", _HS_FAA + V + r" \| " + NUM + r" \|", "E"),
+    ("hs.c100.faa.soft", _HS_FAA + NUM + r" \| " + V + r" \|", "E"),
+    ("hs.c100.fgt", _HS_FGT + NUM + r" \| " + NUM + r" \| \**" + V + _HS_TAIL, "E"),
+    ("rank.slice.E_unmatched", r"`slice`\s*\n>\s*sem pareamento aparece em 2º lugar com `E = " + V + "`", "E"),
+])
+
+# ---------------------------------------------------------------- CHURN (hard-set churn in Qwen, seed 900, exploratory)
+fam("CHURN", f"{L}/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json", [
+    *[(f"churn.kept.b{_b}", r'"boundary": ' + str(_b) + "," + SKIP + r'\s+"consecutive_kept_mean": ' + V, "E")
+      for _b in range(1, 9)],
+    ("churn.vs_first.final", r'(?s).*"vs_first_kept_mean": ' + V, "E"),
+])
+
+# ---------------------------------------------------------------- C120 (post hoc trigger of F14, Qwen-FT hard)
+fam("C120", f"{L}/dh-paper/docs/results/confirmatory_qwen_hard_results.md", [
+    ("c120.MU.ret", r"deu hard_b0\.75 - reduced_lr = " + V + r" pp\nde retenção \[" + LO + "; " + HI + r"\], " + KN, "E"),
+])
 
 
 # ---------------------------------------------------------------- extraction

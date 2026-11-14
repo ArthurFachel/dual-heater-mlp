@@ -758,6 +758,116 @@
   "tag": "E",
   "value": 0.0983
  },
+ "c120.MU.ret": {
+  "hi": 9.18,
+  "k": 10,
+  "lo": 3.42,
+  "n": 10,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/confirmatory_qwen_hard_results.md",
+  "tag": "E",
+  "value": 6.3
+ },
+ "churn.kept.b1": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.8450178179824562
+ },
+ "churn.kept.b2": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.8546121162280702
+ },
+ "churn.kept.b3": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.8943256578947368
+ },
+ "churn.kept.b4": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.9115611293859649
+ },
+ "churn.kept.b5": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.9505893640350878
+ },
+ "churn.kept.b6": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.9390076754385964
+ },
+ "churn.kept.b7": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.9408580043859649
+ },
+ "churn.kept.b8": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.9382881030701754
+ },
+ "churn.vs_first.final": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/results/explore_hard_churn/seed900_churn.json",
+  "tag": "E",
+  "value": 0.6574492872807017
+ },
  "f11.MU.derpp": {
   "hi": 2.43,
   "k": 19,
@@ -2903,6 +3013,171 @@
   "tag": "E",
   "value": 3.02
  },
+ "hs.c100.faa": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 10,
+  "p": 0.00195,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/compendium_accuracy_forgetting.md",
+  "tag": "E",
+  "value": -1.41
+ },
+ "hs.c100.faa.hard": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/compendium_accuracy_forgetting.md",
+  "tag": "E",
+  "value": 0.0373
+ },
+ "hs.c100.faa.soft": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/compendium_accuracy_forgetting.md",
+  "tag": "E",
+  "value": 0.0514
+ },
+ "hs.c100.fgt": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 10,
+  "p": 0.00195,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/compendium_accuracy_forgetting.md",
+  "tag": "E",
+  "value": -11.68
+ },
+ "l3.control_contrast_pct": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/lambda_sweep_results.md",
+  "tag": "c",
+  "value": 14.6
+ },
+ "p1.did.faa": {
+  "hi": 2.25,
+  "k": 4,
+  "lo": -4.7,
+  "n": 10,
+  "p": 0.445,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -1.23
+ },
+ "p1.freeze1.faa": {
+  "hi": 0.08,
+  "k": 3,
+  "lo": -2.71,
+  "n": 10,
+  "p": 0.062,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -1.31
+ },
+ "p1.freeze1.ret": {
+  "hi": 0.4,
+  "k": 3,
+  "lo": -1.13,
+  "n": 10,
+  "p": 0.307,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -0.37
+ },
+ "p1.freeze3.faa": {
+  "hi": -0.35,
+  "k": 1,
+  "lo": -2.24,
+  "n": 10,
+  "p": 0.013,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -1.3
+ },
+ "p1.freeze3.ret": {
+  "hi": -0.05,
+  "k": 1,
+  "lo": -1.68,
+  "n": 10,
+  "p": 0.039,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -0.87
+ },
+ "p1.ref.faa": {
+  "hi": 7.63,
+  "k": 10,
+  "lo": 2.03,
+  "n": 10,
+  "p": 0.004,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": 4.83
+ },
+ "p1.ref.ret": {
+  "hi": 8.75,
+  "k": 9,
+  "lo": 4.05,
+  "n": 10,
+  "p": 0.0,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": 6.4
+ },
+ "p1.warmup.acq": {
+  "hi": -0.1,
+  "k": 2,
+  "lo": -3.63,
+  "n": 10,
+  "p": 0.04,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -1.87
+ },
+ "p1.warmup.faa": {
+  "hi": -0.67,
+  "k": 2,
+  "lo": -5.14,
+  "n": 10,
+  "p": 0.016,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -2.9
+ },
+ "p1.warmup_ctrl.faa": {
+  "hi": 2.04,
+  "k": 3,
+  "lo": -5.4,
+  "n": 10,
+  "p": 0.335,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/pilot_mask_timing_results.md",
+  "tag": "E",
+  "value": -1.68
+ },
  "pen2.LV.fgt": {
   "hi": null,
   "k": null,
@@ -3178,6 +3453,17 @@
   "tag": "c",
   "value": 0.6224617129892229
  },
+ "pm.prior.E085": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": 0.754,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-qwen-f14/docs/results/plasticity_matched_results.md",
+  "tag": "c",
+  "value": 0.85
+ },
  "ra.MR": {
   "hi": null,
   "k": 10,
@@ -3310,6 +3596,17 @@
   "tag": "c",
   "value": 0.003125
  },
+ "rank.slice.E_unmatched": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/compendium_accuracy_forgetting.md",
+  "tag": "E",
+  "value": 0.0625
+ },
  "rb.FM": {
   "hi": null,
   "k": 5,
@@ -3397,6 +3694,149 @@
   "source": "/mnt/B-SSD/fachel/dh-qwen-f14/docs/results/exact_decomposition_results.md",
   "tag": "c",
   "value": 336.0
+ },
+ "rd.derpp.loss": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": -0.0405
+ },
+ "rd.derpp.representative": {
+  "hi": 0.0124,
+  "k": 20,
+  "lo": 0.0077,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": 0.0101
+ },
+ "rd.mderpp.loss": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": -0.0349
+ },
+ "rd.mderpp.representative": {
+  "hi": 0.009,
+  "k": 20,
+  "lo": 0.0061,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": 0.0075
+ },
+ "rd.mreplay.loss": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": -0.0286
+ },
+ "rd.mreplay.representative": {
+  "hi": 0.0121,
+  "k": 19,
+  "lo": 0.0074,
+  "n": 20,
+  "p": 4e-05,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": 0.0097
+ },
+ "rd.replay.loss": {
+  "hi": null,
+  "k": 0,
+  "lo": null,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": -0.0272
+ },
+ "rd.replay.representative": {
+  "hi": 0.0086,
+  "k": 20,
+  "lo": 0.0048,
+  "n": 20,
+  "p": 1.9e-06,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selector_results.md",
+  "tag": "E",
+  "value": 0.0067
+ },
+ "rd50.MD.first": {
+  "hi": null,
+  "k": 13,
+  "lo": null,
+  "n": 50,
+  "p": 0.00094,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selection_50seed_analysis.md",
+  "tag": "E",
+  "value": -0.0035
+ },
+ "rd50.MD.loss": {
+  "hi": null,
+  "k": 44,
+  "lo": null,
+  "n": 50,
+  "p": 3.2e-08,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selection_50seed_analysis.md",
+  "tag": "E",
+  "value": 0.0035
+ },
+ "rd50.MD.representative": {
+  "hi": null,
+  "k": 7,
+  "lo": null,
+  "n": 50,
+  "p": 2.1e-07,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/replay_selection_50seed_analysis.md",
+  "tag": "E",
+  "value": -0.005
+ },
+ "rdp.MD.loss": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dual-heater-mlp/results/replay_selector_confirmation/sweep_report.json",
+  "tag": "C",
+  "value": 0.0020399999999999993
+ },
+ "rdp.MD.representative": {
+  "hi": null,
+  "k": null,
+  "lo": null,
+  "n": null,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dual-heater-mlp/results/replay_selector_confirmation/sweep_report.json",
+  "tag": "C",
+  "value": -0.006075000000000002
  },
  "t3a.MR": {
   "hi": -0.00319,

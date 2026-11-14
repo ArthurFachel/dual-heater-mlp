@@ -214,6 +214,38 @@ def test_3c(reg):
     _check(reg, "3c.mean.random_fixed.ap", 0.4614)
 
 
+def test_t7_families(reg):
+    """Families added for the .tex number checker (T7): sources cited in Appendix A."""
+    _check(reg, "l3.control_contrast_pct", 14.6)
+    _check(reg, "rd.derpp.loss", -0.0405, k=0, cnt=20)
+    _check(reg, "rd.replay.loss", -0.0272, k=0, cnt=20)
+    _check(reg, "rd.mreplay.representative", 0.0097, 0.0074, 0.0121, 19, 20)
+    _check(reg, "rd.derpp.representative", 0.0101, 0.0077, 0.0124, 20, 20)
+    assert reg["rd.mreplay.loss"]["p"] == pytest.approx(1.9e-6)
+    _check(reg, "rdp.MD.loss", 0.00204)
+    _check(reg, "rdp.MD.representative", -0.006075)
+    _check(reg, "rd50.MD.loss", 0.0035, k=44, cnt=50)
+    _check(reg, "rd50.MD.representative", -0.0050, k=7, cnt=50)
+    _check(reg, "p1.freeze1.faa", -1.31, -2.71, 0.08, 3, 10)
+    _check(reg, "p1.freeze3.faa", -1.30, -2.24, -0.35, 1, 10)
+    _check(reg, "p1.warmup.faa", -2.90, -5.14, -0.67, 2, 10)
+    _check(reg, "p1.did.faa", -1.23, -4.70, 2.25, 4, 10)
+    _check(reg, "p1.ref.faa", 4.83, 2.03, 7.63, 10, 10)
+    _check(reg, "p1.ref.ret", 6.40, 4.05, 8.75, 9, 10)
+    _check(reg, "hs.c100.faa", -1.41, k=0, cnt=10)
+    assert reg["hs.c100.faa"]["p"] == pytest.approx(0.00195)
+    _check(reg, "hs.c100.faa.hard", 0.0373)
+    _check(reg, "hs.c100.faa.soft", 0.0514)
+    _check(reg, "hs.c100.fgt", -11.68, k=0, cnt=10)
+    _check(reg, "rank.slice.E_unmatched", 0.0625)
+    _check(reg, "churn.kept.b1", 0.8450178179824562)
+    _check(reg, "churn.kept.b5", 0.9505893640350878)
+    _check(reg, "churn.vs_first.final", 0.6574492872807017)
+    _check(reg, "c120.MU.ret", 6.30, 3.42, 9.18, 10, 10)
+    _check(reg, "pm.prior.E085", 0.850)
+    assert reg["pm.prior.E085"]["p"] == pytest.approx(0.754)
+
+
 def test_pen2(reg):
     _check(reg, "pen2.ML.fgt", -0.0400, k=12, cnt=12)
     assert reg["pen2.ML.fgt"]["p"] == pytest.approx(0.00049)
