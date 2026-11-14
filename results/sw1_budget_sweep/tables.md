@@ -62,14 +62,14 @@
 
 **Derived summaries**
 
-- MLP-S replay beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -); M-R (means only; CI>0 at ['0.1', '0.25'], CI<0 at -)
-- MLP-S replay beta 30: share p0.1: 0.88, p0.25: 0.66, p0.5: 1.11, p0.75: 1.29 (range 0.66 to 1.29); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -)
+- MLP-S replay beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: M-R (CI-backed; CI>0 at ['0.1', '0.25'], CI<0 at -)
+- MLP-S replay beta 30: share p0.1: 0.88, p0.25: 0.66, p0.5: 1.11, p0.75: 1.29 (range 0.66 to 1.29); sign changes across budgets: none
 - MLP-S derpp beta 3: share p0.1: 0.38, p0.25: 0.35, p0.5: 0.49, p0.75: n/a (range 0.35 to 0.49); sign changes across budgets: none
 - MLP-S derpp beta 30: share p0.1: 0.49, p0.25: 0.57, p0.5: 0.59, p0.75: 0.63 (range 0.49 to 0.63); sign changes across budgets: none
-- MLP-S replay_calibrated beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at -); R-U (means only; CI>0 at -, CI<0 at -)
-- MLP-S replay_calibrated beta 30: share p0.1: 0.59, p0.25: 0.61, p0.5: 0.77, p0.75: 0.82 (range 0.59 to 0.82); sign changes across budgets: U-B (means only; CI>0 at ['0.1', '0.25'], CI<0 at -)
-- MLP-S er_ace beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: M-B (means only; CI>0 at -, CI<0 at -)
-- MLP-S er_ace beta 30: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: 1.06 (range n/a); sign changes across budgets: U-B (means only; CI>0 at -, CI<0 at ['0.1', '0.25']); M-B (means only; CI>0 at ['0.75'], CI<0 at -)
+- MLP-S replay_calibrated beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: none
+- MLP-S replay_calibrated beta 30: share p0.1: 0.59, p0.25: 0.61, p0.5: 0.77, p0.75: 0.82 (range 0.59 to 0.82); sign changes across budgets: U-B (CI-backed; CI>0 at ['0.1', '0.25'], CI<0 at -)
+- MLP-S er_ace beta 3: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: n/a (range n/a); sign changes across budgets: none
+- MLP-S er_ace beta 30: share p0.1: n/a, p0.25: n/a, p0.5: n/a, p0.75: 1.06 (range n/a); sign changes across budgets: U-B (CI-backed; CI>0 at -, CI<0 at ['0.1', '0.25']); M-B (CI-backed; CI>0 at ['0.75'], CI<0 at -)
 - MLP-P hard beta -: share p0.1: 0.33, p0.25: 0.16, p0.5: 0.22, p0.75: 0.20 (range 0.16 to 0.33); sign changes across budgets: none
 - MLP-S replay beta3 - beta30 (means, pp): p0.1: U-B -0.37, R-U -0.23, M-R -0.65, M-B -1.26; p0.25: U-B -0.27, R-U -0.32, M-R -0.57, M-B -1.16; p0.5: U-B +0.24, R-U -0.12, M-R -1.03, M-B -0.91; p0.75: U-B +0.16, R-U +0.40, M-R -1.09, M-B -0.54
 - MLP-S derpp beta3 - beta30 (means, pp): p0.1: U-B -1.82, R-U +0.14, M-R -1.79, M-B -3.48; p0.25: U-B -1.03, R-U +0.06, M-R -1.82, M-B -2.79; p0.5: U-B -0.24, R-U -0.43, M-R -1.16, M-B -1.83; p0.75: U-B +0.07, R-U -0.01, M-R -0.48, M-B -0.42
