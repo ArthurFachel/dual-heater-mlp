@@ -10,11 +10,6 @@ The generative LoRA host (3b) adds M - U as a pre-registered secondary: exact be
 
 \subsection{Table 1: where the gain comes from}\label{sec:5.2}
 
-\begin{table*}[t]
-\caption{Where the gain comes from: the three terms of Eq.~\eqref{eq:decomp} and M - U per host. Signs, tags (C, S, c, E) and intervals as defined at the start of Section~\ref{sec:5}.}\label{tab:1}
-\centering\footnotesize
-\resizebox{\textwidth}{!}{\input{tables/table1}}
-\end{table*}
 
 The MLP-S and MLP-P rows come from T3c (protocol ac20479) and the BERT-soft row from T3b (protocol 1404837): in both, the four arms V, M, U and R ran in one process per seed on a new seed band (20 seeds per pair in BERT, 20 and 10 in the MLPs), so the three terms share seeds and sum to M - V, cell by cell (banking: +7.25 - 0.52 + 3.87 = +10.60 pp). The M - U column also lists F11 (an earlier MLP band) and F12 (an earlier BERT-soft band) for reference. The LM-410M row uses the F13 seed band (100-109) plus the two arms added by T3a (protocol 6552052) on those same seeds; that pairing across runs, rather than a new band, is the declared deviation, and the M - U cell also lists F3 (6 seeds, E). Eight rows have all three terms on shared seeds: the four MLP-S rows and MLP-P (T3c), BERT-soft (T3b), Qwen-FT (F18) and Qwen-LoRA-Gen (3c and 3b). In Qwen-LoRA-Gen the three terms sum to M - V = +8.97 pp (2.94 + 5.97 + 0.06) and the frozen-A arm, a published method, sits at +8.69 pp. The BERT-hard row is exploratory and derives U - V from means. The Qwen-FT row comes from F18 (protocol 3732c52, seeds 700-711): the four arms ran in one process per seed, and the terms sum to M - V = +5.56 pp (0.47 + 0.83 + 4.25, 12/12). Earlier bands are listed for reference. Every cell is traced to a file in Appendix~\ref{app:A}.
 
@@ -49,21 +44,7 @@ One plausible reason for the LoRA nulls is geometric: A is shared by all output 
 
 \subsection{What in the criterion matters}\label{sec:5.5}
 
-Under matched capacity in BERT (protocol a3f5117, 10 seeds, Holm over two contrasts, exact sign test; every protected arm protects 2,364,672 entries), ranking units by activation magnitude beats a random ranking by +12.23 pp of task-1 retention (10/10, $p_{\mathrm{Holm}}$ = 0.0039), and the functional score
-
-\begin{table}[t]
-\caption{Five LoRA variants on Qwen-LoRA, 10 seeds (E): plasticity unmatched and matched at E = 0.85.}\label{tab:rank}
-\centering\small
-\resizebox{\columnwidth}{!}{\begin{tabular}{lr}
-\toprule
-z * dL/dz & adds nothing over magnitude (-0.17 pp, 5+/5-, p = 1.000). \\
-\midrule
-
-\bottomrule
-\end{tabular}}
-\end{table}
-
-Absolute task-1 retention: magnitude 44.23\%, functional 44.07\%, random 32.00\%, vanilla 8.87\%. The tie is not a degenerate ranking: the variance of the normalized ranking differs by 0.2\% between the two criteria, and the top-k Jaccard overlap between magnitude and random is 0.5748, below the 0.80 threshold that the protocol declared would make a tie inconclusive (magnitude vs functional: 0.8814). The expensive half of our criterion buys nothing here; the magnitude arm is essentially the saliency criterion of AWARe \citep{aware}, which ranks globally where we rank per layer.
+Under matched capacity in BERT (protocol a3f5117, 10 seeds, Holm over two contrasts, exact sign test; every protected arm protects 2,364,672 entries), ranking units by activation magnitude beats a random ranking by +12.23 pp of task-1 retention (10/10, $p_{\mathrm{Holm}}$ = 0.0039), and the functional score $|z\,\partial L/\partial z|$ adds nothing over magnitude (-0.17 pp, 5+/5-, p = 1.000). Absolute task-1 retention: magnitude 44.23\%, functional 44.07\%, random 32.00\%, vanilla 8.87\%. The tie is not a degenerate ranking: the variance of the normalized ranking differs by 0.2\% between the two criteria, and the top-k Jaccard overlap between magnitude and random is 0.5748, below the 0.80 threshold that the protocol declared would make a tie inconclusive (magnitude vs functional: 0.8814). The expensive half of our criterion buys nothing here; the magnitude arm is essentially the saliency criterion of AWARe \citep{aware}, which ranks globally where we rank per layer.
 
 This contrast is M - R in Table~\ref{tab:1}'s sense, measured against random units, so it inherits the shape caveat of Section~\ref{sec:5.3}: against a uniform scale the same host keeps only +3.90 pp (E).
 
@@ -73,10 +54,10 @@ This contrast is M - R in Table~\ref{tab:1}'s sense, measured against random uni
 
 Five LoRA variants on Qwen-LoRA, 10 seeds:
 
-\begin{table*}[t]
-\caption{E (AdamW) is measured on Split-CIFAR-100 (MLP) and E (SGD) on Split-MNIST (MLP, plain SGD, lr 3e-3): different hosts. Published strengths \citep{hsu2018reevaluating} in both E columns. U - V and M - U are differences in mean forgetting (negative = less forgetting for the first arm), from the one matched pass that was run: MAS at 30x the published strength under SGD on Split-MNIST, with the control's learning rate scaled by 0.8541 (the E of MAS at that strength). n/a = no plasticity-matched control was run: under AdamW E $>$ 1, so no reduced-learning-rate control exists, and under SGD a matched pass was run only for MAS. Sources in Appendix~\ref{app:A} (penalty rows).}\label{tab:penalty}
-\centering\footnotesize
-\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\begin{table}[t]
+\caption{Five LoRA variants on Qwen-LoRA, 10 seeds (E): plasticity unmatched and matched at E = 0.85.}\label{tab:rank}
+\centering\small
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrrr}
 \toprule
 arm & E unmatched & rank unmatched (FAA) & rank at E = 0.85 \\
 \midrule
@@ -86,8 +67,8 @@ vanilla & 1.000 & 3 (0.6016) & 2 (0.6016) \\
 rank & 0.6454 & 4 (0.5983) & 5 (0.5808) \\
 leak & 0.6586 & 5 (0.5958) & 4 (0.5865) \\
 \bottomrule
-\end{tabularx}
-\end{table*}
+\end{tabular}}
+\end{table}
 
 \texttt{slice} ranks second only because it removed 94\% of the plasticity. Matched at E = 0.85 it falls below vanilla, to 3rd of the five arms (mean FAA over the 10 manifests: exact 0.6494, vanilla 0.6016, slice 0.5875, leak 0.5865, rank 0.5808). The learning-rate control of that run (FAA 0.5684, last) is left out of the table: its learning rate is 0.85 times the base (8.5e-5 vs 1e-4), but its manifests record E = 1.000 at every stage because the instrument reads the mask and this arm has none, so its E was not measured.
 
@@ -96,8 +77,9 @@ leak & 0.6586 & 5 (0.5958) & 4 (0.5865) \\
 \todo{Short; may move to the appendix.} For EWC, SI and MAS with published strengths \citep{hsu2018reevaluating}, E measured as an update-norm ratio is above 1 under AdamW in all 12 seeds on Split-CIFAR-100 (EWC 1.00128, SI 1.01238, MAS 1.01939): the penalty \emph{amplifies} the step, so a ``learning-rate matched'' control would need a learning rate above the baseline. For MAS the update can flip direction (cosine with the vanilla step down to -0.876). Under plain SGD the three methods give E $<$ 1 in 12/12 seeds (E = 0.955, 0.976, 0.993 at lr 3e-3), so E $>$ 1 is an interaction with the adaptive optimizer, not a property of the penalties. With a matched SGD control on Split-MNIST, MAS at 30x beats the control in forgetting (-0.0400, 12/12, p = 0.00049), but all three arms end near chance (final accuracy 0.149 / 0.198 / 0.160 against chance 0.10), so the contrast cannot separate consolidation from changing less. We report it with that caveat.
 
 \begin{table*}[t]
+\caption{E (AdamW) is measured on Split-CIFAR-100 (MLP) and E (SGD) on Split-MNIST (MLP, plain SGD, lr 3e-3): different hosts. Published strengths \citep{hsu2018reevaluating} in both E columns. U - V and M - U are differences in mean forgetting (negative = less forgetting for the first arm), from the one matched pass that was run: MAS at 30x the published strength under SGD on Split-MNIST, with the control's learning rate scaled by 0.8541 (the E of MAS at that strength). n/a = no plasticity-matched control was run: under AdamW E $>$ 1, so no reduced-learning-rate control exists, and under SGD a matched pass was run only for MAS. Sources in Appendix~\ref{app:A} (penalty rows).}\label{tab:penalty}
 \centering\footnotesize
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
 \toprule
 method & E (AdamW) & E (SGD) & U - V (forgetting) & M - U (forgetting) \\
 \midrule

@@ -278,6 +278,11 @@ def header_tex(level, text, appendix):
 
 
 # ---------------------------------------------------------------- driver
+def is_table_start(lines, i):
+    return (lines[i].startswith("|") and i + 1 < len(lines)
+            and re.match(r"^\|\s*:?-{3,}", lines[i + 1]) is not None)
+
+
 def convert(md, fname, appendix=False, specials=None):
     specials = specials or {}
     md = anonymize(md)
@@ -294,7 +299,7 @@ def convert(md, fname, appendix=False, specials=None):
             out.append(header_tex(lvl, ln.lstrip("#").strip(), appendix))
             i += 1
             continue
-        if ln.startswith("|"):
+        if is_table_start(lines, i):
             blk = []
             while i < len(lines) and lines[i].startswith("|"):
                 blk.append(lines[i]); i += 1
@@ -328,8 +333,8 @@ def convert(md, fname, appendix=False, specials=None):
             out.append(list_tex(blk))
             continue
         blk = []
-        while (i < len(lines) and lines[i].strip() and not lines[i].startswith(("#", "|"))
-               and not LIST_RE.match(lines[i])):
+        while (i < len(lines) and lines[i].strip() and not lines[i].startswith("#")
+               and not is_table_start(lines, i) and not LIST_RE.match(lines[i])):
             blk.append(lines[i].strip()); i += 1
         para = " ".join(blk)
         if para.startswith("Table note:") and pending_table:
@@ -385,6 +390,12 @@ def main(src, dst):
                       ("06_case_study", "06_case_study"),
                       ("07_negative_related_limits", "07_negative_related_limits")):
         (dst / f"sections/{out}.tex").write_text(convert((src / f"{name}.md").read_text(), name))
+    res = (dst / "sections/05_results.tex").read_text()
+    m = re.search(r"\\begin\{table\*\}\[t\]\n\\caption\{Where the gain.*?\\end\{table\*\}\n", res, flags=re.S)
+    (dst / "sections/05_results.tex").write_text(res.replace(m.group(0), ""))
+    intro = (dst / "sections/01_intro.tex").read_text()
+    (dst / "sections/01_intro.tex").write_text(intro.replace("\\label{fig:1}\n\\end{figure}\n",
+        "\\label{fig:1}\n\\end{figure}\n\n% Table 1 floats from here so that it is numbered first.\n" + m.group(0), 1))
     for name in ("A_registry", "B_protocols"):
         (dst / f"appendix/{name}.tex").write_text(convert((src / f"{name}.md").read_text(), name, appendix=True))
     print("ok")
