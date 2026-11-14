@@ -8,10 +8,10 @@ Table~\ref{tab:settings} in Section~\ref{sec:4.1} summarises the hosts. This app
 \begin{itemize}
 \item \textbf{Importance criterion.} The criterion is fixed per host by the code and, where the runner records it, by the run config.
 \begin{itemize}
-\item MLP-S, MLP-P and CIFAR-replay: the hidden-unit tracker of the MLP package defaults to \texttt{importance="activation"}, a running mean of the absolute unit output (magnitude), in \texttt{mlp-repo} \texttt{src/\allowbreak{}dual\_\allowbreak{}heater/\allowbreak{}dual\_\allowbreak{}heat.py}; the MLP experiment scripts never pass the gradient-based alternative (\texttt{"sensitivity"}).
+\item MLP-S, MLP-P and CIFAR-replay: the hidden-unit tracker of the MLP package defaults to \texttt{importance="activation"}, a running mean of the absolute unit output (magnitude), in \texttt{mlp-repo} \texttt{src/\allowbreak{}maskedupdate/\allowbreak{}core.py}; the MLP experiment scripts never pass the gradient-based alternative (\texttt{"sensitivity"}).
 \item BERT (F12, T3b): \texttt{importance\_\allowbreak{}criterion} = magnitude in every run config (Table~\ref{tab:C-config}). BERT-crit (R-A, R-B): one arm per criterion (functional, magnitude, random), recorded in the same field.
 \item LM-410M: the FFN tracker of the shared package, functional score $|z\,\partial L/\partial z|$ on the input of the FFN down projection (the host module documents the wiring).
-\item Qwen-FT: functional score on the gated FFN product, observed through a pre-hook on the down projection (\texttt{qwen-repo} \texttt{src/\allowbreak{}dual\_\allowbreak{}heater/\allowbreak{}qwen.py}); the module notes that the score is invariant along the gate, so scoring the activation, the up projection or their product gives the same ranking.
+\item Qwen-FT: functional score on the gated FFN product, observed through a pre-hook on the down projection (\texttt{qwen-repo} \texttt{src/\allowbreak{}maskedupdate/\allowbreak{}qwen.py}); the module notes that the score is invariant along the gate, so scoring the activation, the up projection or their product gives the same ranking.
 \item Qwen-LoRA and Qwen-LoRA-Gen: functional score $|z_j\,\partial L/\partial z_j|$ over the $r$ LoRA units, per the LoRA host module.
 \end{itemize}
 Section~\ref{sec:5.5} compares the functional and magnitude criteria under matched capacity (R-B).

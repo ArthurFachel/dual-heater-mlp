@@ -625,7 +625,9 @@ def _kv(d: dict, keys: list[str]) -> str:
             if isinstance(v, list):
                 v = "(" + ", ".join(str(x) for x in v) + ")"
             out.append(f"{k}={v}")
-    return "; ".join(out).replace("_", "\\_").replace("/", "/\\allowbreak{}")
+    # anonymity: the package name of the method's code library must not appear
+    s = "; ".join(out).replace("dual_heater", "maskedupdate").replace("dual-heat", "maskedupdate")
+    return s.replace("_", "\\_").replace("/", "/\\allowbreak{}")
 
 
 def c_config() -> None:
