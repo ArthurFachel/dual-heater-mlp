@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "f19b_sweep"
 HOSTS = ("split_replay", "split_noreplay", "permuted_noreplay")
 NONTRIVIAL_STD, NONTRIVIAL_FRAC = 0.05, 0.05
+# Budget rule step 1 (design note) applied at launch: weight_decay 1e-3 dropped from Stage A
+# for every host. Placeholders and the few wd 1e-3 runs that finished are ignored here.
+DROPPED_WD = (1e-3,)
 README = dict(lr=1e-5, sigma=1e-3, beta=0.999, wd=1e-3, scaling="global", epochs=10)
 F19 = dict(lr=0.03, sigma=1e-3, beta=0.999, wd=0.0, scaling="global", epochs=10)
 
@@ -41,11 +44,15 @@ def stage_a_rows(host):
     vs = {}
     for f in d.glob("V_*.json"):
         j = json.loads(f.read_text())
+        if "job" not in j or j["job"]["wd"] in DROPPED_WD:
+            continue
         k = (j["job"]["lr"], j["job"]["sigma"], j["job"]["wd"])
         vs[k] = faa(j["arms"]["V"])
     rows = []
     for f in sorted(d.glob("M_*.json")):
         j = json.loads(f.read_text())
+        if "job" not in j or j["job"]["wd"] in DROPPED_WD:
+            continue
         jb, m = j["job"], j["arms"]["M"]
         k = (jb["lr"], jb["sigma"], jb["wd"])
         hist = m["upgd_history"]

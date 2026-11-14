@@ -71,10 +71,14 @@ def stage_b_jobs():
     for host in HOSTS:
         for c in sel[host]:
             for seed in SEEDS_B:
-                out = OUT / "stageB" / host / f"{c['id']}__seed{seed}.json"
-                jobs.append(job(host, lr=c["lr"], sigma=c["sigma"], beta=c["beta"], wd=c["wd"],
-                                scaling=c["scaling"], epochs=c["epochs"], seed=seed, arms="VMRU",
-                                out=out))
+                # three jobs per (config, seed) so no job chains more than 2 arms: V, M then
+                # U (U chained to M's E in the same process), R. Arms are independent runs
+                # (each builds its own model; schedules depend only on the seed).
+                for arms in ("MU", "V", "R"):
+                    out = OUT / "stageB" / host / f"{c['id']}__seed{seed}__{arms}.json"
+                    jobs.append(job(host, lr=c["lr"], sigma=c["sigma"], beta=c["beta"], wd=c["wd"],
+                                    scaling=c["scaling"], epochs=c["epochs"], seed=seed, arms=arms,
+                                    out=out))
     return jobs
 
 
