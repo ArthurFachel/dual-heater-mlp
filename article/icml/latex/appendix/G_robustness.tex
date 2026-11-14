@@ -41,3 +41,23 @@ leak & 0.6586 & 5 (0.5958) & 4 (0.5865) \\
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\subsection{Budget and mask strength on the MLP host (E)}\label{app:G.5}
+
+The four Split-MNIST baselines and the hard Permuted-MNIST host of Table~\ref{tab:1} were swept over the protection budget and the soft-mask strength, with all four arms in one process per seed and ten new seeds per cell. Table~\ref{tab:1} reports the anchor cell of that sweep (budget 0.25, strength 30); Tables~\ref{tab:G-sw1-replay} to \ref{tab:G-sw1-erace} give the five contrasts of the decomposition per Split-MNIST baseline in pp, with the interval and the seeds in favour, the selection share $(M-R)/(M-B)$ where the source reports it, and the realised plasticity E of M, U and R, and Table~\ref{tab:G-sw1-permuted} repeats it for the hard host. Figure~\ref{fig:G-sw1} plots the same contrasts against the budget, at strength 30 (solid) and strength 3 (dashed). This subsection is exploratory (E): no budget and no strength is promoted, and no number here enters a headline claim.
+
+At strength 30 the direction of the decomposition is unchanged at every budget for the three Split-MNIST baselines that pay for selection (replay, DER++, calibrated replay): every selection term $M-R$ and $M-U$ stays positive, and no contrast flips with both interval bounds on the same side of zero at any budget or strength. The magnitude of the selection term moves with the budget, the selection share grows with it, and strength 3 shrinks the selection term at every baseline and budget. On this host the anchor cell of Table~\ref{tab:1} is the favourable end of the measured range.
+
+\input{tables/app_G_sw1_replay}
+\input{tables/app_G_sw1_derpp}
+\input{tables/app_G_sw1_calibrated}
+\input{tables/app_G_sw1_erace}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/sw1_terms.pdf}
+\caption{Budget sweep of the MLP decomposition (E): every contrast against the protection budget, one panel per host and baseline, at soft-mask strength 30 (solid) and strength 3 (dashed); the hard Permuted-MNIST host has no strength.}
+\label{fig:G-sw1}
+\end{figure}
+
+\input{tables/app_G_sw1_permuted}

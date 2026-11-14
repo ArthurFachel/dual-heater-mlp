@@ -38,7 +38,8 @@ def tt(s: str) -> str:
     """Repo-relative path in \\texttt with break points (no absolute paths in the .tex)."""
     s = s.replace(L + "/", "")
     s = re.sub(r"slowheat[^/]*", "<arm>", s, flags=re.I)  # anonymity: arm directories carry the method's code name
-    for a, b in (("dual-heater-mlp/", "mlp-repo/"), ("dh-uniform-ctrl/", "mlp-repo/"), ("ncp/", "lm-repo/"),
+    for a, b in (("dual-heater-mlp/", "mlp-repo/"), ("dh-uniform-ctrl/", "mlp-repo/"), ("dh-sweep-mlp/", "mlp-repo/"),
+                 ("ncp/", "lm-repo/"),
                  ("dh-conc2x2/", "bert-repo/"), ("dh-qwen-f14/", "qwen-repo/"), ("dh-f17/", "qwen-repo/"),
                  ("dh-qwen-decomp/", "qwen-repo/")):
         if s.startswith(a):
@@ -806,6 +807,46 @@ def g_tables() -> None:
           rows, [], size="\\scriptsize")
 
 
+# ---------------------------------------------------------------- Appendix G (SW1): budget x beta sweep of the MLP decomposition
+_SW1_HOSTS = [("replay", "Split-MNIST, replay", ("3", "30")),
+              ("derpp", "Split-MNIST, DER++", ("3", "30")),
+              ("replay_calibrated", "Split-MNIST, calibrated replay", ("3", "30")),
+              ("er_ace", "Split-MNIST, ER-ACE", ("3", "30")),
+              ("mlpp", "Permuted-MNIST, hard mask", ("-",))]
+_SW1_FILE = {"replay": "replay", "derpp": "derpp", "replay_calibrated": "calibrated", "er_ace": "erace",
+             "mlpp": "permuted"}
+
+
+def g_sw1() -> None:
+    """SW1 (exploratory): the MLP budget x beta sweep. Every cell is read from the registry entries
+    written by scripts/icml_numbers.py from dh-sweep-mlp/results/sw1_budget_sweep/analysis.txt, so the
+    printed interval ends and seed counts match the number checker by construction."""
+    src = f"{L}/dh-sweep-mlp/results/sw1_budget_sweep/analysis.txt"
+    for host, lab, betas in _SW1_HOSTS:
+        rows = []
+        for b in betas:
+            for p in ("0.1", "0.25", "0.5", "0.75"):
+                e = lambda su: REG[f"sw1.{host}.b{b}.p{p}.{su}"]
+
+                def cell(t: str) -> str:
+                    x = e(t)
+                    return fx(x["value"], 2, True) + f" [{fx(x['lo'], 2, True)}, {fx(x['hi'], 2, True)}] {x['k']}/{x['n']}"
+
+                sh = REG.get(f"sw1.{host}.b{b}.p{p}.share")
+                epp = "/".join(fx(e(nm)["value"], 3) for nm in ("EM", "EU", "ER"))
+                rows.append([b if b != "-" else "$-$", p, str(e("UB")["n"]), cell("UB"), cell("RU"), cell("MR"),
+                             cell("MU"), cell("MB"), fx(sh["value"], 2) if sh else "n/a", epp])
+        strength = "strength $\\beta$" if host != "mlpp" else "strength"
+        table(f"app_G_sw1_{_SW1_FILE[host]}",
+              f"{lab}, exploratory sweep of the protection budget and the soft-mask strength: paired FAA "
+              "differences in pp (mean, interval, seeds in favour) for the five contrasts of the decomposition, "
+              "the selection share $(M-R)/(M-B)$ where the source reports it, and the realised plasticity E of M, U "
+              "and R (mean surface factor at the boundaries that precede a training task). All arms ran in one "
+              "process per seed, ten new seeds per cell. Source: " + tt(src) + ".",
+              f"tab:G-sw1-{_SW1_FILE[host]}", [strength, "budget", "n", "U $-$ B", "R $-$ U", "M $-$ R", "M $-$ U",
+                                               "M $-$ B", "share", "E M/U/R"], rows, [], size="\\scriptsize")
+
+
 # ---------------------------------------------------------------- Appendix H: penalty plasticity (mechanism-only passes)
 def h_tables() -> None:
     R = f"{L}/dual-heater-mlp/results"
@@ -871,6 +912,7 @@ def main(argv: list[str]) -> int:
     c_config()
     c_compute()
     g_tables()
+    g_sw1()
     h_tables()
     OUT.mkdir(parents=True, exist_ok=True)
     differ = []
