@@ -113,6 +113,12 @@ def test_scientific_p_values(tmp_path):
     assert _misses(_run(tmp_path, "p = 4.0e-4\n")) == ["4.0e-4"]
 
 
+def test_p_without_equals_sign(tmp_path):
+    # source-style "p 5.42e-4", "sign p 0.0010", "Holm 0.0039", "Holm $\\le$ 3.9e-3"
+    assert _misses(_run(tmp_path, "p 4.1e-4, Holm 0.0039, Holm $\\le$ 3.9e-3, Holm over 5\n")) == []
+    assert _misses(_run(tmp_path, "sign p 0.31\n")) == ["0.31"]
+
+
 def test_hyphen_ranges_are_ranges_not_negatives(tmp_path):
     # "2-6\\%" is 2 to 6 percent, not -6; seeds 700-711 next to a pp number are not chained in
     assert _misses(_run(tmp_path, "2-6\\% of units\n")) == []

@@ -21,8 +21,9 @@
 +30.4  # derived: (v('bh.ret.U') - v('bh.ret.V')) * 100
 # BERT hard FAA M - U sign split printed "6/4" (favour/against)
 6/4  # derived: f"{v('bh.MU.faa', 'k')}/{v('bh.MU.faa', 'n') - v('bh.MU.faa', 'k')}"
-# confirmed pairs out of 5 (p_Holm < 0.05), T3b M - R and F12 M - U (Table 1 builder: _confirmed)
-5/5  # derived: f"{sum(v(k, 'p_holm') < 0.05 for k in keys('t3b.MR.?'))}/5" if all(v(k, 'p_holm') < 0.05 for k in keys('f12.MU.?')) else 'f12 differs'
+# confirmed pairs out of 5 (p_Holm < 0.05), T3b M - R and F12 M - U (Table 1 builder: _confirmed);
+# the same token is Table 1's RC split k/(n - k) for exact - frozen A FAA, so the formula checks that too
+5/5  # derived: (f"{sum(v(k, 'p_holm') < 0.05 for k in keys('t3b.MR.?'))}/5" if all(v(k, 'p_holm') < 0.05 for k in keys('f12.MU.?')) and v('rc.EF.faa', 'k') == v('rc.EF.faa', 'n') - v('rc.EF.faa', 'k') == 5 else 'mismatch')
 # BERT soft: selection M - R as a share of M - V, upper end over the 5 pairs ("about 35 to 45%")
 45  # derived: max(v(f't3b.MR.{i}') / v(f't3b.MV.ret.{i}') for i in range(5)) * 100
 # LoRA-FA removes 1 - 4,214,016/6,769,920 of the trainable parameters

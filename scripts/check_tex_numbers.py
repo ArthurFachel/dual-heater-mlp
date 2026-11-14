@@ -7,7 +7,7 @@ U+2212 and $p_{\\mathrm{Holm}}$):
   - numbers followed by a unit: pp, nat/nats, % (a nat number must come from
     an LM family; a pp or % number must not); ranges and lists that end in
     a unit ("+0.39 to +1.91 pp", "+2.94 and +2.89 pp") check every endpoint;
-  - p-values: "p = x", "p < x", "p_Holm = x";
+  - p-values: "p = x", "p < x", "p_Holm = x", "p x", "Holm x";
   - CI brackets "[a, b]" with at least one decimal number;
   - seed counts "k/n", "a-b/n" and signed splits "a+/b-".
 
@@ -63,7 +63,8 @@ NUM = r"[+\-]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?"
 _N = r"(?<![\w.])" + "(" + NUM + ")"  # a number not glued to a word, digit or dot
 UNIT_RE = re.compile(_N + r"\s*(pp\b|nats?\b|%)")
 CHAIN_RE = re.compile(_N + r"\s*(?:to|and|or|,|vs\.?|\u2013)\s*$")
-P_RE = re.compile(r"\bp(?:_Holm)?\s*(?:=|<|>|\\leq?|\\geq?|≤)\s*" + "(" + NUM + ")")
+# "p = x", "p < x", "p_Holm \\le x", and source-style "p x" / "Holm x" (relation optional)
+P_RE = re.compile(r"(?:\bp(?:_Holm)?|\bHolm)\s*(?:=|<|>|\\leq?|\\geq?|≤)?\s*" + "(" + NUM + r")(?![\w/])")
 CI_RE = re.compile(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]")
 SPLIT_RE = re.compile(r"(?<![\w./,])(\d+)([+\-])/(\d+)([+\-])(?![\w/])")
 # k/n, k1-k2/n (en-dash range); not glued to thousands separators, paths or "2/2^10"
