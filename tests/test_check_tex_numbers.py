@@ -107,6 +107,26 @@ def test_ranges_check_every_endpoint(tmp_path):
     assert _misses(_run(tmp_path, "+2.30 to +6.19 pp\n")) == ["+2.30"]
 
 
+def test_scientific_p_values(tmp_path):
+    # p = 0.000412 printed as 4.1e-4 and as a bound; 4.0e-4 is off by more than half a unit
+    assert _misses(_run(tmp_path, "p = 4.1e-4; $p_{\\mathrm{Holm}}$ $\\le$ 3.9e-3\n")) == []
+    assert _misses(_run(tmp_path, "p = 4.0e-4\n")) == ["4.0e-4"]
+
+
+def test_hyphen_ranges_are_ranges_not_negatives(tmp_path):
+    # "2-6\\%" is 2 to 6 percent, not -6; seeds 700-711 next to a pp number are not chained in
+    assert _misses(_run(tmp_path, "2-6\\% of units\n")) == []
+    assert _misses(_run(tmp_path, "seeds 700-711, +4.25 pp\n")) == []
+    assert _misses(_run(tmp_path, "0--10/10 seeds\n")) == []
+
+
+def test_non_counts_are_skipped(tmp_path):
+    tex = ("4,214,016/6,769,920 remain; scale 2039808/3317760; minimum p is 2/2\\^{}10; "
+           "[RESOLVED 14/11 from logs]; read 11/11\n")
+    res = _run(tmp_path, tex)
+    assert _misses(res) == []
+
+
 def test_comments_are_ignored(tmp_path):
     assert _misses(_run(tmp_path, "% +99.99 pp in a comment\nok 50\\% escaped +4.25 pp\n")) == ["50"]
 

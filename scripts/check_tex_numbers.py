@@ -50,16 +50,20 @@ NAT_KEYS = re.compile(r"^(t3a|f13|f2|f3)\.")
 FRACTION_KEYS = re.compile(
     r"^(?:3b\.|3c\.|pen2\.|pm\.(?!lr_scale)|rc\.(?!time)"
     r"|bh\.(?:acq1|ret|acq2|faa)\.|f11\.(?:faa|fgt)\.|f12\.(?:ret|faa)\.(?:VA|SH|UN)\."
-    r"|f1[4-8]\.mean\.|t3b\.mean_ret\.|f19\.mean_|t3c\.overlap\.)")
+    r"|f1[4-8]\.mean\.|t3b\.mean_ret\.|f19\.mean_|t3c\.overlap\."
+    r"|rd\.|rdp\.|rd50\.|hs\.c100\.faa\.(?:hard|soft)$|rank\.|churn\.)")
 
-NUM = r"[+\-]?\d+(?:\.\d+)?"
+NUM = r"[+\-]?\d+(?:\.\d+)?(?:e[+\-]?\d+)?"
 _N = r"(?<![\w.])" + "(" + NUM + ")"  # a number not glued to a word, digit or dot
 UNIT_RE = re.compile(_N + r"\s*(?:pp\b|nats?\b|%)")
-CHAIN_RE = re.compile(_N + r"\s*(?:to|and|or|,|vs\.?)\s*$")
+CHAIN_RE = re.compile(_N + r"\s*(?:to|and|or|,|vs\.?|\u2013)\s*$")
 P_RE = re.compile(r"\bp(?:_Holm)?\s*(?:=|<|>|\\leq?|\\geq?|≤)\s*" + "(" + NUM + ")")
 CI_RE = re.compile(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]")
-SPLIT_RE = re.compile(r"(?<![\w./])(\d+)([+\-])/(\d+)([+\-])(?![\w/])")
-COUNT_RE = re.compile(r"(?<![\w./+\-])(\d+)(?:-(\d+))?/(\d+)(?![\w/.]|[+\-]/)")
+SPLIT_RE = re.compile(r"(?<![\w./,])(\d+)([+\-])/(\d+)([+\-])(?![\w/])")
+# k/n, k1-k2/n (en-dash range); not glued to thousands separators, paths or "2/2^10"
+COUNT_RE = re.compile(r"(?<![\w./+\-,\u2013])(\d+)(?:\u2013(\d+))?/(\d+)(?![\w/.,\\]|[+\-]/)")
+MAX_SEEDS = 1000  # larger "a/b" are ratios of parameter counts, not seed counts
+DATE_BEFORE = re.compile(r"(?:RESOLVED|read)\s+$")  # "[RESOLVED 14/11 ...]", "(read 11/11)" are dd/mm dates
 
 
 @dataclass
@@ -128,10 +132,11 @@ def _decimals(tok: str) -> int:
 
 
 def number_matches(tok: str, x: float) -> bool:
-    """tok as printed (optional sign) equals x at the printed precision."""
+    """tok as printed (optional sign, optional exponent) equals x at the printed precision."""
     signed = tok[0] in "+-"
     val = float(tok)
-    tol = 0.5 * 10 ** -_decimals(tok) + 1e-9
+    mant, _, exp = tok.partition("e")
+    tol = 0.5 * 10 ** (-_decimals(mant) + (int(exp) if exp else 0)) * (1 + 1e-9) + 1e-12
     if not signed:
         return abs(abs(x) - abs(val)) <= tol
     if abs(x - val) <= tol:
@@ -207,7 +212,7 @@ def normalise(line: str) -> str:
     s = s.replace("\\%", "%").replace("\u2212", "-").replace("$", "")
     s = re.sub(r"\\[,;:! ]|~", " ", s)
     s = re.sub(r"\\textbf\{\\boldmath\s*", "", s)
-    s = re.sub(r"(?<=\d)--(?=\d)", "-", s)  # en-dash ranges 19--20/20
+    s = re.sub(r"(?<=\d)--?(?=\d)", "\u2013", s)  # 19--20/20, 5-15%: ranges, not negative numbers
     return s
 
 
@@ -230,16 +235,20 @@ def scan_line(s: str) -> list[tuple[str, str, tuple[int, int]]]:
         add(m.group(1), "p", m.span(1))
     for m in UNIT_RE.finditer(s):
         add(m.group(1), "unit", m.span(1))
-        end = m.start(1)
+        end, dotted = m.start(1), "." in m.group(1)
         while True:
             c = CHAIN_RE.search(s[:end])
-            if not c:
+            # chain only numbers written like the unit number ("+0.39 to +1.91 pp", "35 to 45%"),
+            # so "seeds 400-409, +1.50 pp" does not pull 409 in
+            if not c or ("." in c.group(1)) != dotted:
                 break
             add(c.group(1), "unit", c.span(1))
             end = c.start(1)
     for m in SPLIT_RE.finditer(s):
         add(m.group(0), "split", m.span())
     for m in COUNT_RE.finditer(s):
+        if int(m.group(3)) > MAX_SEEDS or DATE_BEFORE.search(s[:m.start()]):
+            continue
         add(m.group(0), "count", m.span())
     return sorted(out, key=lambda t: t[2])
 
