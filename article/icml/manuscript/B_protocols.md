@@ -824,9 +824,9 @@ is recomputed.
 
 1. **Protocol file paths.** Not recorded in Appendix A or in the protocol texts for F12, F14, F15,
    F16, PM, RC, PEN2 and T3c; only commit hashes are given.
-2. **RD commit.** Appendix A and Section 4.3 still carry "[TODO: commit hash]" for RD. This appendix
-   uses b12ba31 (first commit of the protocol, 2026-09-28), as supplied with the inputs; Appendix A
-   and Section 4.3 should be updated to match.
+2. **RD commit.** The RD protocol is `goals/protocol_replay_selector_confirmation.md` at `b12ba31`
+   (the first commit of the protocol, 2026-09-28). Appendix A and Section 4.3 record the same hash
+   for RD; the earlier "[TODO: commit hash]" placeholders they used to carry are gone.
 3. **RD outcome vs protocol.** [RESOLVED 11/11: primary computed with the protocol rule, FAILED; Section 5.5 and Appendix A corrected.] The protocol's single confirmatory contrast is slowheat_derpp - derpp
    per selector (loss, representative), with Holm over a family of 2 and success defined as both
    p_Holm < 0.05 with opposite median signs. Appendix A instead records selector vs no-selection

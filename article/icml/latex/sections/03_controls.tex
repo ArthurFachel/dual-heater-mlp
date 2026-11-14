@@ -16,7 +16,7 @@ with frozen parameters contributing M = 0. For methods that do not act through a
 E = \lVert \Delta_{\mathrm{method}} \rVert / \lVert \Delta_{\mathrm{vanilla}} \rVert,
 \end{equation*}
 
-measured at every step. \todo{state the lemma $E_{\mathrm{sup}}$ $\le$ $E_{\mathrm{bind}}$ from \texttt{goals/\allowbreak{}protocol\_\allowbreak{}plasticity\_\allowbreak{}generalization.md} and its condition.}
+measured at every step. The two forms are ordered. Write $B = \{\theta \in S : M_\theta > 0\}$ for the binding parameters and $E_{\mathrm{bind}} = \frac{1}{|B|}\sum_{\theta \in B} M_\theta$ for their average factor; since $0 \le M_\theta \le 1$ (Appendix~\ref{app:I}), $E_{\mathrm{sup}} = \frac{|B|}{|S|}\,E_{\mathrm{bind}} \le E_{\mathrm{bind}}$, with equality iff the method freezes nothing ($B = S$) or $E_{\mathrm{bind}} = 0$. Accounting only for the binding parameters can therefore only overstate the plasticity that is kept, never understate it.
 
 The definition over the \emph{whole} reference surface is not a detail. Averaging M only over parameters that carry a mask (``binding'' parameters) drops every parameter the method froze outright. Section~\ref{sec:6} shows a pre-registered result in which this omission turned E = 0.532 into a reported E = 0.850.
 
