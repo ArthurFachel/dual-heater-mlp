@@ -1,0 +1,15 @@
+Using the latest cached version of the dataset since clinc/clinc_oos couldn't be found on the Hugging Face Hub (offline mode is enabled).
+Found the latest cached dataset configuration 'plus' at /mnt/B-SSD/fachel/dual-heater-mlp/.hf-cache/datasets/clinc___clinc_oos/plus/0.0.0/155b9c710419136e17307b80d0a13e68cd46b4ec (last modified on Tue Sep 22 01:21:47 2026).
+[E*=0.75] arm hard_b0.75 (hard) ...
+Some weights of SlowHeatQwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-0.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+    FAA 0.4607 | retention 0.0500 | forgetting 0.4507
+[E*=0.75] arm hard_permuted_b0.75 (hard_permuted) ...
+Some weights of SlowHeatQwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-0.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+    FAA 0.4110 | retention 0.0133 | forgetting 0.5081
+[E*=0.75] arm hard_random_fixed_b0.75 (hard_random_fixed) ...
+Some weights of SlowHeatQwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-0.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+    FAA 0.3867 | retention 0.0067 | forgetting 0.5370
+manifest written: results/f17_confirm_qwen_hard_random_fixed/seed610/manifest.json
