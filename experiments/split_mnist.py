@@ -322,12 +322,22 @@ _METHOD_SPECS = {
     "replay_upgd": MethodSpec(replay=True, upgd="utility"),
     "replay_upgd_uniform": MethodSpec(replay=True, upgd="uniform"),
     "replay_upgd_random_fixed": MethodSpec(replay=True, upgd="random_fixed"),
+    # F19b (exploratory sweep, docs/notes/f19_upgd_sweep_design.md): the same four
+    # UPGD arms on the plain baseline, without replay.
+    "upgd_vanilla": MethodSpec(upgd="vanilla"),
+    "upgd": MethodSpec(upgd="utility"),
+    "upgd_uniform": MethodSpec(upgd="uniform"),
+    "upgd_random_fixed": MethodSpec(upgd="random_fixed"),
 }
 UPGD_METHODS = {
     "replay_upgd_vanilla",
     "replay_upgd",
     "replay_upgd_uniform",
     "replay_upgd_random_fixed",
+    "upgd_vanilla",
+    "upgd",
+    "upgd_uniform",
+    "upgd_random_fixed",
 }
 
 UNIFORM_PLASTICITY_METHODS = {
@@ -552,6 +562,11 @@ class SplitMNISTConfig:
     upgd_sigma: float = 0.001
     upgd_beta_utility: float = 0.999
     upgd_uniform_factor: float | None = None
+    #: F19b (exploratory sweep). Popped from the payload at their defaults, so the
+    #: F19 payload and every frozen protocol hash stay unchanged.
+    upgd_weight_decay: float = 0.0
+    upgd_scaling: str = "global"
+    upgd_log_dispersion: bool = False
     methods: tuple[str, ...] = (
         "vanilla",
         "slowheat",
@@ -833,6 +848,12 @@ def config_payload(config: SplitMNISTConfig) -> dict[str, Any]:
     # deixá-lo no payload com o valor default moveria hashes já fechados.
     if not any(method in UPGD_METHODS for method in config.methods):
         for field in ("upgd_lr", "upgd_sigma", "upgd_beta_utility", "upgd_uniform_factor"):
+            payload.pop(field)
+    for field, default in (("upgd_weight_decay", 0.0), ("upgd_scaling", "global"),
+                           ("upgd_log_dispersion", False)):
+        if payload.get(field) == default or not any(
+            method in UPGD_METHODS for method in config.methods
+        ):
             payload.pop(field)
     if config.learning_rate_scale == 1.0:
         payload.pop("learning_rate_scale")
@@ -1216,11 +1237,14 @@ def _build_optimizer(
     spec = _method_spec(method)
     if spec is not None and spec.upgd is not None:
         # F19: UPGD replaces AdamW; weight_decay 0 (V = SGD + Gaussian noise).
+        # F19b: upgd_weight_decay / upgd_scaling / upgd_log_dispersion (defaults = F19).
         return UPGD(
             [p for p in model.parameters() if p.requires_grad],
             lr=config.upgd_lr, sigma=config.upgd_sigma,
             beta_utility=config.upgd_beta_utility, mode=spec.upgd,
             uniform_factor=config.upgd_uniform_factor, seed=config.seed,
+            weight_decay=config.upgd_weight_decay, scaling=config.upgd_scaling,
+            log_dispersion=config.upgd_log_dispersion,
         )
     learning_rate = config.learning_rate
     if method == "replay_global_lr_reduction":
@@ -2692,6 +2716,8 @@ def run_split_mnist(
                         "perm_digest": optimizer.perm_digest(),
                     }
                 )
+                if optimizer.log_dispersion:
+                    upgd_history[-1]["dispersion"] = optimizer.dispersion_summary()
 
             if method == "ewc":
                 _consolidate_ewc_importance(
