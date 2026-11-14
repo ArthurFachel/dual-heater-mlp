@@ -252,6 +252,31 @@ def test_pen2(reg):
     assert [reg[f"pen2.acc.{a}"]["value"] for a in ("V", "M", "L")] == [0.1487, 0.1976, 0.1601]
 
 
+def test_sw1(reg):
+    """SW1 budget x beta sweep (MLP-S and MLP-P, exploratory): every cell is registered, tag E."""
+    keys = sorted(k for k in reg if k.startswith("sw1."))
+    assert len(keys) == 308, len(keys)
+    for k in keys:
+        assert reg[k]["tag"] == "E", k
+        assert isinstance(reg[k]["value"], float), k
+    # the five contrasts of the anchor cell (budget 0.25, strength 30) per Split-MNIST baseline
+    _check(reg, "sw1.replay.b30.p0.25.UB", 0.25, -0.18, 0.67, 7, 10)
+    _check(reg, "sw1.replay.b30.p0.25.RU", 0.31, -0.31, 0.93, 6, 10)
+    _check(reg, "sw1.replay.b30.p0.25.MR", 1.09, 0.11, 2.06, 8, 10)
+    _check(reg, "sw1.replay.b30.p0.25.MU", 1.40, 0.39, 2.40, 10, 10)
+    _check(reg, "sw1.replay.b30.p0.25.MB", 1.64, 0.59, 2.70, 9, 10)
+    _check(reg, "sw1.derpp.b30.p0.25.MU", 2.45, 1.59, 3.31, 10, 10)
+    _check(reg, "sw1.replay_calibrated.b30.p0.25.MB", 2.29, 1.42, 3.16, 10, 10)
+    _check(reg, "sw1.er_ace.b30.p0.75.MR", 1.05, 0.39, 1.71, 8, 10)
+    _check(reg, "sw1.mlpp.b-.p0.25.MB", 16.83, 13.86, 19.80, 10, 10)
+    # selection share and realised plasticity where the source has them
+    _check(reg, "sw1.replay.b30.p0.25.share", 0.66)
+    _check(reg, "sw1.replay.b30.p0.25.EM", 0.375)
+    _check(reg, "sw1.mlpp.b-.p0.1.ER", 0.079)
+    # a share the source reports as "n/a" (|M - B| <= 0.5 pp) is not a key
+    assert "sw1.replay.b3.p0.1.share" not in reg and "sw1.er_ace.b30.p0.1.share" not in reg
+
+
 # ---------------------------------------------------------------- table builder
 _bspec = importlib.util.spec_from_file_location("build_icml_tables", ROOT / "scripts" / "build_icml_tables.py")
 b = importlib.util.module_from_spec(_bspec)

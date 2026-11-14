@@ -495,6 +495,61 @@ for _arm, _lab in (("M", "slowheat_magnitude_hard"), ("R", "slowheat_random_hard
 fam("GA", f"{_ET}/2x2/analyze_2x2_out.txt", _ga)
 
 
+# ---------------------------------------------------------------- SW1 (MLP-S / MLP-P budget x beta sweep, exploratory)
+# The budget x beta sweep of the four-arm MLP decomposition: four Split-MNIST baselines
+# (MLP-S) over budget p in {0.1, 0.25, 0.5, 0.75} x soft-mask strength beta in {3, 30},
+# and the Permuted-MNIST hard host (MLP-P, no beta) over the same budgets; ten new seeds
+# per cell. Every entry is tag E. Source: the generated analysis.txt of the sweep, where
+# the paired FAA differences and their intervals are recomputed from the result files.
+_SW1 = f"{L}/dh-sweep-mlp/results/sw1_budget_sweep/analysis.txt"
+_SW1_HOST = {"MLP-S replay": "replay", "MLP-S derpp": "derpp", "MLP-S replay_calibrated": "replay_calibrated",
+             "MLP-S er_ace": "er_ace", "MLP-P hard": "mlpp"}
+_SW1_LABEL = {v: k for k, v in _SW1_HOST.items()}
+_SW1_TERMS = (("U-B", "UB"), ("R-U", "RU"), ("M-R", "MR"), ("M-U", "MU"), ("M-B", "MB"))
+
+
+def _sw1_entries() -> list[tuple[str, str, str]]:
+    """(key, regex, tag) for every cell of the SW1 sweep, read from its generated analysis.txt.
+
+    A cell is the pair of header lines that carry one (host, beta, budget); the five contrast
+    lines, the selection share (only when the source reports a number, not "n/a") and the
+    realised plasticity E of M, U and R follow it. The regex re-reads each field so extract()
+    reports a missing key if the source ever changes.
+    """
+    cells: dict[tuple[str, str, str], list[str]] = {}
+    host = key = None
+    for line in Path(_SW1).read_text(encoding="utf-8").splitlines():
+        if line.startswith("== "):
+            host = _SW1_HOST.get(line[3:].strip())
+            continue
+        if host is None:
+            continue
+        m = re.match(r"\s+beta\s+(\S+) p (\S+)\s+n=", line)
+        if m:
+            key = (host, m.group(1), m.group(2))
+            cells[key] = []
+        elif key is not None:
+            cells[key].append(line)
+    out: list[tuple[str, str, str]] = []
+    for (h, b, p), lines in cells.items():
+        head = (re.escape("== " + _SW1_LABEL[h]) + "\n" + SKIP
+                + re.escape(f"  beta {b:>2} p {p}") + r"\s+n=\d+ FAA[^\n]*\n" + SKIP)
+        for tl, tk in _SW1_TERMS:
+            out.append((f"sw1.{h}.b{b}.p{p}.{tk}",
+                        head + r"      " + re.escape(tl) + r"\s+" + V + r" \[" + LO + r";" + HI + r"\] " + K + "/" + NN,
+                        "E"))
+        if not any(re.search(r"share\s+n/a", ln) for ln in lines):
+            out.append((f"sw1.{h}.b{b}.p{p}.share", head + r"      share " + V + r"\s+E M/U/R", "E"))
+        for i, nm in enumerate(("EM", "EU", "ER")):
+            out.append((f"sw1.{h}.b{b}.p{p}.{nm}",
+                        head + r"      share [^\n]*E M/U/R " + r"/".join([V if j == i else NUM for j in range(3)]),
+                        "E"))
+    return out
+
+
+fam("SW1", _SW1, _sw1_entries())
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:
