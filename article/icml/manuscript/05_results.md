@@ -36,7 +36,7 @@ count it among the 11 primaries.
 | BERT, hard (T1 retention, pp) | +30.44 E | **-5.93**, 0/10 E | +9.83, 10/10 E | +3.90, 10/10 E |
 | BERT, soft (T1 retention, pp), 5 pairs | +4.88 to +11.20 S | -0.75 to -0.40 S | **+3.62 to +6.07, 20/20 per pair, C (5/5)** (T3b) | +3.05 to +5.50 S (T3b); **+2.93 to +5.20, 19-20/20 per pair, C (5/5)** (F12) |
 | LM-410M, soft (MiniPile loss, nats) | -0.00063 [-0.00102, -0.00024] 1/10 S (T3a) | +0.00427 [+0.00411, +0.00442] 10/10 S (T3a); +0.00436, 6/6 E (F3) | **+0.00337 [+0.00319, +0.00356] 10/10 C** (T3a) | **+0.00764 [+0.00743, +0.00785] 10/10 C** |
-| Qwen-FT, hard (T1 retention, pp) | +1.60 [+0.29, +2.91] 8/10 c | +1.97 [+0.23, +3.71] 5/10 c | **+4.10 [+0.61, +7.59] 9/10 C** (re-drawn R); **+1.50 [-0.07, +3.07] 8/10 C, REFUTED** (fixed R, F16); **+5.25 [+3.25, +7.25] 19/20 C** (fixed R, F17, 20 seeds) | **+5.67 [+3.00, +8.33] 9/10 C** |
+| Qwen-FT, hard (T1 retention, pp) | +0.47 [-1.31, +2.25] 5/12 S (F18) | +0.83 [-1.28, +2.95] 6/12 S (F18) | **+4.25 [+2.31, +6.19] 11/12 C** (F18, fixed R); +4.10 C (F15, re-drawn R); +1.50 C, REFUTED (F16); +5.25 C (F17, 20 seeds) | +5.08 [+2.53, +7.63] 10/12 S (F18); **+5.67 [+3.00, +8.33] 9/10 C** (F14) |
 | Qwen-LoRA (FAA, pp) | -6.04 c | **+9.92, 10/10 C** (frozen A vs matched lr) | +0.69, 5/5 C, null (exact vs frozen A) | n/a |
 | Qwen-LoRA-Gen (AP, pp) | **+2.94 [+1.45, +4.43] 10/10 C** (E of exact); **+2.89 [+1.52, +4.26] 10/10 C** (E of frozen A) | +5.97 [+4.64, +7.30] 10/10 S (random_fixed vs lr matched to exact) | **+0.06 [-0.14, +0.27] 5/10 C, null bounded within 1 pp** (exact vs random_fixed) | +6.04 [+4.72, +7.36] 10/10 S (exact vs its matched lr) |
 
@@ -48,13 +48,14 @@ MLPs), so the three terms share seeds and sum to M - V, cell by cell (banking:
 MLP band) and F12 (an earlier BERT-soft band) for reference. The LM-410M row
 uses the F13 seed band (100-109) plus the two arms added by T3a (protocol
 6552052) on those same seeds; that pairing across runs, rather than a new band,
-is the declared deviation, and the M - U cell also lists F3 (6 seeds, E). Seven
+is the declared deviation, and the M - U cell also lists F3 (6 seeds, E). Eight
 rows have all three terms on shared seeds: the four MLP-S rows and MLP-P (T3c),
-BERT-soft (T3b) and Qwen-LoRA-Gen (3c and 3b). In Qwen-LoRA-Gen the three terms
+BERT-soft (T3b), Qwen-FT (F18) and Qwen-LoRA-Gen (3c and 3b). In Qwen-LoRA-Gen the three terms
 sum to M - V = +8.97 pp (2.94 + 5.97 + 0.06) and the frozen-A arm, a published
 method, sits at +8.69 pp. The BERT-hard row is exploratory and derives U - V
-from means. The Qwen-FT row is the remaining mixture: its terms come from three
-separate pre-registered bands. Every cell is traced to a file in Appendix A.
+from means. The Qwen-FT row comes from F18 (protocol 3732c52, seeds 700-711): the four
+arms ran in one process per seed, and the terms sum to M - V = +5.56 pp
+(0.47 + 0.83 + 4.25, 12/12). Earlier bands are listed for reference. Every cell is traced to a file in Appendix A.
 
 Reading across rows gives findings 1 and 3 of the introduction; Section 5.5 gives finding 2.
 
@@ -84,8 +85,9 @@ the matched control, it looks like it works. Both are true.
 seeds, E): freezing 75% of randomly chosen units is worse than shrinking every
 step. In LM-410M with a soft mask, the same-shape random arm is better than
 uniform (+0.00427 nats, 10/10, S; +0.00436 in the 6-seed exploratory band), and
-in Qwen-FT with a hard mask the re-drawn random arm is better than reduced lr
-(+1.97 pp, c, but only 5/10 seeds). In BERT-soft, where the random mask is soft
+in Qwen-FT with a hard mask a fixed random arm is not distinguishable from
+reduced lr (+0.83 pp [-1.28, +2.95], 6/12, S; the re-drawn arm of F15 gave
++1.97 pp, 5/10, c). In BERT-soft, where the random mask is soft
 and of the same shape as the method's own, the term is null or slightly
 negative: -0.40 to -0.75 pp of retention in all five pairs (3 to 6 of 20 seeds
 in favour, S), so permuting the protection values between units does not help
@@ -138,10 +140,13 @@ Where we could measure it:
   F16 band). A second attempt with 20 seeds and a power calculation (F17,
   protocol 9820421, seeds 600-619, same code and rule, F16 kept as refuted)
   confirmed: +5.25 pp [+3.25, +7.25], 19/20, p = 2.7e-5, with FAA +5.03 pp
-  and no acquisition cost (+0.02 pp). Across three pre-registered bands the
-  term is +4.10, +1.50 and +5.25 pp: positive in all three, significant in
-  two. The F16 band has the lowest absolute retention (4.8% for the hard arm,
-  against 7.9% and 8.5%), consistent with the floor of Section 6.2, which we
+  and no acquisition cost (+0.02 pp). In a fourth band with all four arms
+  (F18, 12 seeds), selection is +4.25 pp [+2.31, +6.19] (11/12, p = 5.4e-4,
+  C) and 76% of M - V; shape (+0.83) and plasticity (+0.47) are not
+  distinguishable from zero. Across four pre-registered bands the term is
+  +4.10, +1.50, +5.25 and +4.25 pp: positive in all four, significant in
+  three. The F16 band has the lowest absolute retention (4.8% for the hard
+  arm, against 7.9%, 8.5% and 7.3%), consistent with the floor of Section 6.2, which we
   do not use to reinterpret F16.
 - Qwen-LoRA: exact - frozen_A = -0.0092 forgetting, 5+/5-, p = 1.000 (C).
   Selection adds nothing to LoRA-FA. The masked arm costs 1.8x the wall time

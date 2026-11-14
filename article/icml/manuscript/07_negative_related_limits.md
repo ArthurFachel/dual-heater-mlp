@@ -78,10 +78,9 @@ LoRA comes from the LoRA-FA freeze.
   BERT at T = 5 has zero retention (Section 6.2). Terms measured near a floor
   are compressed toward zero.
 - **Mixed bands.** No cell of Table 1 is unmeasured any more: LM-410M gained its
-  vanilla and random arms and BERT-soft its four-arm run (T3a, T3b), both
-  confirmatory on shared seeds. Two rows still mix evidence: Qwen-FT, whose
-  three terms come from three separate pre-registered seed bands, and BERT-hard,
-  which is exploratory.
+  vanilla and random arms, and BERT-soft and Qwen-FT their four-arm runs (T3a,
+  T3b, F18), all confirmatory on shared seeds. One row still mixes evidence:
+  BERT-hard, which is exploratory.
 - **Hyperparameters** (beta = 30, budgets) were chosen in exploratory runs and
   not tuned per host or per baseline; the controls inherit them.
 - **Non-uniqueness.** The order of the decomposition is a choice

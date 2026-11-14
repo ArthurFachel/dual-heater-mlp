@@ -53,7 +53,7 @@ Every confirmatory contrast in this paper followed the same procedure:
    CONFIRMED if the mean is in the predicted direction and p (adjusted) < 0.05;
    REFUTED if the 95% CI includes zero or the mean has the wrong sign.
 
-Where a protocol declares integrity checks (F15, F16, F17, PM, 3b, 3c, RA/RB, T3c; F11
+Where a protocol declares integrity checks (F15, F16, F17, F18, PM, 3b, 3c, RA/RB, T3a, T3b, T3c; F11
 to F14 and RC declare none, PEN2 and RD only pre-run checks), they run before any
 endpoint is read: matched E between arms, equal
 protected counts, that the control actually received its scale and the method
@@ -85,6 +85,7 @@ never use them as the basis of a claim stated without that tag.
 | T3c | MLP-S, MLP-P | M - R(fixed) for 4 baselines + hard (Holm over 5); R - U, U - B secondary | 20 + 10, new bands | ac20479 |
 | T3a | LM-410M | M - R (primary, single test); R - U and U - V secondary | 10 (100-109, the F13 band, declared deviation from the fresh-band rule) | 6552052 |
 | T3b | BERT (soft 30) | M - R on 5 domain pairs (primary, Holm over 5); R - U, U - V, M - U secondary | 20 per pair, new band (21.000.037 + 8.111k), GPU instead of the F12 CPU (declared) | 1404837 |
+| F18 | Qwen-FT | M - R(fixed) primary; U - V, R - U, M - U, M - V secondary; four arms per process | 12 (700-711) | 3732c52 |
 
 Exploratory sources (E): F3 (LM-410M, M - R and R - U, 6 seeds), F7/F8 (MLP,
 U - B and M - U, 20 and 10 seeds), the BERT hard decomposition (10 seeds,

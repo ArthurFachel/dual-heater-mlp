@@ -5,7 +5,7 @@ before the first seed of that family; the commit hash is given in each subsectio
 Seeds came from bands that no earlier run had used, and the analysis script was written before the
 run and, where earlier exploratory data existed, validated on those data. The exceptions are stated
 where they apply: the analysis script of 3b was written after the run (Appendix A), 3c reuses the 3b
-seeds by design, and F15 and F16 had no exploratory data for their new arm, so their scripts were
+seeds and T3a the F13 seeds by design, and F15 and F16 had no exploratory data for their new arm, so their scripts were
 validated on earlier manifests and a smoke run. No seed is dropped; a failed run is re-run with the
 same seed and the fact is reported. Where a protocol declares integrity gates, they are read before
 the primary endpoint, and a failed gate invalidates the run instead of being reinterpreted.
@@ -656,6 +656,169 @@ is recomputed.
 - **Protocol commit.** 9820421, docs/protocols/confirmatory_qwen_hard_random_fixed_f17.md.
 - **Outcome.** Integrity OK. CONFIRMED: +5.25 pp [+3.25, +7.25], 19/20, p 2.7e-5. FAA +5.03 pp,
   acquisition +0.02 pp.
+
+## B.16 T3a: LM-410M, random and vanilla arms paired with the F13 seeds
+
+- **Setting.** LM-410M (ConceptLM Pythia-410M, released weights), FFN units, soft mask strength 30,
+  budget 0.75. Configuration identical to F13 (scripts/f13_confirm_ffn_soft30.sh): --init released
+  --data data/fineweb_edu --importance-data data/minipile --extra-eval data/minipile --lr 3e-5
+  --grad-accum 64 --warmup 25 --max-steps 125 --eval-every 25 --log-every 5 --no-save. Code src/q1.py
+  unchanged at the protocol commit. Runner scripts/t3a_confirm_random_vanilla.sh: one run per arm and
+  seed, one queue per GPU (0 1 2), as in F13. The slowheat and uniform arms are the F13 runs and were
+  not re-run.
+- **Question.** F13 confirmed only M - U on this host; R - U and M - R came from the exploratory F3 (6
+  seeds) and U - V had never been measured, because F13 had no vanilla arm. Does selection beat a
+  random mask with the same protected count and the same soft values (M - R), with the two missing
+  arms added on the F13 seeds so that the row has its three terms paired?
+- **Arms.**
+  - random (new run): --arm random with the F13 mask (--families ffn --plasticity 0.75
+    --slow-strength 30). Importance is measured as in slowheat and the protection vector is permuted
+    between the units of each layer (permute_protection(seed + 12345)): same protected count and same
+    soft values, on randomly drawn units. With a single boundary (importance measured once before
+    training) fixed and re-drawn random coincide.
+  - vanilla (new run): --arm ncp without mask; same objective (NTP + NCP + VQ), same optimizer without
+    binding, same data.
+  - slowheat (M) and uniform (U): the F13 runs runs/f13_confirm_ffn_soft30/{slowheat,uniform}_s100..109.
+- **Seeds.** 100 to 109, the F13 seeds, on purpose (declared deviation from the fresh-band rule, as in
+  3c). No random_s100..109 or vanilla_s100..109 run existed in runs/ (checked).
+- **Primary endpoint.** D = MiniPile test_ntp(slowheat) - MiniPile test_ntp(random), final evaluation,
+  paired by seed.
+- **Test and decision rule.** Two-sided paired t test, alpha 0.05, single test. CONFIRMED if the mean
+  is < 0 (the selected arm forgets less) and p < 0.05; REFUTED if the 95% CI includes 0 or the mean is
+  >= 0. Analysis script: scripts/analyze_t3a.py, written before the run and validated on the
+  exploratory F3 data (runs/ffn_soft_2x2 + runs/ffn_random_s30, seeds 0-5, no vanilla): it reproduces
+  M - R -0.00339 nat, R - U -0.00436 nat and M - U -0.00775 nat, integrity OK, mean overlap 0.250
+  (chance 0.25).
+- **Integrity gates.** Read before the primary; a failure invalidates and is not reinterpreted: all 40
+  runs (20 from F13, 20 new) DONE with a final evaluation; for each seed and FFN layer, random protects
+  the same number of units as slowheat with the same multiset of values (sorted, atol 1e-4), and the
+  protected set is not the selected one (overlap < 0.999 in every layer).
+- **Secondary endpoints.** Descriptive, all reported: shape random - uniform; plasticity uniform -
+  vanilla; slowheat - uniform (reproduction of F13); slowheat - vanilla; the same contrasts on FineWeb
+  test_ntp; vanilla forgetting (MiniPile final - step 0); mean overlap of random with the selected
+  set; sign test.
+- **Declared deviations and amendments.** Seeds reused from F13, with pairing across separate runs on
+  any of the three GPUs (the same condition as F13 itself).
+- **Protocol commit.** 6552052, docs/protocols/confirmatory_t3a_random_vanilla.md (repository ncp,
+  branch master).
+- **Outcome.** Integrity OK (mean overlap 0.250, chance 0.25). CONFIRMED: M - R -0.00337 nat
+  [-0.00356, -0.00319], 10/10, p 1.5e-11. Secondary: R - U -0.00427 (10/10), U - V +0.00063 (1/10),
+  M - U -0.00764 (reproduces F13), M - V -0.00701 nat. All 20 new runs exited 0
+  (runs/logs/t3a_confirm_random_vanilla.log); none was re-run.
+
+## B.17 T3b: BERT soft 30, selected vs soft random units, four arms per process, 5 domain pairs
+
+- **Setting.** BERT (google/bert_uncased_L-4_H-256_A-4), CLINC150 "plus" without OOS, class-IL with 2
+  tasks per domain pair. Configuration identical to F12 except the device:
+  SplitCLINC150Config(device=cuda, evaluate_test=False), 4 epochs per task, budget 0.50 on FFN +
+  attention, the F12 domain pairs. Code experiments/split_clinc150.py at the protocol commit; runner
+  scripts/run_t3b_bert_random_soft.py (copy of the F12 runner with the R arm and the new band). The
+  four arms of a seed run in the same process on the same card.
+- **Question.** F12 confirmed only M - U on this host; shape and selection were not run and plasticity
+  was descriptive. Does selection beat a soft random mask of the same shape (M - R), with all four arms
+  on a new band so that the three terms share seeds and sum to M - V?
+- **Arms.**
+  - vanilla (V): no mask.
+  - slowheat_magnitude_soft_b30 (M): soft, strength 30, budget 0.50 on FFN + attention, magnitude
+    criterion (as F12).
+  - slowheat_uniform_soft_b30 (U): mode uniform_soft (as F12), the mean of the soft mask on every
+    covered entry.
+  - slowheat_random_soft_b30 (R, new mode random_soft): after each consolidation, the soft protection
+    vector of each state is permuted between units (permute_slowheat_protection, seed = seed *
+    1_000_003 + stage * 10_007 + 101). Same protected count, same multiset of lr-scale values and same
+    mean plasticity as M; only the unit that receives each value changes. Re-drawn at every boundary,
+    but with 2 tasks only one boundary matters, so in practice it is one draw.
+  - The new mode is covered by tests/test_random_soft.py (4 tests; 4 targeted mutants killed).
+- **Seeds.** New band 21.000.037 + 8.111k, k = 0..19 (20 per pair); no occurrence of 21_000_037 before
+  the protocol commit (grep). M and U are re-run on this band; F12 stays the confirmatory record of
+  M - U.
+- **Primary endpoint.** D = task1_retention(M) - task1_retention(R), per seed and pair.
+- **Test and decision rule.** Two-sided paired t test per pair, Holm over the 5 pairs, alpha 0.05.
+  CONFIRMED for a pair if the mean is > 0 and p_Holm < 0.05; REFUTED if the 95% CI includes 0 or the
+  mean is <= 0. Overall: CONFIRMED if >= 4 of 5 pairs are confirmed (the F12 rule). Analysis script:
+  scripts/analyze_t3b.py, written before the run; with --validate it runs on the F12 data (no R arm)
+  and reproduces M - U +4.07 / +4.40 / +3.20 / +2.93 / +5.20 pp and U - V +7.47 / +6.97 / +5.48 /
+  +5.52 / +12.10 pp. Smoke runs (seeds 998 and 999 on CPU, seed 999 on GPU) before the launch.
+- **Integrity gates.** Read before the primary; a failure invalidates and is not reinterpreted: all 20
+  seeds of the 5 pairs with the 4 arms and results.json; R's protocol.json has plasticity_mask_mode =
+  random_soft and the same slow_strength as M; the protected_fraction per state at boundary 0
+  (capacity_history[0]) is identical between M and R in the same seed.
+- **Secondary endpoints.** Descriptive, all reported: shape R - U; plasticity U - V; M - U (replica of
+  F12); M - V; the same contrasts on final_average_accuracy and task2_acquisition; mean task-1
+  retention per arm.
+- **Declared deviations and amendments.** GPU instead of the CPU used by F12, by Fachel's decision
+  (13/11/2026). Same code, configuration and seed rule; only the floating-point arithmetic of the
+  device changes, and the four arms of a seed share a process and a card.
+- **Protocol commit.** 1404837, docs/protocols/confirmatory_t3b_bert_random_soft.md (worktree
+  dh-conc2x2, branch exp/concentration-2x2).
+- **Outcome.** Integrity OK. CONFIRMED in 5 of 5 pairs (Holm over 5): M - R +3.87, +4.37, +3.63,
+  +3.62, +6.07 pp, 20/20 in each pair, p_Holm <= 8.8e-6. Secondary: R - U -0.40 to -0.75 pp; U - V
+  +4.88 to +11.20 pp; M - U +3.05 to +5.50 pp (reproduces F12). No seed dropped.
+
+## B.18 F18: Qwen-FT, four-arm decomposition (V, M, U, R fixed) in one process per seed
+
+- **Setting.** Qwen-FT. Code experiments/qwen_iso_plasticity.py at 8cc07cf (the F16/F17 code; the
+  later commits of exp/f17-hard-random-fixed-20 touch only docs/ and results/), run from a new worktree
+  (dh-qwen-decomp, branch exp/qwen-decomp-4arms) so that results/ and the git index are not shared
+  with F17. CLINC150 "plus" without OOS, 10 domains (banking, credit_cards, kitchen_and_dining, home,
+  auto_and_commute, travel, utility, work, small_talk, meta), class-IL with logit masking of the seen
+  classes, 120 steps per task, lr 1e-5, batch 2, max_length 64, E* = 0.75, fp32, one process per seed
+  with all four arms. Runner scripts/f18_qwen_decomp_4arms.sh (the F16 runner with the arm list, ROOT
+  and end marker changed); launcher scripts/launch_f18.sh with guards (HEAD = protocol commit, clean
+  tree, no qwen_iso_plasticity process running).
+- **Question.** The Qwen-FT row of Table 1 was the last one mixing seed bands (plasticity from F14,
+  shape from F15 with a re-drawn R, selection from F15, F16 and F17), so its terms did not sum to
+  M - V. This run measures the four arms in the same process per seed on a new band, so that the row
+  has the full decomposition on shared seeds. It does not change the record: F14 stays the
+  confirmatory M - U, F16 stays REFUTED and F17 stays the 20-seed confirmatory M - R; here M - U and
+  M - R are replications, and the new quantity is the shape term R - U against a fixed R together
+  with the decomposition on one band.
+- **Arms.**
+  - V vanilla: no mask, no scale.
+  - M hard_b0.75: binary hard mask on the units with the highest importance, budget b = E* = 0.75 (the
+    only budget at which the hard mask reaches E*); the arm of F14 to F17.
+  - U reduced_lr: lr multiplied by 0.75 on the whole trainable surface, no mask (the uniform control).
+  - R hard_random_fixed_b0.75: hard mask with the SAME number of protected units, on a random set drawn
+    once and kept for the whole run (fix_random_heat, seed + 500000); the arm of F16/F17.
+- **Seeds.** 700 to 711 (12), new band. Checked before the protocol commit: no results/*/seed7xx
+  directory and no manifest with seeds 700-711 in dh-qwen-f14, dh-f17 and dual-heater-mlp, and no
+  mention of 700-711 in docs/protocols. Bands already used: 200-209 (F14), 300-309 (F15), 400-409
+  (F16), 500-509 (P1), 600-619 (F17).
+- **Primary endpoint.** Selection D = task-0 retention, M - R(fixed), per seed, final evaluation.
+- **Test and decision rule.** Two-sided paired t test, alpha 0.05, single test (no family). CONFIRMED
+  if the mean is > 0 and p < 0.05; REFUTED if the 95% CI includes 0 or the mean is <= 0. No early
+  stopping and no reading of the primary before all 12 seeds. Analysis script:
+  scripts/analyze_qwen_decomp.py, written before the run and validated on F14 (V, U, M of seeds
+  200-209: reproduces M - U +5.67 pp [+3.00, +8.33] 9/10, U - V +1.60 pp [+0.29, +2.91] 8/10 and
+  M - V +7.27 pp) and on F17 (M, R of seeds 600-619: reproduces M - R +5.25 pp [+3.25, +7.25] 19/20,
+  p 2.74e-5, FAA +5.03 pp, acquisition +0.02 pp). GPU smoke run before the launch (seed 799, 2 steps
+  per task, two domains, output in /tmp, deleted before the run).
+- **Integrity gates.** Read before the primary; a failure invalidates the run and is not
+  reinterpreted: all 12 seeds with the FOUR arms and none discarded; in M and R a binary hard mask at
+  every boundary, the same number of boundaries and the SAME protected count per boundary; in R the
+  protected set is constant across boundaries (same digest for the whole run) and differs from M's
+  set at the same boundary; in U no registered mask (registered_mask_count = 0), an empty boundary
+  list and learning_rate_scaled true. Checked by scripts/analyze_qwen_decomp.py. A supplement,
+  scripts/check_f18_integrity.py (commit 5d280f7), hard-fails on missing seeds or arms, discarded
+  arms and a misconfigured vanilla or U, and reads no endpoint. It was committed after the protocol
+  and after the launch (launch 2026-11-13 17:55 at HEAD 3732c52, results/f18_launch.log; commit
+  5d280f7 at 18:10) and before the first manifest was written (seed 702, 18:29).
+- **Secondary endpoints.** Descriptive, uncorrected, all reported: on task-0 retention, plasticity
+  U - V, shape R - U, M - U (replica of F14), M - V, and the sum of the three terms against M - V; the
+  same contrasts on final_average_accuracy and acquisition_last_task; absolute means of the four arms;
+  sign test.
+- **Declared deviations and amendments.** not declared. The integrity supplement above is an
+  addition to the declared checks, not a change of endpoint or rule. Declared limitations: a
+  classification host, 120 steps per task, only E* = 0.75, low absolute retention in the best arm
+  (4.8 to 9.0% in earlier runs, so the terms are measured near a floor), one task order.
+- **Protocol commit.** 3732c52, docs/protocols/confirmatory_qwen_decomp_4arms.md (worktree
+  dh-qwen-decomp, branch exp/qwen-decomp-4arms); integrity supplement 5d280f7.
+- **Outcome.** Integrity OK (analysis script; check_f18_integrity.py prints "manifests: 12/12",
+  "INTEGRIDADE F18: OK"). CONFIRMED: M - R(fixed) +4.25 pp [+2.31, +6.19], 11/12, p 5.42e-4, sign p
+  0.0010. Secondary (task-0 retention): U - V +0.47 [-1.31, +2.25] 5/12; R - U +0.83 [-1.28, +2.95]
+  6/12; M - U +5.08 [+2.53, +7.63] 10/12; M - V +5.56 [+3.12, +7.99] 12/12; the three terms sum to
+  M - V (9%, 15% and 76%). Mean task-0 retention: M .0728, R .0303, U .0219, V .0172. All 12 seeds
+  exited 0 (results/f18_qwen_decomp_4arms.log); none was re-run.
 
 ## Unresolved
 
