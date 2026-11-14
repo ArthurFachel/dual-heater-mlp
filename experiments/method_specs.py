@@ -34,6 +34,7 @@ class MethodSpec:
     disable_capacity_budget: bool = False
     partial_output_protection: bool = False
     calibrated: bool = False
+    upgd: str | None = None  # one of dual_heater.upgd.MODES, or None (F19)
 
 
 def structured_method_match(method: str) -> re.Match[str] | None:

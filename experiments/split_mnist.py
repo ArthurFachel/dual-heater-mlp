@@ -27,6 +27,7 @@ from dual_heater.ewc import (
     ewc_penalty,
 )
 from dual_heater.plasticity import measure_shadow_step
+from dual_heater.upgd import UPGD
 from experiments.artifacts import (
     atomic_text_writer,
     build_run_identity,
@@ -312,6 +313,21 @@ _METHOD_SPECS = {
         protect_output=False,
     ),
     "random_fixed_hard_freeze": MethodSpec(slowheat=True),
+    # F19 (confirmatory, protocol docs/protocols/confirmatory_f19_upgd_decomp.md):
+    # the plain replay baseline with its optimizer swapped for UPGD (Elsayed and
+    # Mahmood, ICLR 2024). V factor 1, M UPGD utility factor, U constant
+    # config.upgd_uniform_factor, R UPGD's own factor permuted per parameter by a
+    # permutation drawn once per run (dual_heater.upgd).
+    "replay_upgd_vanilla": MethodSpec(replay=True, upgd="vanilla"),
+    "replay_upgd": MethodSpec(replay=True, upgd="utility"),
+    "replay_upgd_uniform": MethodSpec(replay=True, upgd="uniform"),
+    "replay_upgd_random_fixed": MethodSpec(replay=True, upgd="random_fixed"),
+}
+UPGD_METHODS = {
+    "replay_upgd_vanilla",
+    "replay_upgd",
+    "replay_upgd_uniform",
+    "replay_upgd_random_fixed",
 }
 
 UNIFORM_PLASTICITY_METHODS = {
@@ -530,6 +546,12 @@ class SplitMNISTConfig:
     max_train_examples_per_task: int | None = None
     bootstrap_resamples: int = 10_000
     bootstrap_seed: int = 20_260_815
+    #: F19 (UPGD arms only; popped from the payload otherwise, so frozen
+    #: protocol hashes do not move).
+    upgd_lr: float = 0.01
+    upgd_sigma: float = 0.001
+    upgd_beta_utility: float = 0.999
+    upgd_uniform_factor: float | None = None
     methods: tuple[str, ...] = (
         "vanilla",
         "slowheat",
@@ -809,6 +831,9 @@ def config_payload(config: SplitMNISTConfig) -> dict[str, Any]:
     # Mesma convenção para o escalar do `lr_control`
     # (`goals/protocol_penalty_pass2.md` §C): ele só existe nessa passada, e
     # deixá-lo no payload com o valor default moveria hashes já fechados.
+    if not any(method in UPGD_METHODS for method in config.methods):
+        for field in ("upgd_lr", "upgd_sigma", "upgd_beta_utility", "upgd_uniform_factor"):
+            payload.pop(field)
     if config.learning_rate_scale == 1.0:
         payload.pop("learning_rate_scale")
     # Mesma convenção: a medição de plasticidade foi adicionada depois que
@@ -1188,6 +1213,15 @@ def _build_optimizer(
     model: nn.Module,
     config: SplitMNISTConfig,
 ) -> torch.optim.Optimizer:
+    spec = _method_spec(method)
+    if spec is not None and spec.upgd is not None:
+        # F19: UPGD replaces AdamW; weight_decay 0 (V = SGD + Gaussian noise).
+        return UPGD(
+            [p for p in model.parameters() if p.requires_grad],
+            lr=config.upgd_lr, sigma=config.upgd_sigma,
+            beta_utility=config.upgd_beta_utility, mode=spec.upgd,
+            uniform_factor=config.upgd_uniform_factor, seed=config.seed,
+        )
     learning_rate = config.learning_rate
     if method == "replay_global_lr_reduction":
         learning_rate *= config.global_lr_reduction
@@ -2068,6 +2102,8 @@ def run_split_mnist(
         completed_epochs: list[int] = []
         capacity_history: list[list[dict[str, float]]] = []
         random_fixed_history: list[dict[str, Any]] = []
+        upgd_history: list[dict[str, Any]] = []
+        upgd_previous = (0.0, 0)
         teacher: nn.Module | None = None
         replay_buffer = ReplayBuffer()
         ewc_importance: dict[str, Tensor] = {}
@@ -2641,6 +2677,21 @@ def run_split_mnist(
                 logit_bias=logit_bias,
             )
             validation_acquisition.append(acquisition)
+            if isinstance(optimizer, UPGD):
+                stage_sum = optimizer.factor_sum - upgd_previous[0]
+                stage_count = optimizer.factor_count - upgd_previous[1]
+                upgd_previous = (optimizer.factor_sum, optimizer.factor_count)
+                upgd_history.append(
+                    {
+                        "stage": stage,
+                        "factor_mean": optimizer.factor_mean,
+                        "stage_factor_mean": (
+                            stage_sum / stage_count if stage_count else None
+                        ),
+                        "factor_count": optimizer.factor_count,
+                        "perm_digest": optimizer.perm_digest(),
+                    }
+                )
 
             if method == "ewc":
                 _consolidate_ewc_importance(
@@ -2796,6 +2847,7 @@ def run_split_mnist(
             "pretrain_scores": pretrain_scores.tolist(),
             "capacity_history": capacity_history,
             "random_fixed_history": random_fixed_history,
+            "upgd_history": upgd_history,
             "selection_history": replay_buffer.selection_history,
             "final_logit_bias": logit_bias.detach().cpu().tolist(),
             "elapsed_seconds": elapsed,
