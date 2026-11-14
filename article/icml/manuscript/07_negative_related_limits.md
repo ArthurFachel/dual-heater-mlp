@@ -74,9 +74,11 @@ LoRA comes from the LoRA-FA freeze.
   (SuperNI-15, 1 epoch per task).
 - **One dataset per host**, few task sequences, short training (125 steps in
   LM-410M; 120 steps per task in Qwen).
-- **Floors.** Qwen-FT retention is 4.8 to 9.0% absolute in the best arm, and
-  BERT at T = 5 has zero retention (Section 6.2). Terms measured near a floor
-  are compressed toward zero.
+- **Floors.** Qwen-FT retention is 4.8 to 9.0% absolute in the best arm across
+  the Qwen-FT bands (7.3% for the hard arm in F18, the band of Table 1), and
+  BERT at T = 5 has zero retention (Section 6.2). Terms near this floor are
+  compressed toward zero; a shorter sequence would raise retention but change
+  the host, and we did not run it.
 - **Mixed bands.** No cell of Table 1 is unmeasured any more: LM-410M gained its
   vanilla and random arms, and BERT-soft and Qwen-FT their four-arm runs (T3a,
   T3b, F18), all confirmatory on shared seeds. One row still mixes evidence:
