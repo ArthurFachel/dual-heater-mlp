@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import time
 from collections.abc import Callable
 from copy import deepcopy
@@ -366,6 +367,55 @@ SUPPORTED_METHODS = set(_METHOD_SPECS) - FUNCTIONAL_DUALHEAT_METHODS
 
 _structured_match = structured_method_match
 
+# SW1 (exploratory budget sweep, docs/notes/sw1_budget_sweep_design.md): the
+# four-arm MLP decomposition (M slowheat_*, U uniform_*, R random_fixed_*) on the
+# four replay baselines at ANY beta / budget. Explicit registry entries above and
+# STRUCTURED_METHOD take precedence, so every pre-existing name keeps its spec;
+# any other name of this shape resolves to the spec its beta-30 / budget-0.25
+# registry sibling has, with beta and budget read from the name.
+DECOMPOSITION_METHOD = re.compile(
+    r"(?P<family>slowheat|uniform|random_fixed)"
+    r"_(?P<base>replay|derpp|er_ace)_hidden"
+    r"_beta_(?P<beta>\d+(?:\.\d+)?)"
+    r"_budget_(?P<budget>\d+(?:\.\d+)?)"
+    r"(?P<calibrated>_calibrated)?"
+)
+
+
+def _decomposition_match(method: str) -> re.Match[str] | None:
+    match = DECOMPOSITION_METHOD.fullmatch(method)
+    if match is None or (match.group("calibrated") and match.group("base") != "replay"):
+        return None
+    return match
+
+
+def _decomposition_spec(match: re.Match[str]) -> MethodSpec:
+    base = match.group("base")
+    return MethodSpec(
+        slowheat=True,
+        replay=True,
+        derpp=base == "derpp",
+        er_ace=base == "er_ace",
+        calibrated=match.group("calibrated") is not None,
+        strength=float(match.group("beta")),
+        budget=float(match.group("budget")),
+        protect_output=False,
+    )
+
+
+def _is_uniform_control(method: str) -> bool:
+    if method in UNIFORM_PLASTICITY_METHODS:
+        return True
+    match = _decomposition_match(method)
+    return match is not None and match.group("family") == "uniform"
+
+
+def _is_random_fixed_control(method: str) -> bool:
+    if method in RANDOM_FIXED_METHODS:
+        return True
+    match = _decomposition_match(method)
+    return match is not None and match.group("family") == "random_fixed"
+
 
 @cache
 def _method_spec(method: str) -> MethodSpec | None:
@@ -373,7 +423,8 @@ def _method_spec(method: str) -> MethodSpec | None:
         return spec
     match = _structured_match(method)
     if match is None:
-        return None
+        decomposition = _decomposition_match(method)
+        return None if decomposition is None else _decomposition_spec(decomposition)
     auxiliary = match.group("auxiliary")
     return MethodSpec(
         slowheat=True,
@@ -772,7 +823,7 @@ class SplitMNISTConfig:
         unknown = {
             method
             for method in self.methods
-            if method not in _METHOD_SPECS and _structured_match(method) is None
+            if _method_spec(method) is None
         }
         if unknown:
             raise ValueError(f"métodos desconhecidos: {sorted(unknown)}")
@@ -1274,9 +1325,35 @@ def _build_optimizer(
         optimizer.register_slow_heat_model(
             model, hard=method in HARD_MASK_METHODS
         )
-    if method in UNIFORM_PLASTICITY_METHODS:
+    if _is_uniform_control(method):
         apply_uniform_plasticity(optimizer)
     return optimizer
+
+
+@torch.no_grad()
+def surface_plasticity(optimizer) -> float | None:
+    """Mean plasticity factor E over every entry of every masked parameter.
+
+    Read-only diagnostic (SW1). Same formula as UniformPlasticityLevel.refresh;
+    for a uniform arm it reads the arm's own underlying SlowHeat masks, so it
+    equals the level the arm applies. None when the optimizer has no masks.
+    """
+
+    control = getattr(optimizer, "uniform_plasticity", None)
+    if control is not None:
+        pairs = list(control._originals)
+    else:
+        masks = getattr(optimizer, "_plasticity_masks", None)
+        if not masks:
+            return None
+        pairs = [(parameter, source) for parameter, source, _ in masks.values()]
+    kept, total = 0.0, 0
+    for parameter, source in pairs:
+        mask = source() if callable(source) else source
+        mask = torch.broadcast_to(mask.detach().float(), parameter.shape)
+        kept += float(mask.sum())
+        total += parameter.numel()
+    return kept / total
 
 
 class UniformPlasticityLevel:
@@ -2102,6 +2179,7 @@ def run_split_mnist(
         completed_epochs: list[int] = []
         capacity_history: list[list[dict[str, float]]] = []
         random_fixed_history: list[dict[str, Any]] = []
+        surface_plasticity_history: list[float] = []
         upgd_history: list[dict[str, Any]] = []
         upgd_previous = (0.0, 0)
         teacher: nn.Module | None = None
@@ -2170,6 +2248,9 @@ def run_split_mnist(
             validation_history = list(checkpoint["validation_history"])
             completed_epochs = list(checkpoint["completed_epochs"])
             capacity_history = list(checkpoint["capacity_history"])
+            surface_plasticity_history = list(
+                checkpoint.get("surface_plasticity_history", [])
+            )
             logit_bias = checkpoint["logit_bias"].to(config.device)
             cost = dict(checkpoint["cost"])
             elapsed_before = float(checkpoint["elapsed_seconds"])
@@ -2740,7 +2821,7 @@ def run_split_mnist(
                         maximum=config.adaptive_maximum,
                     )
                 model.consolidate(strategy="max")
-                if method in RANDOM_FIXED_METHODS:
+                if _is_random_fixed_control(method):
                     random_fixed_history.append(
                         reassign_to_fixed_random_units(model, seed=config.seed)
                     )
@@ -2755,6 +2836,9 @@ def run_split_mnist(
                 capacity_history.append(
                     [state.capacity_metrics() for state in slow_states]
                 )
+                realized = surface_plasticity(optimizer)
+                if realized is not None:
+                    surface_plasticity_history.append(realized)
 
             if _uses_calibration(method):
                 calibration_started = time.perf_counter()
@@ -2806,6 +2890,7 @@ def run_split_mnist(
                         "validation_history": validation_history,
                         "completed_epochs": completed_epochs,
                         "capacity_history": capacity_history,
+                        "surface_plasticity_history": surface_plasticity_history,
                         "logit_bias": logit_bias.detach().cpu(),
                         "cost": cost,
                         "elapsed_seconds": elapsed_before
@@ -2847,6 +2932,7 @@ def run_split_mnist(
             "pretrain_scores": pretrain_scores.tolist(),
             "capacity_history": capacity_history,
             "random_fixed_history": random_fixed_history,
+            "surface_plasticity_history": surface_plasticity_history,
             "upgd_history": upgd_history,
             "selection_history": replay_buffer.selection_history,
             "final_logit_bias": logit_bias.detach().cpu().tolist(),

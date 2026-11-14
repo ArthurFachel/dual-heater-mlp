@@ -109,8 +109,15 @@ class SuiteTarget:
 
 
 def suite_config(
-    dataset: str, backbone: str, device: str = "cpu"
+    dataset: str,
+    backbone: str,
+    device: str = "cpu",
+    *,
+    plasticity_budget: float = 0.25,
 ) -> SplitMNISTConfig:
+    """Versioned suite config; plasticity_budget (default 0.25, the frozen suite
+    value) is exposed for the SW1 budget sweep so hard_freeze, uniform_hard_freeze
+    and random_fixed_hard_freeze all run at the requested budget."""
     if dataset not in DATASETS:
         raise ValueError(f"dataset não suportado: {dataset}")
     if backbone not in BACKBONES:
@@ -137,7 +144,7 @@ def suite_config(
         base,
         methods=PAIRED_METHODS,
         slow_strength=30.0,
-        plasticity_budget=0.25,
+        plasticity_budget=plasticity_budget,
         optimizer_state_policy="follow_update",
     )
 
