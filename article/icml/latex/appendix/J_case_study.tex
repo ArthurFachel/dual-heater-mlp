@@ -1,5 +1,4 @@
 % Moved from Section 6 of the body (T9, page limit), following the body-budget note of 06_case_study.md; text unchanged.
-\setcounter{section}{9}
 \section{Case study, long version}\label{app:J}
 
 \subsection{A confirmed result that described conditions that did not exist (continued from Section~\ref{sec:6.1})}
@@ -24,6 +23,9 @@ About half of the 12.6-point gap is the treatment improving on vanilla and half 
 \textbf{What we did.} We did not run the 10 confirmatory seeds, which would have spent the band on a result that cannot answer anything, and we did not switch to a secondary endpoint that did order the arms (average forgetting), because promoting it after seeing it order the arms is endpoint fishing. The phase is frozen; it can be resumed with a re-registered endpoint.
 
 \textbf{What the gates missed.} Our gates checked the regime (accuracy far from chance), the ranking of arms, and mask overlap. None checked whether the primary endpoint had dispersion. In Section~\ref{sec:6.1} a metric was computed wrongly; here it was computed correctly and was uninformative. We now require a calibration seed to show a nonzero between-arm spread on the primary endpoint before a band is spent. \todo{decide whether to state this as a rule or as a recommendation.}
+
+\textbf{Not noise, and not a degenerate regime.} At $T = 2$ the same endpoint has a between-seed sd of 0.045 to 0.082 and a between-arm spread of 0.354 (retention 0.4423 / 0.4407 / 0.3200 / 0.0887 for magnitude / functional / random / vanilla, 10 seeds); at $T = 5$ the between-arm spread is 0.0000. The endpoint did not become noisy: it stopped varying. Nor is the regime degenerate, since accuracy on the last task stays between 0.80 and 0.91 while the gate asked for only 4x chance.
+
 
 \subsection{Precedent}\label{sec:6.3}
 
