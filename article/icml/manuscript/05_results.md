@@ -230,3 +230,19 @@ a matched SGD control on Split-MNIST, MAS at 30x beats the control in forgetting
 (-0.0400, 12/12, p = 0.00049), but all three arms end near chance (final
 accuracy 0.149 / 0.198 / 0.160 against chance 0.10), so the contrast cannot
 separate consolidation from changing less. We report it with that caveat.
+
+| method | E (AdamW) | E (SGD) | U - V (forgetting) | M - U (forgetting) |
+|---|---:|---:|---:|---:|
+| EWC | 1.00128, 12/12 > 1 | 0.955, 12/12 < 1 | n/a | n/a |
+| SI | 1.01238, 12/12 > 1 | 0.976, 12/12 < 1 | n/a | n/a |
+| MAS | 1.01939, 12/12 > 1 | 0.993, 12/12 < 1 | -0.0445 S (30x strength) | -0.0400, 12/12, p = 0.00049 C (30x strength) |
+
+Table note: E (AdamW) is measured on Split-CIFAR-100 (MLP) and E (SGD) on
+Split-MNIST (MLP, plain SGD, lr 3e-3): different hosts. Published strengths
+[CITE Hsu et al. 2018] in both E columns. U - V and M - U are differences in
+mean forgetting (negative = less forgetting for the first arm), from the one
+matched pass that was run: MAS at 30x the published strength under SGD on
+Split-MNIST, with the control's learning rate scaled by 0.8541 (the E of MAS
+at that strength). n/a = no plasticity-matched control was run: under AdamW
+E > 1, so no reduced-learning-rate control exists, and under SGD a matched
+pass was run only for MAS. Sources in Appendix A (penalty rows).
