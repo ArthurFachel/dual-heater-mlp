@@ -1,0 +1,2 @@
+launch 2026-11-14T16:49:34-03:00 mode first head b3342e89c3f0088c6fd3ff5b3d4afd4135a5e1e3 design b3342e89c3f0088c6fd3ff5b3d4afd4135a5e1e3 args --max-workers 12
+POOL EXIT 0 2026-11-14T18:43:30-03:00

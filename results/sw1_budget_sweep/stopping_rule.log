@@ -1,0 +1,5 @@
+2026-11-14T16:50:18 DROP ['permuted p0.1', 'split beta30_p0.1', 'split beta3_p0.1', 'split beta3_p0.75', 'split beta3_p0.5', 'split beta3_p0.25']: elapsed 0.01 h, throughput 0.00 core-s/s, projected 3377.78 h vs left 5.99 h, after drop projected 3377.78 h
+2026-11-14T16:50:30 WAIT: 0 finished jobs, elapsed 0.02 h; throughput estimate unreliable (need >=6 jobs and >=1 h, plus a live worker count); not deciding
+2026-11-14T18:22:44 WITHIN BUDGET: elapsed 1.55 h, projected 3.07 h <= left 4.45 h (throughput 6.00 core-s/s, allowed 12)
+2026-11-14T18:32:44 WITHIN BUDGET: elapsed 1.72 h, projected 1.70 h <= left 4.28 h (throughput 6.00 core-s/s, allowed 12)
+2026-11-14T18:42:44 WITHIN BUDGET: elapsed 1.89 h, projected 0.00 h <= left 4.11 h (throughput 6.49 core-s/s, allowed 12)
