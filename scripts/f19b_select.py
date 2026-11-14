@@ -100,7 +100,8 @@ def select(rows):
     b = cfg(b_r)
     # (c) top-3 dispersion among FAA(V) >= best_v - 0.05; ties frac<0.25, then FAA(M)
     elig = [r for r in vrows if r["faa_v"] >= best_v - 0.05]
-    c_r = sorted(elig, key=lambda r: (-r["acc_std"], -r["acc_frac_lt_0.25"], -r["faa_m"]))[:3]
+    nz = lambda x: -1.0 if x != x else x  # NaN (diverged M) never wins a dispersion pick
+    c_r = sorted(elig, key=lambda r: (-nz(r["acc_std"]), -nz(r["acc_frac_lt_0.25"]), -r["faa_m"]))[:3]
     picks = [("a", a), ("b", b)] + [(f"c{i + 1}", cfg(r)) for i, r in enumerate(c_r)]
     picks += [("d", dict(README)), ("e", dict(F19)),
               ("a1", dict(a, epochs=1)), ("b1", dict(b, epochs=1))]
