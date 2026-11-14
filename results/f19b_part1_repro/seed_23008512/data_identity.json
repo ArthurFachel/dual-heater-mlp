@@ -1,0 +1,5 @@
+{
+  "loader": "experiments.split_mnist.load_split_mnist",
+  "schema_version": 1,
+  "tasks_sha256": "c803d56a1222ae6d1715cb7245ca1b71d6430ccb1a60b8ae382e083a8b588062"
+}

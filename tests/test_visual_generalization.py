@@ -89,6 +89,12 @@ def test_generalization_configs_preserve_scenario_semantics():
         "replay_upgd",
         "replay_upgd_uniform",
         "replay_upgd_random_fixed",
+        # F19b (exploratory sweep, docs/notes/f19_upgd_sweep_design.md): the same four
+        # UPGD arms without replay, run only from scripts/run_f19b_job.py.
+        "upgd_vanilla",
+        "upgd",
+        "upgd_uniform",
+        "upgd_random_fixed",
     }
     assert CONFIRMATORY_CONTROL_ARMS <= SUPPORTED_METHODS
 

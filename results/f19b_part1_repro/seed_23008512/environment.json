@@ -1,0 +1,24 @@
+{
+  "command": [
+    "python",
+    "scripts/run_f19b_repro.py",
+    "--output-dir",
+    "results/f19b_part1_repro"
+  ],
+  "command_path_base": "project_root",
+  "git": {
+    "branch": "exp/f19-upgd-sweep",
+    "commit": "9f834925e5a9f791036f7e9eb075ae5783df6827",
+    "dirty": true
+  },
+  "packages": {
+    "dual-heater": "0.2.0",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scipy": null,
+    "torch": "2.7.1+cu126",
+    "torchvision": "0.22.1+cu126"
+  },
+  "platform": "Linux-6.17.0-35-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3"
+}

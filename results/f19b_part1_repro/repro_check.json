@@ -1,0 +1,125 @@
+{
+ "all_equal": true,
+ "rows": [
+  {
+   "seed": 23000011,
+   "arm": "replay_upgd",
+   "faa_f19": 0.74,
+   "faa_new": 0.74,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23000011,
+   "arm": "replay_upgd_random_fixed",
+   "faa_f19": 0.7426,
+   "faa_new": 0.7426,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23000011,
+   "arm": "replay_upgd_uniform",
+   "faa_f19": 0.7442,
+   "faa_new": 0.7442,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23000011,
+   "arm": "replay_upgd_vanilla",
+   "faa_f19": 0.7624000000000001,
+   "faa_new": 0.7624000000000001,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23008512,
+   "arm": "replay_upgd",
+   "faa_f19": 0.7769999999999999,
+   "faa_new": 0.7769999999999999,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23008512,
+   "arm": "replay_upgd_random_fixed",
+   "faa_f19": 0.7796000000000001,
+   "faa_new": 0.7796000000000001,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23008512,
+   "arm": "replay_upgd_uniform",
+   "faa_f19": 0.78,
+   "faa_new": 0.78,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23008512,
+   "arm": "replay_upgd_vanilla",
+   "faa_f19": 0.7978,
+   "faa_new": 0.7978,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23017013,
+   "arm": "replay_upgd",
+   "faa_f19": 0.7172,
+   "faa_new": 0.7172,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23017013,
+   "arm": "replay_upgd_random_fixed",
+   "faa_f19": 0.7182,
+   "faa_new": 0.7182,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23017013,
+   "arm": "replay_upgd_uniform",
+   "faa_f19": 0.7182000000000001,
+   "faa_new": 0.7182000000000001,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  },
+  {
+   "seed": 23017013,
+   "arm": "replay_upgd_vanilla",
+   "faa_f19": 0.7384,
+   "faa_new": 0.7384,
+   "faa": true,
+   "accuracy_matrix": true,
+   "training_losses": true,
+   "factor_mean": true
+  }
+ ]
+}
