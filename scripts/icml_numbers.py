@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Single source for every number in the ICML paper.
+
+Each FAMILY is (analysis file on the Lab, [(key, regex, tag), ...]). Every regex
+uses named groups taken from the helpers below; missing groups are stored as
+None (some source formats carry no CI, no sign count or no p-value), never
+invented.
+
+Entry schema in article/icml/numbers.json:
+  {key: {"value": float, "lo": float|None, "hi": float|None, "k": int|None,
+         "n": int|None, "p": float|None, "p_holm": float|None,
+         "tag": "C|S|c|E", "source": absolute path}}
+
+Conventions
+- Values are stored exactly as printed in the source: same unit (pp, nat, AP
+  fraction, forgetting fraction), same sign, same direction of the contrast.
+  Conversions for display (LM nats -> "positive = better", AP -> pp) live in
+  scripts/build_icml_tables.py, not here.
+- k is the first count of the source's sign fraction ("a favor 17/20",
+  "lower in first arm 10/10", "10-/0+", "5+/5"); n is the number of seeds.
+  For "a/b" with signs (e.g. "10-/0+", "5+/5") n = a + b.
+- Tags: C = pre-registered primary, S = pre-registered secondary,
+  c = descriptive/secondary of a confirmatory run (not in the family),
+  E = exploratory.
+- Brazilian-Portuguese sources use decimal commas and U+2212 minus; the
+  parser accepts both.
+
+Usage: python scripts/icml_numbers.py [--check]   (run from the repo root)
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+L = "/mnt/B-SSD/fachel"
+OUT = Path("article/icml/numbers.json")
+
+NUM = r"[+\-\u2212]?\d+(?:[.,]\d+)?(?:e[+\-]?\d+)?"
+
+
+def g(name: str) -> str:
+    return rf"(?P<{name}>{NUM})"
+
+
+V, LO, HI, P, PH = g("value"), g("lo"), g("hi"), g("p"), g("p_holm")
+K = r"(?P<k>\d+)"
+NN = r"(?P<n>\d+)"
+KN = K + "/" + NN  # "17/20"
+KSPLIT = r"(?P<k>\d+)[+\-\u2212]?/(?P<k2>\d+)[+\-\u2212]?"  # "10-/0+", "5+/5"
+CI = r"\[" + LO + r"[;,] " + HI + r"\]"
+CI95 = r"IC95 " + CI
+SKIP = r"(?:[^\n]*\n)*?"  # lazily skip whole lines (to anchor inside a section)
+
+FAMILIES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {}
+
+
+def fam(name: str, path: str, entries: list[tuple[str, str, str]]) -> None:
+    FAMILIES[name] = (path, entries)
+
+
+# ---------------------------------------------------------------- F18 (Qwen-FT, 4 arms)
+_F18_ARMS = {"M": "hard_b0.75", "R": "hard_random_fixed_b0.75", "U": "reduced_lr", "V": "vanilla"}
+_F18_CONTRASTS = {"UV": ("U", "V"), "RU": ("R", "U"), "MR": ("M", "R"), "MU": ("M", "U"), "MV": ("M", "V")}
+_F18_ENDPOINTS = {"ret": "retention_first_task", "faa": "final_average_accuracy", "acq": "acquisition_last_task"}
+
+
+def _f18_like(prefix: str) -> list[tuple[str, str, str]]:
+    out = [(f"{prefix}.MR.ret", r"M - R: " + V + r" pp " + CI95 + r" p " + P + r" a favor " + KN + r" p sinal", "C")]
+    for ep, sec in _F18_ENDPOINTS.items():
+        for c, (a, b) in _F18_CONTRASTS.items():
+            if ep == "ret" and c == "MR":
+                continue
+            line = re.escape(f"{_F18_ARMS[a]} - {_F18_ARMS[b]}: ")
+            out.append((f"{prefix}.{c}.{ep}",
+                         r"\n  " + sec + r"\n" + SKIP + r"\s+" + line + V + r" pp " + CI + " " + KN + r" p " + P, "S"))
+    for arm, label in (("M", "M hard_b0.75"), ("R", "R hard_random_fixed_b0.75"),
+                       ("U", "U reduced_lr (mean factor)"), ("V", "V vanilla")):
+        for ep, word in (("ret", "ret"), ("faa", "FAA"), ("acq", "aq")):
+            pat = re.escape(label) + r" \(n " + NN + r"\): [^\n]*?\b" + word + " " + V
+            out.append((f"{prefix}.mean.{arm}.{ep}", pat, "c"))
+    return out
+
+
+fam("F18", f"{L}/dh-qwen-decomp/results/f18_qwen_decomp_4arms/analysis_preregistered.txt", _f18_like("f18"))
+
+# ---------------------------------------------------------------- T3a (LM-410M, F13 band)
+_T3A = f"{L}/ncp/runs/t3a_confirm_random_vanilla/analysis_preregistered.txt"
+_LM_TAIL = r" nat " + CI95 + r" sd \S+ p " + P + r" lower in first arm " + KN
+fam("T3a", _T3A, [
+    ("t3a.MR", r"\n  M - R: " + V + _LM_TAIL, "C"),
+    ("t3a.RU", r"shape R - U \(MiniPile\): " + V + _LM_TAIL, "S"),
+    ("t3a.UV", r"plasticity U - V \(MiniPile\): " + V + _LM_TAIL, "S"),
+    ("t3a.MU", r"M - U \(MiniPile, F13 primary, reproduced\): " + V + _LM_TAIL, "S"),
+    ("t3a.MV", r"M - V \(MiniPile\): " + V + _LM_TAIL, "S"),
+    ("t3a.fw.MR", r"M - R \(FineWeb\): " + V + _LM_TAIL, "S"),
+    ("t3a.fw.RU", r"R - U \(FineWeb\): " + V + _LM_TAIL, "S"),
+    ("t3a.fw.UV", r"U - V \(FineWeb\): " + V + _LM_TAIL, "S"),
+    ("t3a.fw.MV", r"M - V \(FineWeb\): " + V + _LM_TAIL, "S"),
+    ("t3a.vanilla_forgetting", r"vanilla forgetting \(MiniPile final - step 0\): " + V + " nat", "c"),
+])
+
+# ---------------------------------------------------------------- T3b (BERT soft 30, 5 pairs)
+PAIRS = ["banking -> credit_cards", "auto_and_commute -> travel", "kitchen_and_dining -> home",
+         "small_talk -> meta", "utility -> work"]
+_T3B_CONTRASTS = {"RU": "shape R - U", "UV": "plasticity U - V", "MU": "M - U (F12 replica)", "MV": "M - V"}
+_T3B_ENDPOINTS = {"ret": "task1_retention", "faa": "final_average_accuracy", "acq": "task2_acquisition"}
+_t3b: list[tuple[str, str, str]] = []
+for _i, _pair in enumerate(PAIRS):
+    _t3b.append((f"t3b.MR.{_i}", re.escape(_pair) + r"\s+n " + NN + r"\s+" + V + r" pp " + CI95 + r" p " + P
+                 + r" Holm " + PH + r" in favour " + K + r"/\d+", "C"))
+    _block = re.escape(_pair) + r" \(n \d+\)\n" + SKIP
+    for _ep, _sec in _T3B_ENDPOINTS.items():
+        for _c, _lab in _T3B_CONTRASTS.items():
+            _t3b.append((f"t3b.{_c}.{_ep}.{_i}",
+                         _block + r"\s+" + _sec + r"\s+\|[^\n]*?" + re.escape(_lab) + ": " + V + r" pp " + CI
+                         + r" p " + P + " " + KN, "S"))
+    for _arm, _word in (("M", "magnitude"), ("U", "uniform"), ("R", "random"), ("V", "vanilla")):
+        _t3b.append((f"t3b.mean_ret.{_arm}.{_i}", _block + r"\s+mean ret T1:[^\n]*?\b" + _word + " " + V, "c"))
+fam("T3b", f"{L}/dh-conc2x2/results/t3b_bert_random_soft/analysis_preregistered.txt", _t3b)
+
+
+# ---------------------------------------------------------------- extraction
+def _num(s: str | None) -> float | None:
+    if s is None:
+        return None
+    return float(s.replace("\u2212", "-").replace(",", "."))
+
+
+def _entry(m: re.Match, tag: str, path: str) -> dict:
+    gd = m.groupdict()
+    k = int(gd["k"]) if gd.get("k") is not None else None
+    n = int(gd["n"]) if gd.get("n") is not None else None
+    if gd.get("k2") is not None:
+        n = k + int(gd["k2"])
+    return {"value": _num(gd["value"]), "lo": _num(gd.get("lo")), "hi": _num(gd.get("hi")),
+            "k": k, "n": n, "p": _num(gd.get("p")), "p_holm": _num(gd.get("p_holm")),
+            "tag": tag, "source": path}
+
+
+def extract(only=None):
+    out, missing = {}, []
+    for name, (path, pats) in FAMILIES.items():
+        if only and name not in only:
+            continue
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except OSError as exc:
+            missing.append(f"{name}: cannot read {path} ({exc})")
+            continue
+        for key, pat, tag in pats:
+            if key in out:
+                raise KeyError(f"duplicate key {key}")
+            m = re.search(pat, text)
+            if not m:
+                missing.append(f"{name}:{key}")
+                continue
+            out[key] = _entry(m, tag, path)
+    return out, missing
+
+
+def render(data: dict) -> str:
+    return json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def main(argv: list[str]) -> int:
+    data, missing = extract()
+    if missing:
+        print("MISSING: " + ", ".join(missing), file=sys.stderr)
+        return 2
+    text = render(data)
+    if "--check" in argv:
+        same = OUT.exists() and OUT.read_text(encoding="utf-8") == text
+        print(f"numbers.json: {len(data)} entries, {'up to date' if same else 'DIFFERS'}")
+        return 0 if same else 1
+    OUT.write_text(text, encoding="utf-8")
+    print(f"numbers.json: {len(data)} entries, {len(FAMILIES)} families")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
