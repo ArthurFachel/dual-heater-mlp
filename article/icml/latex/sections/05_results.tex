@@ -52,23 +52,8 @@ This contrast is M - R in Table~\ref{tab:1}'s sense, measured against random uni
 
 \subsection{Rankings change when plasticity is matched (E)}\label{sec:5.6}
 
-Five LoRA variants on Qwen-LoRA, 10 seeds:
+Five LoRA variants on Qwen-LoRA, 10 seeds (Table~\ref{tab:rank}, Appendix~\ref{app:G}).
 
-\begin{table}[t]
-\caption{Five LoRA variants on Qwen-LoRA, 10 seeds (E): plasticity unmatched and matched at E = 0.85.}\label{tab:rank}
-\centering\small
-\resizebox{\columnwidth}{!}{\begin{tabular}{lrrr}
-\toprule
-arm & E unmatched & rank unmatched (FAA) & rank at E = 0.85 \\
-\midrule
-exact & 0.9234 & 1 (0.6365) & 1 (0.6494) \\
-slice & \textbf{0.0625} & 2 (0.6203) & 3 (0.5875) \\
-vanilla & 1.000 & 3 (0.6016) & 2 (0.6016) \\
-rank & 0.6454 & 4 (0.5983) & 5 (0.5808) \\
-leak & 0.6586 & 5 (0.5958) & 4 (0.5865) \\
-\bottomrule
-\end{tabular}}
-\end{table}
 
 \texttt{slice} ranks second only because it removed 94\% of the plasticity. Matched at E = 0.85 it falls below vanilla, to 3rd of the five arms (mean FAA over the 10 manifests: exact 0.6494, vanilla 0.6016, slice 0.5875, leak 0.5865, rank 0.5808). The learning-rate control of that run (FAA 0.5684, last) is left out of the table: its learning rate is 0.85 times the base (8.5e-5 vs 1e-4), but its manifests record E = 1.000 at every stage because the instrument reads the mask and this arm has none, so its E was not measured.
 
