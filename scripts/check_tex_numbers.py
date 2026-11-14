@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Fail if a number with a unit or a statistical role in the ICML .tex is not
+derivable from article/icml/numbers.json or justified in the allowlist.
+
+What is checked (after dropping LaTeX comments and normalising $, \\,, ~, \\%,
+U+2212 and $p_{\\mathrm{Holm}}$):
+  - numbers followed by a unit: pp, nat/nats, %; ranges and lists that end in
+    a unit ("+0.39 to +1.91 pp", "+2.94 and +2.89 pp") check every endpoint;
+  - p-values: "p = x", "p < x", "p_Holm = x";
+  - CI brackets "[a, b]" with at least one decimal number;
+  - seed counts "k/n", "a-b/n" and signed splits "a+/b-".
+
+A number passes if, at its printed precision, it equals a registry field
+under one of the display conversions used by scripts/build_icml_tables.py:
+  value / lo / hi : identity; negation for nat families (LM losses are shown
+                    as "positive = better"); x100 for fraction families
+                    (AP, FAA, retention, forgetting stored as fractions);
+                    unsigned printed numbers are compared in absolute value,
+                    signed ones must keep the converted sign;
+  p               : p or p_holm of any entry;
+  k/n             : (k, n) or (n - k, n) of any entry ("a+/b-" is k = a,
+                    n = a + b; either order).
+Otherwise it must appear in article/icml/numbers_allowlist.txt as
+    <number as printed>  # derived: <python expression over the registry>
+    <number as printed>  # setting: <file that contains the value>
+The derived formulas are recomputed by tests/test_check_tex_numbers.py.
+In a formula, v(key, field="value") reads the registry, R is the registry dict,
+keys(glob) lists matching keys.
+
+Usage (repo root): python scripts/check_tex_numbers.py [-v]
+Prints one "file:line: number (role) [nearest ...]" per miss, a count line, and
+"numbers OK" when nothing is missing. Exit 1 on misses.
+"""
+from __future__ import annotations
+
+import fnmatch
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+TEX_ROOT = Path("article/icml/latex")
+NUMBERS = Path("article/icml/numbers.json")
+ALLOWLIST = Path("article/icml/numbers_allowlist.txt")
+
+# keys whose value/lo/hi are LM losses in nats (display negates them)
+NAT_KEYS = re.compile(r"^(t3a|f13|f2|f3)\.")
+# keys whose value/lo/hi are fractions (display multiplies by 100)
+FRACTION_KEYS = re.compile(
+    r"^(?:3b\.|3c\.|pen2\.|pm\.(?!lr_scale)|rc\.(?!time)"
+    r"|bh\.(?:acq1|ret|acq2|faa)\.|f11\.(?:faa|fgt)\.|f12\.(?:ret|faa)\.(?:VA|SH|UN)\."
+    r"|f1[4-8]\.mean\.|t3b\.mean_ret\.|f19\.mean_|t3c\.overlap\.)")
+
+NUM = r"[+\-]?\d+(?:\.\d+)?"
+_N = r"(?<![\w.])" + "(" + NUM + ")"  # a number not glued to a word, digit or dot
+UNIT_RE = re.compile(_N + r"\s*(?:pp\b|nats?\b|%)")
+CHAIN_RE = re.compile(_N + r"\s*(?:to|and|or|,|vs\.?)\s*$")
+P_RE = re.compile(r"\bp(?:_Holm)?\s*(?:=|<|>|\\leq?|\\geq?|≤)\s*" + "(" + NUM + ")")
+CI_RE = re.compile(r"\[\s*(" + NUM + r")\s*,\s*(" + NUM + r")\s*\]")
+SPLIT_RE = re.compile(r"(?<![\w./])(\d+)([+\-])/(\d+)([+\-])(?![\w/])")
+COUNT_RE = re.compile(r"(?<![\w./+\-])(\d+)(?:-(\d+))?/(\d+)(?![\w/.]|[+\-]/)")
+
+
+@dataclass
+class Hit:
+    path: Path
+    line: int
+    token: str
+    role: str
+    hint: str = ""
+
+
+@dataclass
+class Result:
+    checked: int = 0
+    registry: int = 0
+    allowlisted: int = 0
+    misses: list[Hit] = field(default_factory=list)
+
+
+@dataclass
+class AllowEntry:
+    token: str
+    kind: str  # "derived" | "setting"
+    formula: str
+
+
+# ---------------------------------------------------------------- allowlist
+_ALLOW_RE = re.compile(r"^\s*(\S+)\s+#\s*(derived|setting):\s*(.+?)\s*$")
+
+
+def parse_allowlist(text: str) -> list[AllowEntry]:
+    out = []
+    for ln in text.splitlines():
+        s = ln.strip()
+        if not s or s.startswith("#"):
+            continue
+        m = _ALLOW_RE.match(ln)
+        if not m:
+            raise ValueError(f"allowlist line without '# derived:' or '# setting:': {ln!r}")
+        out.append(AllowEntry(m.group(1), m.group(2), m.group(3)))
+    return out
+
+
+def load_allowlist(path: Path) -> dict[str, AllowEntry]:
+    if not path.exists():
+        return {}
+    return {e.token: e for e in parse_allowlist(path.read_text(encoding="utf-8"))}
+
+
+def eval_formula(formula: str, reg: dict):
+    def v(key: str, fld: str = "value"):
+        return reg[key][fld]
+
+    def keys(pattern: str) -> list[str]:
+        return sorted(k for k in reg if fnmatch.fnmatchcase(k, pattern))
+
+    ns = {"v": v, "R": reg, "keys": keys, "abs": abs, "min": min, "max": max, "sum": sum, "len": len,
+          "round": round, "sorted": sorted, "__builtins__": {}}
+    # eval is deliberate: formulas come from the versioned allowlist in this repo (trusted), builtins removed
+    # eval is deliberate: formulas come from the versioned allowlist in this repo (trusted); builtins removed
+    return eval(formula, ns)  # noqa: S307
+
+
+def _decimals(tok: str) -> int:
+    return len(tok.split(".")[1]) if "." in tok else 0
+
+
+def number_matches(tok: str, x: float) -> bool:
+    """tok as printed (optional sign) equals x at the printed precision."""
+    signed = tok[0] in "+-"
+    val = float(tok)
+    tol = 0.5 * 10 ** -_decimals(tok) + 1e-9
+    if not signed:
+        return abs(abs(x) - abs(val)) <= tol
+    if abs(x - val) <= tol:
+        # "+0.00" style: a value that rounds to zero may carry either sign
+        return True
+    return False
+
+
+def derived_ok(entry: AllowEntry, reg: dict) -> bool:
+    got = eval_formula(entry.formula, reg)
+    if isinstance(got, str):
+        return got == entry.token
+    return number_matches(entry.token, float(got))
+
+
+def setting_ok(entry: AllowEntry, repo_root: Path) -> bool:
+    p = Path(entry.formula.split()[0])
+    if not p.is_absolute():
+        p = repo_root / p
+    if not p.exists():
+        return False
+    bare = entry.token.lstrip("+")
+    text = p.read_text(encoding="utf-8", errors="replace")
+    return re.search(r"(?<![\d.])" + re.escape(bare) + r"(?![\d])", text) is not None
+
+
+# ---------------------------------------------------------------- candidates
+@dataclass
+class Pools:
+    values: list[tuple[float, str]]
+    pvals: list[tuple[float, str]]
+    counts: dict[tuple[int, int], str]
+
+
+def build_pools(reg: dict) -> Pools:
+    values, pvals, counts = [], [], {}
+    for key, e in reg.items():
+        for f in ("value", "lo", "hi"):
+            x = e.get(f)
+            if x is None:
+                continue
+            values.append((x, f"{key}.{f}" if f != "value" else key))
+            if NAT_KEYS.match(key):
+                values.append((-x, f"-{key}" + (f".{f}" if f != "value" else "")))
+            if FRACTION_KEYS.match(key):
+                values.append((x * 100, f"100*{key}" + (f".{f}" if f != "value" else "")))
+        for f in ("p", "p_holm"):
+            if e.get(f) is not None:
+                pvals.append((e[f], f"{key}.{f}"))
+        if e.get("k") is not None and e.get("n") is not None:
+            counts.setdefault((e["k"], e["n"]), key)
+            counts.setdefault((e["n"] - e["k"], e["n"]), f"{key} (n-k)")
+    return Pools(values, pvals, counts)
+
+
+def _nearest(tok: str, pool: list[tuple[float, str]]) -> str:
+    try:
+        val = float(tok)
+    except ValueError:
+        return ""
+    best = sorted(pool, key=lambda t: abs(abs(t[0]) - abs(val)))[:2]
+    return "nearest " + ", ".join(f"{k}={x:.6g}" for x, k in best)
+
+
+# ---------------------------------------------------------------- tex scanning
+_COMMENT = re.compile(r"(?<!\\)%.*$")
+
+
+def normalise(line: str) -> str:
+    s = _COMMENT.sub("", line)
+    s = re.sub(r"\$?p_\{?\\mathrm\{Holm\}\}?\$?", "p_Holm", s)
+    s = re.sub(r"\$?p_\{?\\text\{Holm\}\}?\$?", "p_Holm", s)
+    s = s.replace("\\%", "%").replace("\u2212", "-").replace("$", "")
+    s = re.sub(r"\\[,;:! ]|~", " ", s)
+    s = re.sub(r"\\textbf\{\\boldmath\s*", "", s)
+    s = re.sub(r"(?<=\d)--(?=\d)", "-", s)  # en-dash ranges 19--20/20
+    return s
+
+
+def scan_line(s: str) -> list[tuple[str, str, tuple[int, int]]]:
+    """(token, role, span) for every checked number in a normalised line."""
+    out: list[tuple[str, str, tuple[int, int]]] = []
+    taken: list[tuple[int, int]] = []
+
+    def add(tok, role, span):
+        if any(a <= span[0] < b for a, b in taken):
+            return
+        taken.append(span)
+        out.append((tok, role, span))
+
+    for m in CI_RE.finditer(s):
+        if "." in m.group(1) or "." in m.group(2):
+            add(m.group(1), "ci", m.span(1))
+            add(m.group(2), "ci", m.span(2))
+    for m in P_RE.finditer(s):
+        add(m.group(1), "p", m.span(1))
+    for m in UNIT_RE.finditer(s):
+        add(m.group(1), "unit", m.span(1))
+        end = m.start(1)
+        while True:
+            c = CHAIN_RE.search(s[:end])
+            if not c:
+                break
+            add(c.group(1), "unit", c.span(1))
+            end = c.start(1)
+    for m in SPLIT_RE.finditer(s):
+        add(m.group(0), "split", m.span())
+    for m in COUNT_RE.finditer(s):
+        add(m.group(0), "count", m.span())
+    return sorted(out, key=lambda t: t[2])
+
+
+def token_ok(tok: str, role: str, pools: Pools) -> bool:
+    if role == "p":
+        return any(number_matches(tok, x) for x, _ in pools.pvals)
+    if role == "split":
+        a, sa, b, sb = SPLIT_RE.fullmatch(tok).groups()
+        n = int(a) + int(b)
+        return (int(a), n) in pools.counts or (int(b), n) in pools.counts
+    if role == "count":
+        m = COUNT_RE.fullmatch(tok)
+        k1, k2, n = m.group(1), m.group(2), int(m.group(3))
+        return all((int(k), n) in pools.counts for k in (k1, k2) if k is not None)
+    return any(number_matches(tok, x) for x, _ in pools.values)
+
+
+def check(root: Path, reg: dict, allow: dict[str, AllowEntry]) -> Result:
+    pools = build_pools(reg)
+    res = Result()
+    for tex in sorted(root.rglob("*.tex")):
+        for i, line in enumerate(tex.read_text(encoding="utf-8").splitlines(), 1):
+            for tok, role, _ in scan_line(normalise(line)):
+                res.checked += 1
+                if token_ok(tok, role, pools):
+                    res.registry += 1
+                elif tok in allow:
+                    res.allowlisted += 1
+                else:
+                    pool = pools.pvals if role == "p" else pools.values
+                    hint = _nearest(tok, pool) if role in ("p", "unit", "ci") else ""
+                    res.misses.append(Hit(tex, i, tok, role, hint))
+    return res
+
+
+def main(argv: list[str]) -> int:
+    reg = json.loads(NUMBERS.read_text(encoding="utf-8"))
+    res = check(TEX_ROOT, reg, load_allowlist(ALLOWLIST))
+    for h in res.misses:
+        print(f"{h.path}:{h.line}: {h.token} ({h.role})" + (f"  [{h.hint}]" if h.hint and "-v" in argv else ""))
+    print(f"checked {res.checked} numbers: {res.registry} registry, {res.allowlisted} allowlisted, "
+          f"{len(res.misses)} misses")
+    if not res.misses:
+        print("numbers OK")
+    return 1 if res.misses else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
