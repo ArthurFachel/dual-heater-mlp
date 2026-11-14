@@ -20,6 +20,7 @@ import csv
 import glob
 import importlib.util
 import json
+import re
 import statistics as st
 import sys
 from pathlib import Path
@@ -36,6 +37,7 @@ CHECKS: list[str] = []
 def tt(s: str) -> str:
     """Repo-relative path in \\texttt with break points (no absolute paths in the .tex)."""
     s = s.replace(L + "/", "")
+    s = re.sub(r"slowheat[^/]*", "<arm>", s, flags=re.I)  # anonymity: arm directories carry the method's code name
     for a, b in (("dual-heater-mlp/", "mlp-repo/"), ("dh-uniform-ctrl/", "mlp-repo/"), ("ncp/", "lm-repo/"),
                  ("dh-conc2x2/", "bert-repo/"), ("dh-qwen-f14/", "qwen-repo/"), ("dh-f17/", "qwen-repo/"),
                  ("dh-qwen-decomp/", "qwen-repo/")):
@@ -48,6 +50,8 @@ def tt(s: str) -> str:
 
 def fx(x: float, d: int, sign: bool = False) -> str:
     s = f"{x:+.{d}f}" if sign else f"{x:.{d}f}"
+    if float(s) == 0:
+        s = s.replace("-", "+" if sign else "")
     return s.replace("-", "$-$") if s.startswith("-") else s
 
 
@@ -590,7 +594,7 @@ def e_tables(gen: dict, lora_e: list[list[str]]) -> None:
     table("app_E_LM", "F13 / T3a integrity (LM-410M): mean protected fraction and mean learning-rate scale over the FFN "
           "trackers in the final evaluation record, per arm; for R, the seeds in which R protects the same number of "
           "units as M in every tracker, the same multiset of protection values (atol 1e-4), and the mean overlap of the "
-          "two protected sets. Sources: " + tt(f"{L}/ncp/runs") + "/<run>/<arm>\\_s<seed>/\\{log.jsonl,slowheat\\_state.pt\\}.",
+          "two protected sets. Sources: " + tt(f"{L}/ncp/runs") + "/<run>/<arm>\\_s<seed>/ (log.jsonl and the saved mask state).",
           "tab:E-LM", ["arm", "seeds", "prot. frac.", "lr scale", "same count", "same multiset", "overlap"], e_lm(), [])
     table("app_E_qwen", "Qwen-FT integrity (F14 to F18): seeds, seeds with every arm, boundaries per seed, mean achieved "
           "E of M over all boundaries (target 0.75), seeds where R has the same protected count as M at every boundary, "
@@ -610,6 +614,243 @@ def e_tables(gen: dict, lora_e: list[list[str]]) -> None:
           "tab:E-lora", ["run", "arm", "seeds", "E", "lr scale"], lora_e, [], align="llrrr")
 
 
+# ---------------------------------------------------------------- Appendix C: configs and compute, read from the run files
+def _kv(d: dict, keys: list[str]) -> str:
+    out = []
+    for k in keys:
+        if k in d and d[k] is not None:
+            v = d[k]
+            if isinstance(v, float):
+                v = f"{v:g}"
+            if isinstance(v, list):
+                v = "(" + ", ".join(str(x) for x in v) + ")"
+            out.append(f"{k}={v}")
+    return "; ".join(out).replace("_", "\\_").replace("/", "/\\allowbreak{}")
+
+
+def c_config() -> None:
+    first = lambda pat: sorted(glob.glob(f"{L}/{pat}"))[0]
+    mlp_keys = ["scenario", "hidden_dims", "input_dim", "classes_per_task", "domain_task_count", "epochs_per_task",
+                "batch_size", "learning_rate", "weight_decay", "plasticity_budget", "slow_strength",
+                "optimizer_state_policy", "replay_per_class", "replay_batch_size", "derpp_alpha", "derpp_beta",
+                "train_per_class", "validation_per_class", "test_per_class", "device"]
+    bert_keys = ["model_name", "task_limit", "epochs_per_task", "batch_size", "learning_rate", "warmup_ratio",
+                 "weight_decay", "max_grad_norm", "max_length", "ffn_plasticity_budget", "attention_plasticity_budget",
+                 "plasticity_mask_mode", "slow_strength", "importance_criterion", "importance_decay", "device"]
+    rows = []
+    f = first("dh-uniform-ctrl/results/t3c_random_fixed_mlp/split/seed_*/config.json")
+    rows.append(["MLP-S (F11, T3c)", tt(f), _kv(json.load(open(f)), mlp_keys)])
+    f = first("dh-uniform-ctrl/results/t3c_random_fixed_mlp/permuted/seed_*/config.json")
+    rows.append(["MLP-P (T3c)", tt(f), _kv(json.load(open(f)), mlp_keys)])
+    f = first("dh-conc2x2/results/t3b_bert_random_soft/banking__credit_cards/budget_0.5/seed_*/slowheat_magnitude_soft_b30/protocol.json")
+    rows.append(["BERT soft (F12, T3b)", tt(f), _kv(json.load(open(f))["config"], bert_keys)])
+    f = first("dh-conc2x2/results/confirm_bert_soft30/banking__credit_cards/budget_0.5/seed_*/slowheat_magnitude_soft_b30/protocol.json")
+    rows.append(["BERT soft (F12)", tt(f), _kv(json.load(open(f))["config"], bert_keys)])
+    for arm in ("slowheat_hard", "slowheat_magnitude_hard"):
+        f = first(f"dual-heater-mlp/results/criterion_ablation/seed_*/{arm}/protocol.json")
+        rows.append([f"BERT-crit (R-A/R-B), {'functional' if arm == 'slowheat_hard' else 'magnitude'} arm", tt(f),
+                     _kv(json.load(open(f))["config"], bert_keys)])
+    f = f"{L}/ncp/runs/f13_confirm_ffn_soft30/slowheat_s100/args.json"
+    rows.append(["LM-410M (F13, T3a)", tt(f), _kv(json.load(open(f)), [
+        "plasticity", "slow_strength", "hard", "families", "tokens", "seq_len", "batch_size", "grad_accum", "lr", "wd",
+        "warmup", "clip", "importance_seqs", "max_steps", "eval_seqs", "final_eval_seqs"])])
+    f = f"{L}/dh-qwen-decomp/results/f18_qwen_decomp_4arms/seed700/manifest.json"
+    rows.append(["Qwen-FT (F14 to F18)", tt(f), _kv(json.load(open(f))["protocol"], [
+        "model", "max_length", "batch_size", "steps_per_task", "learning_rate", "targets", "precision",
+        "consolidation_strategy", "evaluation"])])
+    f = first("dual-heater-mlp/results/plasticity_matched/seed_*/manifest.json")
+    rows.append(["Qwen-LoRA (PM, RC)", tt(f), _kv(json.load(open(f))["config"], [
+        "model_name", "tasks", "train_per_class", "eval_per_class", "max_length", "batch_size", "epochs_per_task",
+        "learning_rate", "weight_decay", "max_grad_norm", "rank", "alpha", "slow_strength", "plasticity_budget", "hard",
+        "leak_combination", "device"])])
+    f = f"{L}/dh-qwen-f14/results/3b_confirm/s1000/main/manifest.json"
+    rows.append(["Qwen-LoRA-Gen (3b, 3c)", tt(f), _kv(json.load(open(f))["protocol"], [
+        "model_name", "order", "epochs_per_task", "batch_size", "learning_rate", "weight_decay", "max_grad_norm", "rank",
+        "alpha", "target_modules", "slow_strength", "plasticity_budget", "hard", "max_source_length",
+        "max_target_length", "max_new_tokens", "precision", "metric"])])
+    f = first("dual-heater-mlp/results/replay_selector_confirmation/split_cifar100/*/seed_*/config.json") \
+        if glob.glob(f"{L}/dual-heater-mlp/results/replay_selector_confirmation/split_cifar100/*/seed_*/config.json") else None
+    if f:
+        rows.append(["CIFAR-replay (RD)", tt(f), _kv(json.load(open(f)), mlp_keys)])
+    f = first("dual-heater-mlp/results/penalty_pass2/seed_*.json")
+    pj = json.load(open(f))
+    rows.append(["PEN2", tt(f), _kv({**pj, **pj["penalty_strengths"]}, [
+        "host", "optimizer", "learning_rate", "learning_rate_scale", "mas_multiplier", "ewc_lambda", "si_lambda",
+        "mas_lambda"])])
+    table("app_C_config", "Hyperparameters as recorded in the run files of each confirmatory family (one representative "
+          "file per host; the other seeds of a family differ only in the seed, which the integrity checks of "
+          "Appendix~\\ref{app:E} and the protocol hashes cover). Field names are the code's.", "tab:C-config",
+          ["host (families)", "file", "recorded settings"], rows, [], size="\\scriptsize",
+          align=">{\\raggedright\\arraybackslash}p{0.13\\linewidth}>{\\raggedright\\arraybackslash}p{0.27\\linewidth}"
+                ">{\\raggedright\\arraybackslash}p{0.54\\linewidth}")
+
+
+def c_compute() -> None:
+    rows = []
+
+    def add(fam, host, device, secs, runs, src):
+        rows.append([fam, host, device, str(runs), fx(sum(secs) / 3600, 1), src])
+
+    for fam, d in (("F11", "dh-uniform-ctrl/results/confirm_uniform_control"),
+                   ("T3c split", "dh-uniform-ctrl/results/t3c_random_fixed_mlp/split"),
+                   ("T3c permuted", "dh-uniform-ctrl/results/t3c_random_fixed_mlp/permuted")):
+        secs = []
+        for f in glob.glob(f"{L}/{d}/seed_*/summary.csv"):
+            secs += [float(r["elapsed_seconds"]) for r in csv.DictReader(open(f))]
+        add(fam, "MLP", "CPU", secs, len(secs), "summary.csv elapsed\\_seconds")
+    for fam, d in (("F12", "dh-conc2x2/results/confirm_bert_soft30"), ("T3b", "dh-conc2x2/results/t3b_bert_random_soft")):
+        secs = []
+        for a, b in PAIRS:
+            raw = bert_raw(f"{L}/{d}", a, b)
+            secs += [x["elapsed_seconds"] for s in raw for x in raw[s].values()]
+        dev = json.load(open(sorted(glob.glob(f"{L}/{d}/banking__credit_cards/budget_0.5/seed_*/vanilla/protocol.json"))[0]))["config"]["device"]
+        add(fam, "BERT", dev.upper() if dev == "cpu" else "GPU", secs, len(secs), "raw\\_by\\_seed elapsed\\_seconds")
+    raw = json.load(open(f"{L}/dual-heater-mlp/results/criterion_ablation/diagnostic_summary.json"))["raw_by_seed"]
+    add("R-A/R-B", "BERT", "GPU", [x["elapsed_seconds"] for s in raw for x in raw[s].values()],
+        sum(len(raw[s]) for s in raw), "raw\\_by\\_seed elapsed\\_seconds")
+    for fam, d, arms in (("F13", "ncp/runs/f13_confirm_ffn_soft30", ("slowheat", "uniform")),
+                         ("T3a", "ncp/runs/t3a_confirm_random_vanilla", ("random", "vanilla"))):
+        secs = []
+        for s in range(100, 110):
+            for a in arms:
+                for line in open(f"{L}/{d}/{a}_s{s}/log.jsonl"):
+                    if '"event": "done"' in line:
+                        secs.append(json.loads(line)["secs"])
+        add(fam, "LM-410M", "GPU", secs, len(secs), "log.jsonl done.secs")
+    for fam, (d, *_rest) in QFAM.items():
+        data = qwen_load(d)
+        secs = [a["wall_time_seconds"] for a in data.values()]
+        add(fam, "Qwen-FT", "GPU", secs, len(secs), "manifest wall\\_time\\_seconds")
+    for fam, d in (("PM", "plasticity_matched"), ("RC", "exact_decomposition")):
+        data = lora_load(d)
+        secs = [r["wall_clock_seconds"] for r in data.values()]
+        add(fam, "Qwen-LoRA", "GPU", secs, len(secs), "manifest wall\\_clock\\_seconds")
+    secs = []
+    for f in glob.glob(f"{L}/dh-qwen-f14/results/3b_confirm/s*/*/manifest.json"):
+        secs += [r["wall_clock_seconds"] for r in json.load(open(f))["results"]]
+    add("3b", "Qwen-LoRA-Gen", "GPU", secs, len(secs), "manifest wall\\_clock\\_seconds")
+    secs = [r["wall_clock_seconds"] for f in glob.glob(f"{L}/dh-qwen-f14/results/3c_random_fixed/s*/manifest.json")
+            for r in json.load(open(f))["results"]]
+    add("3c", "Qwen-LoRA-Gen", "GPU", secs, len(secs), "manifest wall\\_clock\\_seconds")
+    secs = []
+    for f in glob.glob(f"{L}/dual-heater-mlp/results/replay_selector_confirmation/split_cifar100/*/seed_*/summary.csv"):
+        secs += [float(r["elapsed_seconds"]) for r in csv.DictReader(open(f))]
+    rd = bool(secs)
+    if rd:
+        add("RD", "CIFAR-replay", "GPU", secs, len(secs), "summary.csv elapsed\\_seconds")
+    secs = [json.load(open(f))["elapsed_seconds"] for f in glob.glob(f"{L}/dual-heater-mlp/results/penalty_pass2/seed_*.json")]
+    add("PEN2", "MLP (SGD)", "CPU", secs, len(secs), "seed json elapsed\\_seconds (whole seed)")
+    total = sum(float(r[4]) for r in rows)
+    table("app_C_compute", "Compute per confirmatory family: the sum, over every arm run of the family, of the wall-clock "
+          "time recorded by the runner in the result files (field in the last column). It excludes calibration and "
+          "exploratory runs, model download, and the time of runs that were killed and restarted. Device as recorded "
+          "in the run config (BERT) or by the runner." + ("" if rd else " RD records no per-run time in the files read "
+          "here and is omitted."), "tab:C-compute",
+          ["family", "host", "device", "arm runs", "hours", "time field"], rows,
+          [["total", "", "", "", fx(total, 1), ""]], align="lllrrl")
+
+
+# ---------------------------------------------------------------- Appendix G: robustness (exploratory BERT runs)
+def _bert_dir(root: str) -> dict:
+    out = {}
+    for f in sorted(glob.glob(f"{root}/budget_*/diagnostic_summary.json")):
+        out[f.split("/")[-2].replace("budget_", "")] = json.load(open(f))["raw_by_seed"]
+    return out
+
+
+def _pp(raw: dict, a: str, b: str, k: str) -> str:
+    d = [100 * (raw[s][a][k] - raw[s][b][k]) for s in sorted(raw)]
+    return fx(st.mean(d), 2, True) + f" ({kpos(d)})"
+
+
+def g_tables() -> None:
+    A = {"V": "vanilla", "R": "slowheat_random_hard", "U": "slowheat_uniform_hard", "M": "slowheat_magnitude_hard"}
+    k = "task1_retention"
+    first = json.load(open(f"{L}/dh-uniform-ctrl/results/uniform_lr_control/diagnostic_summary.json"))["raw_by_seed"]
+    # the first band reproduces the registry entries of the exploratory BERT-hard decomposition
+    check("bh.MR.ret", st.mean(100 * (first[s][A["M"]][k] - first[s][A["R"]][k]) for s in first), 0.006)
+    check("bh.MU.ret", st.mean(100 * (first[s][A["M"]][k] - first[s][A["U"]][k]) for s in first), 0.006)
+    runs = [("0.25 (band 1)", first)] + [(b, r) for b, r in _bert_dir(f"{L}/dh-uniform-ctrl/results/budget_curve").items()]
+    rows = []
+    for lab, raw in runs:
+        means = [fx(100 * st.mean(raw[s][A[x]][k] for s in raw), 2) for x in "VRUM"]
+        rows.append([lab, str(len(raw))] + means
+                    + [_pp(raw, A["U"], A["V"], k), _pp(raw, A["R"], A["U"], k), _pp(raw, A["M"], A["R"], k),
+                       _pp(raw, A["R"], A["V"], k), _pp(raw, A["U"], A["R"], k), _pp(raw, A["M"], A["U"], k)])
+    table("app_G_order", "BERT, hard mask, exploratory: task-1 retention (\\%) per arm and the decomposition in both "
+          "orders, in pp with the seeds in favour of the first arm. Order 1 (as in Table~\\ref{tab:1}): plasticity "
+          "U $-$ V, shape R $-$ U, selection M $-$ R. Order 2 (random set before uniform): R $-$ V, U $-$ R, M $-$ U. "
+          "Both orders sum to M $-$ V. Budget = fraction of plastic units (0.1 protects 90\\%). Band 1: seeds "
+          "13.000.003+ (" + tt(f"{L}/dh-uniform-ctrl/results/uniform_lr_control") + "); other rows: budget curve, seeds "
+          "13.500.003+ (" + tt(f"{L}/dh-uniform-ctrl/results/budget_curve") + "/budget\\_<b>/diagnostic\\_summary.json).",
+          "tab:G-order", ["budget", "n", "V", "R", "U", "M", "U $-$ V", "R $-$ U", "M $-$ R", "R $-$ V", "U $-$ R",
+                          "M $-$ U"], rows, [], size="\\scriptsize")
+    rows = []
+    hard = _bert_dir(f"{L}/dh-uniform-ctrl/results/budget_curve")
+    soft = _bert_dir(f"{L}/dh-conc2x2/results/soft_2x2")
+    for b in sorted(soft):
+        raw = soft[b]
+        r = [b, str(len(raw))]
+        for beta in ("3", "30"):
+            m, u = f"slowheat_magnitude_soft_b{beta}", f"slowheat_uniform_soft_b{beta}"
+            r += [_pp(raw, m, u, k), _pp(raw, m, u, "final_average_accuracy")]
+        h = hard.get(b)
+        r += [_pp(h, A["M"], A["U"], k), _pp(h, A["M"], A["U"], "final_average_accuracy")] if h else ["", ""]
+        rows.append(r)
+    table("app_G_beta", "BERT, exploratory: M $-$ U (pp, seeds in favour) on task-1 retention and FAA at four budgets, "
+          "for the soft mask at strength beta = 3 and beta = 30 (seeds 14.000.003+, " + tt(f"{L}/dh-conc2x2/results/soft_2x2")
+          + ") and for the hard mask (budget curve above). U is matched to each arm's own mean factor.", "tab:G-beta",
+          ["budget", "n", "soft 3: ret.", "soft 3: FAA", "soft 30: ret.", "soft 30: FAA", "hard: ret.", "hard: FAA"],
+          rows, [], size="\\scriptsize")
+
+
+# ---------------------------------------------------------------- Appendix H: penalty plasticity (mechanism-only passes)
+def h_tables() -> None:
+    R = f"{L}/dual-heater-mlp/results"
+    mn = json.load(open(f"{R}/penalty_pass1/pass1_summary.json"))
+    cf = json.load(open(f"{R}/penalty_pass1_cifar/aggregate.json"))
+    cfa = {a["arm"]: a for a in cf["arms"]}
+    rows = []
+    for arm in ("ewc", "si", "mas"):
+        m, c = mn["per_arm"][arm], cfa[arm]
+        rows.append([arm.upper(), fx(m["E_mean"], 4), fx(m["E_stdev_between_seeds"], 4), fx(m["direction_cosine_mean"], 4),
+                     str(m["seeds"]), fx(c["E_mean"], 4), fx(c["E_stdev"], 4), f"{c['above_one']}/{c['n_seeds']}",
+                     fx(c["direction_cosine_mean"], 4), fx(c["direction_cosine_min"], 4)])
+    strengths = ", ".join(k.replace("_", "\\_") + f" {v:g}" for k, v in mn["penalty_strengths"].items())
+    table("app_H_pass1", "Pass 1 under AdamW, published strengths (" + strengths + "): E = norm ratio of the "
+          "penalised update to the vanilla update from the same state, with the cosine between them; 12 seeds per host. "
+          "Left: Split-MNIST MLP (256, 128); right: Split-CIFAR-100 MLP (1024, 512). No accuracy endpoint was read in "
+          "this pass. Sources: " + tt(f"{R}/penalty_pass1") + "/pass1\\_summary.json, " + tt(f"{R}/penalty_pass1_cifar")
+          + "/aggregate.json.", "tab:H-pass1",
+          ["arm", "E MNIST", "sd", "cos", "seeds", "E CIFAR", "sd", "$>$1", "cos", "min cos"], rows, [], align="lrrrrrrrrr")
+    sg = json.load(open(f"{R}/sgd_plasticity/aggregate.json"))
+    rows = []
+    for lr in sg["axis"]:
+        for a in sg["by_learning_rate"][str(lr)]:
+            div = a["divergent"]
+            rows.append([f"{lr:g}", a["arm"].upper(), "diverged" if div else fx(a["E_mean"], 4),
+                         "" if div else fx(a["E_stdev"], 4), f"{a['below_one']}/{a['n_seeds']}", f"{a['p_exact']:.2g}",
+                         str(a["n_non_finite"]), fx(a["direction_cosine"], 4)])
+    table("app_H_sgd", "Pass L2: the same measurement under plain SGD (no momentum, no weight decay) on Split-MNIST, "
+          "three learning rates, published strengths, 12 seeds per cell: mean E, its sd between seeds, seeds with "
+          "E $<$ 1, exact sign-test p, non-finite samples and mean cosine. Source: " + tt(f"{R}/sgd_plasticity")
+          + "/aggregate.json.", "tab:H-sgd", ["lr", "arm", "E", "sd", "E $<$ 1", "p", "non-finite", "cos"], rows, [],
+          align="llrrrrrr")
+    lw = json.load(open(f"{R}/lambda_sweep/aggregate.json"))
+    rows = []
+    for arm, cells in lw["power"].items():
+        for mult, c in sorted(cells.items(), key=lambda kv: float(kv[0])):
+            rows.append([arm.upper(), f"{float(mult):g}x", "--" if c["mean_e"] is None else (fx(c["mean_e"], 4) if abs(c["mean_e"]) < 100
+                                                                         else f"{c['mean_e']:.2e}"),
+                         f"{c['n_divergent']}/{c['n']}", f"{c['n_with_power']}/{c['n']}"])
+    table("app_H_lambda", f"Pass L3: E under plain SGD (lr 3e-3) as the penalty strength is multiplied by 1 to 100 over "
+          f"the published value, 10 seeds per cell; a seed has power when E $\\le$ {lw['power_threshold']:g} (threshold "
+          "declared before the run); ``--'' = every seed diverged. Only MAS reaches the threshold without diverging, "
+          "at 30x and 100x; pass 2 uses MAS at 30x with the control's learning rate scaled by that cell's E. Source: "
+          + tt(f"{R}/lambda_sweep") + "/aggregate.json.", "tab:H-lambda",
+          ["arm", "strength", "E", "diverged", "with power"], rows, [], align="llrrr")
+
+
 def main(argv: list[str]) -> int:
     d_f11()
     d_t3c()
@@ -625,6 +866,10 @@ def main(argv: list[str]) -> int:
     d_pen2()
     k_selector()
     e_tables(gen, lora_e)
+    c_config()
+    c_compute()
+    g_tables()
+    h_tables()
     OUT.mkdir(parents=True, exist_ok=True)
     differ = []
     for name, text in TABLES.items():
