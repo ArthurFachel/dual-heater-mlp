@@ -12,7 +12,7 @@ For a hidden unit i with pre-activation $z_i$ we consider two criteria, both nor
 & u_{\mathrm{norm},i} = u_i / (\operatorname{mean}_j u_j + \epsilon)
 \end{align*}
 
-The functional score is a first-order estimate of the loss change from removing the unit. It is invariant to the rescaling that leaves a positively homogeneous unit's function unchanged (incoming weights times c, outgoing times 1/c), and a dead ReLU receives zero utility. It needs an activation-gradient hook; the magnitude score needs only a forward hook. During a task the layer keeps an online mean followed by an EMA of $u_{\mathrm{norm}}$. Section~\ref{sec:5.5} compares the two criteria under matched capacity and finds them equivalent, so the cheaper one is a valid default. \todo{Per-setting criterion in Table 2 / Appendix C.}
+The functional score estimates, to first order, how much the loss would change if the unit's contribution were removed: for a small perturbation of that unit's output, the change in loss is $|z_i\,\partial L/\partial z_i|$. The estimate is local and one-sided. It is exact only in the limit of a vanishing perturbation, it ignores terms of second order and higher, and it measures sensitivity rather than the effect of actually deleting the unit, which a masked learner does not do. Taking the absolute value keeps the size of the effect and discards its direction, which is what a ranking needs. We average it over samples within a task, where the samples are the minibatches seen so far, and Sections~\ref{sec:2.2} and \ref{sec:5.5} report what the ranking does with it. For a positively homogeneous unit it is invariant to the rescaling that leaves the unit's function unchanged (incoming weights times c, outgoing times 1/c), and a dead ReLU receives zero utility. It needs an activation-gradient hook; the magnitude score needs only a forward hook. During a task the layer keeps an online mean followed by an EMA of $u_{\mathrm{norm}}$. Section~\ref{sec:5.5} compares the two criteria under matched capacity and finds them equivalent, so the cheaper one is a valid default; the appendix reports which criterion each setting used.
 
 \subsection{Consolidation under a capacity budget}\label{sec:2.2}
 
@@ -39,7 +39,7 @@ For a weight $W_l[i,j]$ the factor combines the output unit of layer l with the 
 M_l[i, j] = \min(m_l[i], m_{l-1}[j]),
 \end{equation*}
 
-so an important unit protects both its incoming row and its outgoing column. In a transformer FFN one unit is a row of the up-projection (and its bias) plus the matching column of the down-projection. Attention, embeddings and normalization layers are left unprotected unless stated (Table 2). Under LoRA, our ``exact'' variant freezes the down-projection A and applies the factor to the rows of B; Section~\ref{sec:5.4} shows that the freeze, not the row mask, carries the effect.
+so an important unit protects both its incoming row and its outgoing column. In a transformer FFN one unit is a row of the up-projection (and its bias) plus the matching column of the down-projection. Attention, embeddings and normalization layers are left unprotected unless stated (Table 2). Under LoRA, our masked variant freezes the down-projection A and applies the factor to the rows of B; Section~\ref{sec:5.4} shows that the freeze, not the row mask, carries the effect.
 
 \subsection{Masking the update, not the gradient}\label{sec:2.4}
 

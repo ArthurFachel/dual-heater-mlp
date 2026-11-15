@@ -85,6 +85,20 @@ def _f18_like(prefix: str) -> list[tuple[str, str, str]]:
 
 fam("F18", f"{L}/dh-qwen-decomp/results/f18_qwen_decomp_4arms/analysis_preregistered.txt", _f18_like("f18"))
 
+# ------------------------------------------- POOL (pooled selection replications, Qwen-FT)
+_POOL = f"{L}/dh-paper/article/icml/pooled_selection.txt"
+_pool: list[tuple[str, str, str]] = [
+    ("pool.fixed", r"POOL fixed n_seeds " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "c"),
+    ("pool.fixed.rand", r"POOL fixed .*?random_pp " + V + r" random_lo_pp " + LO + r" random_hi_pp " + HI, "c"),
+    ("pool.het", r"POOL fixed .*?q " + V + r" df " + K + r" p " + P, "c"),
+    ("pool.i2", r"POOL fixed .*?i2 " + V, "c"),
+    ("pool.all", r"POOL all n_seeds " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "c"),
+]
+for _s in ("first", "second", "third", "fourth"):
+    _pool.append((f"pool.study.{_s}.retm", r"STUDY " + _s + r" .*?ret_m_pct " + V, "c"))
+    _pool.append((f"pool.study.{_s}.retr", r"STUDY " + _s + r" .*?ret_r_pct " + V, "c"))
+fam("POOL", _POOL, _pool)
+
 # ---------------------------------------------------------------- T3a (LM-410M, F13 band)
 _T3A = f"{L}/ncp/runs/t3a_confirm_random_vanilla/analysis_preregistered.txt"
 _LM_TAIL = r" nat " + CI95 + r" sd \S+ p " + P + r" lower in first arm " + KN

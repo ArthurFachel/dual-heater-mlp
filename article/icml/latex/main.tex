@@ -34,7 +34,7 @@
 \input{sections/06_case_study}
 \input{sections/07_negative_related_limits}
 \section*{Impact Statement}
-This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal consequences of our work, none which we feel must be specifically highlighted here.
+Continued training on new data is how deployed models are kept current, and any method that protects old parameters also makes the model harder to change. Two consequences of this work deserve attention. First, protection cannot tell knowledge worth keeping from content we would rather revise or forget: preserving a set of parameters preserves whatever is in it, including outdated or harmful material, so a protection mechanism is not by itself a safeguard. Second, our measurements show that a substantial part of the retention a masking method reports can come from updating less, which means improvements in retention should be read alongside what the model gave up in acquiring the new task. The controls and the decomposition we release are meant as an audit tool for such claims, not as a claim to a better method. We see no aspect of this work that is specific to a sensitive application domain.
 \bibliography{refs}
 \bibliographystyle{icml2026}
 \newpage

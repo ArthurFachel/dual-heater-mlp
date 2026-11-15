@@ -1,0 +1,6 @@
+STUDY first n 10 kind redrawn mean_pp 4.10 sd_pp 4.88 lo_pp 0.61 hi_pp 7.59 fav 9 ret_m_pct 7.93 ret_r_pct 3.83
+STUDY second n 10 kind fixed mean_pp 1.50 sd_pp 2.20 lo_pp -0.07 hi_pp 3.07 fav 8 ret_m_pct 4.80 ret_r_pct 3.30
+STUDY third n 20 kind fixed mean_pp 5.25 sd_pp 4.28 lo_pp 3.25 hi_pp 7.25 fav 19 ret_m_pct 8.50 ret_r_pct 3.25
+STUDY fourth n 12 kind fixed mean_pp 4.25 sd_pp 3.06 lo_pp 2.31 hi_pp 6.19 fav 11 ret_m_pct 7.28 ret_r_pct 3.03
+POOL fixed n_seeds 42 mean_pp 3.22 lo_pp 2.29 hi_pp 4.15 random_pp 3.60 random_lo_pp 1.27 random_hi_pp 5.92 q 11.96 df 2 p 0.003 i2 83
+POOL all n_seeds 52 mean_pp 3.29 lo_pp 2.40 hi_pp 4.18 random_pp 3.68 q 12.26 df 3 p 0.007 i2 76
