@@ -31,6 +31,8 @@ All controls run in the same process, on the same seed, data order and device as
 \item \textbf{M (method).}
 \end{itemize}
 
+Does matching the mean factor match the amount of learning? We measured it on the Split-MNIST rows. At sampled steps a probe records the update an arm applies and the update a plain optimizer step would have applied from the same parameters, state and gradients, with weight decay counted in both, and reports their norm ratio and their direction cosine. Over three seeds and ninety-six sampled steps, the masked arm and the uniform control were matched on the mean factor (0.507 against 0.496; paired difference 0.011, sd 0.023) and nearly matched on the norm of the applied update (0.484 against 0.505; paired difference -0.021, sd 0.074, whose sign flips across seeds). The mean factor tracks the size of the update closely here, with a correlation of 0.96 for the masked arm. The direction is where the two differ: the uniform control is a near-pure rescale of the native step (cosine 0.989), while a per-unit mask rotates it (0.773 for the masked arm and 0.769 for the random mask). The control therefore matches the amount of plasticity but not the direction of the update, and the plasticity term of Section~\ref{sec:3.3} is a difference in amount that also carries a change of direction. The rotation is generic to per-unit masks, so the selection contrast, masked against random, has it on both sides; that is the one contrast this measurement leaves untouched. This measurement is exploratory: one host, three seeds.
+
 \subsection{The decomposition}\label{sec:3.3}
 
 On paired seeds,

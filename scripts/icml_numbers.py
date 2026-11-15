@@ -101,6 +101,21 @@ fam("POOL", _POOL, _pool)
 
 # ------------------------------------------- CRIT (criterion ablation, paired intervals)
 _CRIT = f"{L}/dh-paper/docs/results/criterion_ablation_intervals.txt"
+fam("NORM", f"{L}/dh-paper/article/icml/masked_update_norms.txt", [
+    (f"norm.{_a}.esup", rf"NORM arm {_a} n " + NN + r" esup " + V, "E") for _a in ("M", "U", "R")
+] + [
+    (f"norm.{_a}.ratio", rf"NORM arm {_a} .*?esup \S+ ratio " + V, "E") for _a in ("M", "U", "R")
+] + [
+    (f"norm.{_a}.cos", rf"NORM arm {_a} .*?ratio \S+ cos " + V, "E") for _a in ("M", "U", "R")
+] + [
+    (f"norm.{_a}.corr", rf"NORM arm {_a} .*?cos \S+ corr " + V, "E") for _a in ("M", "U", "R")
+] + [
+    ("norm.paired.esup", r"NORM paired n " + NN + r" esup_diff " + V, "E"),
+    ("norm.paired.esup.sd", r"NORM paired .*?esup_sd " + V, "E"),
+    ("norm.paired.ratio", r"NORM paired .*?ratio_diff " + V, "E"),
+    ("norm.paired.ratio.sd", r"NORM paired .*?ratio_sd " + V, "E"),
+])
+
 fam("CRIT", _CRIT, [
     ("crit.MR", r"CRIT mag_minus_random n " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "C"),
     ("crit.FM", r"CRIT func_minus_mag n " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "C"),
