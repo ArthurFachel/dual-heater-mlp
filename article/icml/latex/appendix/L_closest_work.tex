@@ -1,0 +1,25 @@
+\section{Closest work and the controls it reports}\label{app:L}
+
+Table~\ref{tab:closest} compares the methods closest to ours on the axes that decide whether a control can separate selection from learning less. ``Plasticity-matched'' means a control that removes the same effective plasticity without choosing which units are protected; a random mask of the same size is a different control and is listed separately. ``Not reported'' means we did not find the item in the paper we read.
+
+\begin{table}[t]
+\caption{The closest importance-based masking and parameter-isolation methods, and the controls each reports.}\label{tab:closest}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.5cm}}
+\toprule
+method & importance criterion & granularity & mask & optimizer state masked & plasticity-matched control / random-mask control \\
+\midrule
+PackNet & magnitude pruning between tasks & weights & hard & not reported & no / no \\
+HAT & learned gates over gradients & weights & hard & no & no (it uses parameter-matched and frozen-layer controls) / no \\
+Piggyback & learned binary gates & weights & hard & no & no / no \\
+UPGD & first-order utility of each weight, from its gradient and value & weights & soft gate & no & no (it compares unconstrained learners and a variant without protection) / no \\
+AWARe & activation saliency & rows of a layer & hard on gradients & not reported & no / yes, random selection at the same protected ratio \\
+SPARS & stability-plasticity score & regions & not reported & no & no / no \\
+Random masks for LoRA & gradient attribution compared with random rows & rows of the LoRA up-projection & hard & no & no / yes, matched in density by construction \\
+LoRA-FA & structural choice, no score & whole matrices & hard freeze & no & no / no \\
+\textbf{This paper} & \textbf{first-order utility or activation magnitude per unit} & \textbf{hidden units: a row of the up-projection with the matching column of the down-projection} & \textbf{hard or soft} & \textbf{yes, update and state} & \textbf{yes, the uniform scale with the same mean factor / yes, the same shape on random units} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two of these controls deserve a comment. A random selection at the same protected ratio, as used by AWARe, is a strong control against the unconstrained learner but not against a matched reduction of plasticity: on our BERT host with a hard budget, a random mask of the same size is worse than the uniform scale by 5.93~pp of retention, so selection measured against it is overstated. A parameter-matched control, as used by HAT, matches capacity rather than the size of the update, which is a different quantity under an adaptive optimizer. UPGD is the only method in this table that reports plasticity and forgetting as separate metrics; it does not pair that with a matched uniform control, and when we applied our decomposition to it in the Split-MNIST host, its selection term was a null bounded inside $\pm$0.5~pp (Section~\ref{sec:5.4}).
