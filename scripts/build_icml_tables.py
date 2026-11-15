@@ -76,29 +76,30 @@ def refuted(e: dict) -> bool:
 
 
 # ---------------------------------------------------------------- Table 1 cells (markdown-like intermediate)
+# One value per cell, from the run in which the row's terms share seeds. Bold = the pre-registered
+# primary comparison of that run. No run labels, seed counts or status tags in the cells: those live
+# in the internal registry, not in the paper.
+def ci(e: dict, d: int = 2) -> str:
+    """'+1.59 [+1.11, +2.06]'"""
+    return f"{f(e['value'], d)} [{f(e['lo'], d)}, {f(e['hi'], d)}]"
+
+
 def mlp_s_row(r: Reg, host: str, label: str) -> list[str]:
-    uv, ru, mr = r.get(f"t3c.UB.{host}"), r.get(f"t3c.RU.{host}"), r.get(f"t3c.MR.{host}")
-    mu11, mu3c = r.get(f"f11.MU.{host}"), r.get(f"t3c.MU.{host}")
-    return [label, f"{full(uv)} S", f"{full(ru)} S", bold(f"{full(mr)} C"),
-            note(bold(f"{full(mu11)} C"), "F11") + "; " + note(f"{f(mu3c['value'])} S", "T3c")]
+    uv, ru, mr, mu = (r.get(f"t3c.{c}.{host}") for c in ("UB", "RU", "MR", "MU"))
+    return [label, ci(uv), ci(ru), bold(ci(mr)), ci(mu)]
 
 
 def mlp_p_row(r: Reg) -> list[str]:
     uv, ru, mr, mu = (r.get(f"t3c.{c}.mlpp") for c in ("UB", "RU", "MR", "MU"))
-    f8 = r.get("f8.HU")
-    return ["MLP-P, hard (FAA, pp)", f"{full(uv)} S", f"{full(ru)} S", bold(f"{full(mr)} C"),
-            note(f"{full(mu)} S", "T3c") + "; " + note(f"{f(f8['value'])} E", "F8")]
+    return ["MLP-P, hard (FAA, pp)", ci(uv), ci(ru), bold(ci(mr)), ci(mu)]
 
 
 def bert_hard_row(r: Reg) -> list[str]:
-    # derived: U - V = mean ret(U) - mean ret(V), in pp (A_registry "BERT U - V (derived)")
+    # derived: U - V = mean ret(U) - mean ret(V), in pp; R - U = -(U - R)
     uv = (r.get("bh.ret.U")["value"] - r.get("bh.ret.V")["value"]) * 100
-    # derived: R - U = -(U - R); seeds favouring R = n - (seeds favouring U)
     ur = r.get("bh.UR.ret")
     mr, mu = r.get("bh.MR.ret"), r.get("bh.MU.ret")
-    return ["BERT, hard (T1 retention, pp)", f"{f(uv)} E",
-            f"{bold(f(-ur['value']))}, {ur['n'] - ur['k']}/{ur['n']} E",
-            f"{f(mr['value'])}, {mr['k']}/{mr['n']} E", f"{f(mu['value'])}, {mu['k']}/{mu['n']} E"]
+    return ["BERT, hard (T1 retention, pp), exploratory", f(uv), f(-ur["value"]), f(mr["value"]), f(mu["value"])]
 
 
 def _range(r: Reg, pat: str) -> tuple[str, str, list[dict]]:
@@ -107,85 +108,44 @@ def _range(r: Reg, pat: str) -> tuple[str, str, list[dict]]:
     return f(min(vs)), f(max(vs)), es
 
 
-def _krange(es: list[dict]) -> str:
-    ks = sorted({e["k"] for e in es})
-    n = es[0]["n"]
-    return f"{ks[0]}/{n}" if len(ks) == 1 else f"{ks[0]}-{ks[-1]}/{n}"
-
-
-def _confirmed(es: list[dict]) -> str:
-    # derived: number of pairs with p_Holm < alpha
-    return f"{sum(e['p_holm'] < ALPHA for e in es)}/{len(es)}"
-
-
 def bert_soft_row(r: Reg) -> list[str]:
     uv_lo, uv_hi, _ = _range(r, "t3b.UV.ret.{}")
     ru_lo, ru_hi, _ = _range(r, "t3b.RU.ret.{}")
-    mr_lo, mr_hi, mr = _range(r, "t3b.MR.{}")
+    mr_lo, mr_hi, _ = _range(r, "t3b.MR.{}")
     mu_lo, mu_hi, _ = _range(r, "t3b.MU.ret.{}")
-    f12_lo, f12_hi, f12 = _range(r, "f12.MU.{}")
-    return ["BERT, soft (T1 retention, pp), 5 pairs",
-            f"{uv_lo} to {uv_hi} S", f"{ru_lo} to {ru_hi} S",
-            note(bold(f"{mr_lo} to {mr_hi}, {_krange(mr)} per pair, C ({_confirmed(mr)})"), "T3b"),
-            note(f"{mu_lo} to {mu_hi} S", "T3b") + "; "
-            + note(bold(f"{f12_lo} to {f12_hi}, {_krange(f12)} per pair, C ({_confirmed(f12)})"), "F12")]
+    return ["BERT, soft (T1 retention, pp), range over 5 domain pairs",
+            f"{uv_lo} to {uv_hi}", f"{ru_lo} to {ru_hi}", bold(f"{mr_lo} to {mr_hi}"), f"{mu_lo} to {mu_hi}"]
 
 
 def lm_row(r: Reg) -> list[str]:
     uv, ru, mr = r.get("t3a.UV", neg=True), r.get("t3a.RU", neg=True), r.get("t3a.MR", neg=True)
-    f3 = r.get("f3.RU", neg=True)
     mu = r.get("f13.MU", neg=True)
-    return ["LM-410M, soft (MiniPile loss, nats)",
-            note(f"{full(uv, 5)} S", "T3a"),
-            note(f"{full(ru, 5)} S", "T3a") + "; " + note(f"{f(f3['value'], 5)}, {f3['k']}/{f3['n']} E", "F3"),
-            note(bold(f"{full(mr, 5)} C"), "T3a"),
-            bold(f"{full(mu, 5)} C")]
+    return ["LM-410M, soft (MiniPile loss, nats)", ci(uv, 5), ci(ru, 5), bold(ci(mr, 5)), bold(ci(mu, 5))]
 
 
 def qwen_ft_row(r: Reg) -> list[str]:
     uv, ru, mr, mu = (r.get(f"f18.{c}.ret") for c in ("UV", "RU", "MR", "MU"))
-    f15, f16, f17, f14 = r.get("f15.MRp.ret"), r.get("f16.MR.ret"), r.get("f17.MR.ret"), r.get("f14.MU.ret")
-
-    def short_c(e, lab):
-        return note(f"{f(e['value'])} C" + (", REFUTED" if refuted(e) else ""), lab)
-
-    return ["Qwen-FT, hard (T1 retention, pp)", note(f"{full(uv)} S", "F18"), note(f"{full(ru)} S", "F18"),
-            "; ".join([note(bold(f"{full(mr)} C"), "F18, fixed R"), short_c(f15, "F15, re-drawn R"),
-                       short_c(f16, "F16"), short_c(f17, f"F17, {f17['n']} seeds")]),
-            note(f"{full(mu)} S", "F18") + "; " + note(bold(f"{full(f14)} C"), "F14")]
+    return ["Qwen-FT, hard (T1 retention, pp)", ci(uv), ci(ru), bold(ci(mr)), ci(mu)]
 
 
 def qwen_lora_row(r: Reg) -> list[str]:
-    # derived: U - V FAA = FAA(lr_control) - FAA(vanilla) from PM absolutes, in pp
+    # derived: U - V FAA = FAA(lr control) - FAA(vanilla), in pp
     uv = (r.get("pm.abs.L.faa")["value"] - r.get("pm.abs.V.faa")["value"]) * 100
     fl = r.get("pm.FL.faa", scale=100)
-    fl_favour = fl["n"] - fl["k"]  # derived: source prints "0-/10+" (first count = seeds against frozen A)
     ef = r.get("rc.EF.faa", scale=100)
-    return ["Qwen-LoRA (FAA, pp)", f"{f(uv)} c",
-            note(bold(f"{f(fl['value'])}, {fl_favour}/{fl['n']} C"), "frozen A vs matched lr"),
-            note(f"{f(ef['value'])}, {ef['k']}/{ef['n'] - ef['k']} C" + (", null" if refuted(ef) else ""),
-                 "exact vs frozen A"),
-            "n/a"]
+    return ["Qwen-LoRA (FAA, pp)", f(uv), bold(f(fl["value"])), bold(f(ef["value"])), "--"]
 
 
 def qwen_gen_row(r: Reg) -> list[str]:
     ap = 100.0  # AP fraction -> pp
-    uve, uvf = r.get("3b.UV.exact", scale=ap), r.get("3b.UV.frozen", scale=ap)
+    uve = r.get("3b.UV.exact", scale=ap)
     ru, mr, mu = r.get("3c.S1", scale=ap), r.get("3c.MR", scale=ap), r.get("3b.S1.exact", scale=ap)
-    null = ""
-    if refuted(mr):
-        bound = max(abs(mr["lo"]), abs(mr["hi"]))
-        null = ", null bounded within 1 pp" if bound < 1.0 else ", null"
-    return ["Qwen-LoRA-Gen (AP, pp)",
-            note(bold(f"{full(uve)} C"), "E of exact") + "; " + note(bold(f"{full(uvf)} C"), "E of frozen A"),
-            note(f"{full(ru)} S", "random_fixed vs lr matched to exact"),
-            note(bold(f"{full(mr)} C{null}"), "exact vs random_fixed"),
-            note(f"{full(mu)} S", "exact vs its matched lr")]
+    return ["Qwen-LoRA-Gen (AP, pp)", bold(ci(uve)), ci(ru), bold(ci(mr)), ci(mu)]
 
 
 def table1_rows(r: Reg) -> list[list[str]]:
     return [mlp_s_row(r, "derpp", "MLP-S + DER++ (FAA, pp)"),
-            mlp_s_row(r, "replay_calibrated", "MLP-S + replay calibrated"),
+            mlp_s_row(r, "replay_calibrated", "MLP-S + calibrated replay"),
             mlp_s_row(r, "replay", "MLP-S + replay"),
             mlp_s_row(r, "er_ace", "MLP-S + ER-ACE"),
             mlp_p_row(r), bert_hard_row(r), bert_soft_row(r), lm_row(r), qwen_ft_row(r), qwen_lora_row(r),
@@ -208,11 +168,11 @@ def render_table1(rows: list[list[str]]) -> str:
     out = [
         "% Table 1 (Section 5.2). GENERATED by scripts/build_icml_tables.py from article/icml/numbers.json.",
         "% Do not edit by hand: change the source analysis file, rerun scripts/icml_numbers.py, then this builder.",
-        "% Tags: C confirmatory primary, S pre-registered secondary, c secondary/derived, E exploratory.",
-        "% Derived cells (arithmetic on registry entries): BERT hard U - V and R - U; BERT soft ranges and",
-        "% confirmed-pair counts; Qwen-LoRA U - V and the 10/10 count of the shape cell. LM row: nats negated",
+        "% Bold = pre-registered primary comparison of the run the row comes from.",
+        "% Derived cells (arithmetic on registry entries): BERT hard U - V and R - U; BERT soft ranges;",
+        "% Qwen-LoRA U - V. LM row: nats negated",
         "% (positive = better); 3b/3c/PM/RC fractions x100 (pp).",
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}*{4}{>{\raggedright\arraybackslash}p{3.4cm}}@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}*{4}{>{\raggedright\arraybackslash}p{2.9cm}}@{}}",
         r"\toprule",
         " & ".join(to_tex(h) for h in HEADER) + r" \\",
         r"\midrule",

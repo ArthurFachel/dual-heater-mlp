@@ -9,12 +9,12 @@ We list every pre-registered or decisive result that went against the method, in
 \toprule
 result & host & status & reading \\
 \midrule
-exact - \texttt{frozen\_\allowbreak{}A} = -0.0092 forgetting, 5+/5-, p = 1.000 & Qwen-LoRA & C, null & the mask adds nothing to LoRA-FA; 1.8x slower \\
+row mask on top of frozen A: -0.0092 forgetting, 5+/5- & Qwen-LoRA & C, null & the mask adds nothing to LoRA-FA and is 1.8x slower \\
 original ``confirmed'' exact - lr control was matched on the wrong surface & Qwen-LoRA & C, invalidated & E 0.532 vs 0.850 (Section~\ref{sec:6.1}) \\
-M - R(fixed) = +1.50 pp [-0.07, +3.07], p = 0.060 & Qwen-FT & C, REFUTED & selection under a hard mask is not robust across seed bands; a 20-seed re-run (F17) confirmed at +5.25 pp, and F16 stays refuted \\
+M - R(fixed) = +1.50 pp [-0.07, +3.07], p = 0.060 & Qwen-FT & C, REFUTED & one of four replications; a larger, power-sized replication confirmed at +5.25 pp, and this one stays refuted \\
 gradient term of the importance criterion: $|z\,\partial L/\partial z| - |z|$ = -0.17 pp, 5+/5- & BERT & C, null (Section~\ref{sec:5.5}) & the expensive part of the criterion buys nothing \\
-exact - \texttt{random\_\allowbreak{}fixed} on the generative stream = +0.06 pp AP [-0.14, +0.27], 5/10 & Qwen-LoRA-Gen & C, null bounded within 1 pp & selection of B rows adds nothing on the second stream either \\
-our mask on DER++ under representative replay memory: -0.61 pp FAA, 1/20, $p_{\mathrm{Holm}}$ 8.0e-5; the pre-registered sign inversion between selectors did not replicate (high-loss: +0.20 pp, $p_{\mathrm{Holm}}$ 0.115) & CIFAR-replay & C, failed (RD) & with a good replay selector our mask costs accuracy \\
+masked LoRA arm vs fixed random rows on the generative stream: +0.06 pp AP [-0.14, +0.27], 5/10 & Qwen-LoRA-Gen & C, null bounded within 1 pp & selection of B rows adds nothing on the second stream either \\
+our mask on DER++ under representative replay memory: -0.61 pp FAA, 1/20, $p_{\mathrm{Holm}}$ 8.0e-5; the pre-registered sign inversion between selectors did not replicate (high-loss: +0.20 pp, $p_{\mathrm{Holm}}$ 0.115) & CIFAR-replay & C, failed & with a good replay selector our mask costs accuracy \\
 \method{} + ER-ACE FAA 0.7083 $<$ ER-ACE 0.7109 & MLP-S & c & the uniform reduction costs ER-ACE more than selection gives back \\
 mask timing pilot: freezing the mask after 1 or 3 boundaries, -1.31 and -1.30 pp FAA; head warm-up -2.90 pp & Qwen-FT & E, negative & none of the timing variants helps \\
 UPGD through the three terms: M - R(fixed) = -0.24 pp FAA [-0.37, -0.11], 2/20 & MLP-S & C, REFUTED (null bounded within $\pm$0.5 pp) & UPGD's factor stays near one half, a uniform half step in this host (Section~\ref{sec:5.4}) \\
@@ -37,17 +37,17 @@ The hard mask also trades: on Split-CIFAR-100 with an MLP, against the soft mask
 
 \textbf{Parameter-efficient CL.} LoRA-FA \citep{zhang2023lorafa} freezes the LoRA down-projection for memory; LoRA-Null \citep{lora_null} reuses it for knowledge preservation. O-LoRA and InfLoRA \citep{olora,inflora} constrain adapter subspaces. Our Section~\ref{sec:6.1} finds that, on our host, the whole retention gain of a masked LoRA comes from the LoRA-FA freeze.
 
-\textbf{Pre-registration in ML.} Writing a study's question, arms, endpoint and decision rule down before running it separates a hypothesis from a result, and a workshop series has proposed it as a habit for machine learning \citep{prereg_workshop}. We followed it in every confirmatory family here: the protocol file was committed before the first seed, with the commit recorded in Section~\ref{sec:4.3} and Appendix~\ref{app:A}.
+\textbf{Pre-registration in ML.} Writing a study's question, arms, endpoint and decision rule down before running it separates a hypothesis from a result, and a workshop series has proposed it as a habit for machine learning \citep{prereg_workshop}. We followed it in every confirmatory study here (Section~\ref{sec:4.2}).
 
 \section{Limitations}\label{sec:9}
 
 \begin{itemize}
 \item \textbf{Scale.} The largest model is 0.5B parameters. Full fine-tuning (Qwen-FT) was tested only on classification; generation was tested only under LoRA (SuperNI-15, 1 epoch per task).
 \item \textbf{One dataset per host}, few task sequences, short training (125 steps in LM-410M; 120 steps per task in Qwen).
-\item \textbf{Floors.} Qwen-FT retention is 4.8 to 9.0\% absolute in the best arm across the Qwen-FT bands (7.3\% for the hard arm in F18, the band of Table~\ref{tab:1}), and BERT at T = 5 has zero retention (Section~\ref{sec:6.2}). Terms near this floor are compressed toward zero; a shorter sequence would raise retention but change the host, and we did not run it.
-\item \textbf{Mixed bands.} No cell of Table~\ref{tab:1} is unmeasured any more: LM-410M gained its vanilla and random arms, and BERT-soft and Qwen-FT their four-arm runs (T3a, T3b, F18), all confirmatory on shared seeds. One row still mixes evidence: BERT-hard, which is exploratory.
+\item \textbf{Floors.} Qwen-FT retention is 4.8 to 9.0\% absolute in the best arm across the Qwen-FT replications (7.3\% for the hard arm in the replication used in Table~\ref{tab:1}), and BERT at T = 5 has zero retention (Section~\ref{sec:6.2}). Terms near this floor are compressed toward zero; a shorter sequence would raise retention but change the host, and we did not run it.
+\item \textbf{Two weaker rows.} Two rows of Table~\ref{tab:1} do not have all three terms measured on shared seeds: BERT with a hard mask, which is exploratory, and Qwen with LoRA on the classification stream, whose terms come from separate runs.
 \item \textbf{Hyperparameters} (beta = 30, budgets) were chosen in exploratory runs and not tuned per host or per baseline; the controls inherit them.
 \item \textbf{Non-uniqueness.} The order of the decomposition is a choice (Section~\ref{sec:3.3}). The ordering of arms within a host does not depend on it; the size of each term does.
 \item \textbf{Our LoRA-FA} omits the closed-form gradient correction of the original.
-\item \textbf{Devices.} LM-410M and Qwen seeds ran on two GPU models (1080 Ti, Titan Xp); arms of a seed always shared a device.
+\item \textbf{Devices.} LM-410M and Qwen seeds ran on two GPU models (1080 Ti, Titan Xp); arms of a seed shared a device, with the exceptions of Section~\ref{sec:4.1}.
 \end{itemize}

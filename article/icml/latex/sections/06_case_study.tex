@@ -1,17 +1,17 @@
 \section{Case study: two ways a pre-registered pipeline was wrong}\label{sec:6}
 
-Both episodes below happened inside the protocol of Section~\ref{sec:4.2}. Neither was caught by a gate. We report them because the controls in this paper exist to prevent the first, and the second limits how far Table~\ref{tab:1} can be read.
+Both episodes below happened inside the procedure of Section~\ref{sec:4.2}, and no check caught either. We report them because the controls in this paper exist to prevent the first, and the second limits how far Table~\ref{tab:1} can be read.
 
 \subsection{A confirmed result that described conditions that did not exist}\label{sec:6.1}
 
-\textbf{The claim.} On Qwen-LoRA (10 tasks), our masked arm \texttt{exact} against a learning-rate control was pre-registered with the arms matched at E = 0.85. A pre-run check (H1) required E = 0.8500 in every seed. It passed. The primary contrast confirmed: forgetting -0.0921, 9 of 10 seeds, exact sign test p = 0.02148.
+\textbf{The claim.} On Qwen-LoRA (10 tasks), our masked LoRA arm was pre-registered against a learning-rate control, with the arms matched at E = 0.85. A pre-run check required E = 0.8500 in every seed. It passed. The primary contrast confirmed: forgetting -0.0921, 9 of 10 seeds, exact sign test p = 0.02148.
 
-\textbf{What was wrong.} The function computing E averaged the mask only over parameters that carried a \method{} binding. \texttt{exact} also freezes the LoRA down-projection A, 2,555,904 parameters with an update factor of exactly zero, and none of them entered the mean. Measured over the reference trainable surface (Section~\ref{sec:3.1}) the contrast compared E = 0.532 against E = 0.850: 32 points of plasticity removed, in the direction that favors the treated arm. The check verified the metric, and the metric was wrong.
+\textbf{What was wrong.} The function computing E averaged the mask only over parameters that carried a \method{} binding. The masked arm also freezes the LoRA down-projection A, 2,555,904 parameters with an update factor of exactly zero, and none of them entered the mean. Measured over the reference trainable surface (Section~\ref{sec:3.1}) the contrast compared E = 0.532 against E = 0.850: 32 points of plasticity removed, in the direction that favors the treated arm. The check verified the metric, and the metric was wrong.
 
-\textbf{Re-run, matched on the full surface} (protocol d9b57fc, new seed band, 10 seeds). The treatment is now the frozen-A arm alone (LoRA-FA without its closed-form gradient correction); the control scales the learning rate by 0.62246, the fraction of trainable parameters frozen-A keeps. Both arms remove the same plasticity from the same surface, one by freezing and one by step size.
+\textbf{Re-run, matched on the full surface} (pre-registered, 10 new seeds). The treatment is now the frozen-A arm alone (LoRA-FA without its closed-form gradient correction); the control scales the learning rate by 0.62246, the fraction of trainable parameters frozen-A keeps. Both arms remove the same plasticity from the same surface, one by freezing and one by step size.
 
 \begin{table}[t]
-\caption{Re-run matched on the full surface (protocol d9b57fc, 10 seeds).}\label{tab:rerun}
+\caption{Re-run matched on the full surface (10 seeds).}\label{tab:rerun}
 \centering\small
 \resizebox{\columnwidth}{!}{\begin{tabular}{lrrrr}
 \toprule
@@ -24,12 +24,12 @@ frozen A (E = 0.62246) & \textbf{0.3480} & \textbf{0.6267} & 0.895 & \textbf{0.0
 \end{tabular}}
 \end{table}
 
-\texttt{frozen\_\allowbreak{}A} - lr control: forgetting -0.1260 and FAA +9.92 pp, 10/10 seeds on both, $p_{\mathrm{Holm}}$ = 0.0039 (the minimum for n = 10). The verdict survived. See Appendix~\ref{app:J}.
+Against the learning-rate control, freezing A lowers forgetting by 0.1260 and raises FAA by +9.92 pp, in every seed on both endpoints. The verdict survived. See Appendix~\ref{app:J}.
 
-The control that would have found this on day one was a one-line \texttt{requires\_\allowbreak{}grad\_\allowbreak{}(False)} arm. It was not in the design because nobody had separated the two things \texttt{exact} does.
+The control that would have caught this on day one was an arm that only freezes A, one line of code. It was not in the design because nobody had separated the two things the masked arm does.
 
 \subsection{A correct endpoint with no variance}\label{sec:6.2}
 
 The full episode is in Appendix~\ref{app:J}.
 
-This matters for Table~\ref{tab:1} (Section~\ref{sec:5.2}). Qwen-FT retention is measured close to a floor: first-task retention of the best arm is 9.0\% (F14), 7.9\% (F15) and 4.8\% (F16), and in F16 six of ten seeds have the hard arm at or below 3\%. The refuted F16 contrast may be partly a floor effect. We do not use that possibility to reinterpret it.
+This matters for Table~\ref{tab:1} (Section~\ref{sec:5.2}). Qwen-FT retention is measured close to a floor: first-task retention of the best arm ranges from 4.8\% to 9.0\% across the replications, and in the replication that failed, six of ten seeds have the hard arm at or below 3\%. That refuted result may be partly a floor effect. We do not use that possibility to reinterpret it.
