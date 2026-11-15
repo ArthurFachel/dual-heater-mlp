@@ -10,10 +10,10 @@ id & host & contrast(s) & seeds & protocol commit \\
 F11 & MLP-S & M - U for B in \{replay, DER++, replay calibrated, ER-ACE\} & 20 & e7a2ece \\
 F12 & BERT & M - U on 5 domain pairs & 20 per pair & 77ebece \\
 F13 & LM-410M & M - U & 10 (100-109) & f8526c8 \\
-F14 & Qwen-FT & M - U & 10 (200-209) & c495d14 \\
-F15 & Qwen-FT & M - R (re-drawn) & 10 (300-309) & dab50ed \\
-F16 & Qwen-FT & M - R (fixed) & 10 (400-409) & cc81913 \\
-F17 & Qwen-FT & M - R (fixed), second attempt with power calculation; F16 stays refuted & 20 (600-619) & 9820421 \\
+F14 & Qwen-FFN & M - U & 10 (200-209) & c495d14 \\
+F15 & Qwen-FFN & M - R (re-drawn) & 10 (300-309) & dab50ed \\
+F16 & Qwen-FFN & M - R (fixed) & 10 (400-409) & cc81913 \\
+F17 & Qwen-FFN & M - R (fixed), second attempt with power calculation; F16 stays refuted & 20 (600-619) & 9820421 \\
 PM & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - U, matched on the full surface & 10 & d9b57fc \\
 RC & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - V; exact - \texttt{frozen\_\allowbreak{}A} & 10 & f5d77ce \\
 3b & Qwen-LoRA-Gen & U - V with U matched to exact and to \texttt{frozen\_\allowbreak{}A} (primary, Holm over 2); M - U and \texttt{frozen\_\allowbreak{}A} - U (secondary). Pre-registered with declared deviations (Section~\ref{sec:4.2}, item 3) & 10 (1000-1009) & deea8d2 \\
@@ -24,7 +24,7 @@ PEN2 & MLP (256, 128), plain SGD, Split-MNIST & mas - \texttt{lr\_\allowbreak{}c
 T3c & MLP-S, MLP-P & M - R(fixed) for 4 baselines + hard (Holm over 5); R - U, U - B secondary & 20 + 10, new bands & ac20479 \\
 T3a & LM-410M & M - R (primary, single test); R - U and U - V secondary & 10 (100-109, the F13 band, declared deviation from the fresh-band rule) & 6552052 \\
 T3b & BERT (soft 30) & M - R on 5 domain pairs (primary, Holm over 5); R - U, U - V, M - U secondary & 20 per pair, new band (21.000.037 + 8.111k), GPU instead of the F12 CPU (declared) & 1404837 \\
-F18 & Qwen-FT & M - R(fixed) primary; U - V, R - U, M - U, M - V secondary; four arms per process & 12 (700-711) & 3732c52 \\
+F18 & Qwen-FFN & M - R(fixed) primary; U - V, R - U, M - U, M - V secondary; four arms per process & 12 (700-711) & 3732c52 \\
 \bottomrule
 \end{tabularx}
 \end{table*}
@@ -88,10 +88,10 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} CONFIRMED. M - U MiniPile loss -0.00764 nat [-0.00785, -0.00743], 10/10, p 3.5e-14; uniform forgetting +0.07111 nat; -10.7\%.
 \end{itemize}
 
-\subsection{F14: Qwen-FT, hard mask vs matched reduced learning rate}\label{app:B.4}
+\subsection{F14: Qwen-FFN, hard mask vs matched reduced learning rate}\label{app:B.4}
 
 \begin{itemize}
-\item \textbf{Setting.} Qwen-FT: Qwen2.5-0.5B as a class-IL classifier on CLINC150. \texttt{experiments/\allowbreak{}qwen\_\allowbreak{}iso\_\allowbreak{}plasticity.py} on branch exp/qwen-hard-confirm (base aed2957 plus an --arms option that only filters the declared arms and records \texttt{protocol.arms\_\allowbreak{}filter}). Flags: --domains banking \texttt{credit\_\allowbreak{}cards} \texttt{kitchen\_\allowbreak{}and\_\allowbreak{}dining} home \texttt{auto\_\allowbreak{}and\_\allowbreak{}commute} travel utility work \texttt{small\_\allowbreak{}talk} meta --steps-per-task 120 --learning-rate 1e-5 --batch-size 2 --max-length 64 --target-plasticity 0.75 --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{reduced\_\allowbreak{}lr} vanilla --device cuda (fp32, local capacity, beta \texttt{per\_\allowbreak{}boundary}). One process per seed, with all 3 arms in the same process and on the same GPU. Runner \texttt{scripts/\allowbreak{}f14\_\allowbreak{}confirm\_\allowbreak{}qwen\_\allowbreak{}hard.sh}.
+\item \textbf{Setting.} Qwen-FFN: Qwen2.5-0.5B as a class-IL classifier on CLINC150. \texttt{experiments/\allowbreak{}qwen\_\allowbreak{}iso\_\allowbreak{}plasticity.py} on branch exp/qwen-hard-confirm (base aed2957 plus an --arms option that only filters the declared arms and records \texttt{protocol.arms\_\allowbreak{}filter}). Flags: --domains banking \texttt{credit\_\allowbreak{}cards} \texttt{kitchen\_\allowbreak{}and\_\allowbreak{}dining} home \texttt{auto\_\allowbreak{}and\_\allowbreak{}commute} travel utility work \texttt{small\_\allowbreak{}talk} meta --steps-per-task 120 --learning-rate 1e-5 --batch-size 2 --max-length 64 --target-plasticity 0.75 --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{reduced\_\allowbreak{}lr} vanilla --device cuda (fp32, local capacity, beta \texttt{per\_\allowbreak{}boundary}). One process per seed, with all 3 arms in the same process and on the same GPU. Runner \texttt{scripts/\allowbreak{}f14\_\allowbreak{}confirm\_\allowbreak{}qwen\_\allowbreak{}hard.sh}.
 \item \textbf{Motivation.} A post hoc analysis of the confirmatory run confirm120 (seeds 10..19, under an earlier protocol) gave \texttt{hard\_\allowbreak{}b0.75} - \texttt{reduced\_\allowbreak{}lr} = +6.30 pp first-task retention [+3.42; +9.18], 10/10. That contrast was not in the pre-registered family of that run.
 \item \textbf{Question.} Does the method's hard mask (25\% of registered units frozen by importance, plasticity 0.75) retain the first task better than the matched reduced learning rate (lr x 0.75 over the whole trainable surface, no mask)?
 \item \textbf{Arms.} \texttt{hard\_\allowbreak{}b0.75}, \texttt{reduced\_\allowbreak{}lr}, vanilla.
@@ -105,10 +105,10 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} CONFIRMED. M - U retention +5.67 pp [+3.00, +8.33] 9/10, p 9.7e-4.
 \end{itemize}
 
-\subsection{F15: Qwen-FT, hard mask on selected vs re-drawn random units}\label{app:B.5}
+\subsection{F15: Qwen-FFN, hard mask on selected vs re-drawn random units}\label{app:B.5}
 
 \begin{itemize}
-\item \textbf{Setting.} Qwen-FT, identical to F14 except for the arm list (branch exp/f15-hard-permuted, base d67a536 plus the opt-in arm --hard-permuted-control). Flags as in F14 with --hard-permuted-control --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}permuted\_\allowbreak{}b0.75} \texttt{reduced\_\allowbreak{}lr}. One process per seed, all 3 arms on the same GPU. Motivation: hard differs from \texttt{reduced\_\allowbreak{}lr} both in WHICH units lose plasticity and in HOW (binary); F15 isolates the first.
+\item \textbf{Setting.} Qwen-FFN, identical to F14 except for the arm list (branch exp/f15-hard-permuted, base d67a536 plus the opt-in arm --hard-permuted-control). Flags as in F14 with --hard-permuted-control --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}permuted\_\allowbreak{}b0.75} \texttt{reduced\_\allowbreak{}lr}. One process per seed, all 3 arms on the same GPU. Motivation: hard differs from \texttt{reduced\_\allowbreak{}lr} both in WHICH units lose plasticity and in HOW (binary); F15 isolates the first.
 \item \textbf{Question.} At the same effective plasticity (E = 0.75) and with the same binary mask, does freezing the 25\% most important FFN units of each layer retain the first task better than freezing 25\% of units chosen at random?
 \item \textbf{Arms.}
 \begin{itemize}
@@ -127,10 +127,10 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} CONFIRMED. M - R(re-drawn) +4.10 pp [+0.61, +7.59] 9/10, p 0.026.
 \end{itemize}
 
-\subsection{F16: Qwen-FT, hard mask on selected vs FIXED random units}\label{app:B.6}
+\subsection{F16: Qwen-FFN, hard mask on selected vs FIXED random units}\label{app:B.6}
 
 \begin{itemize}
-\item \textbf{Setting.} Qwen-FT, identical to F15 except for the arm list (branch exp/f16-hard-random-fixed, base 45f0611 plus --hard-random-fixed-control and a per-boundary digest of the protected set). Flags as in F14 with --hard-permuted-control --hard-random-fixed-control --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}random\_\allowbreak{}fixed\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}permuted\_\allowbreak{}b0.75}. One process per seed, all 3 arms on the same GPU. Motivation: F15's control re-draws its set at every boundary, so no unit stays frozen throughout, while the hard set tends to be stable; a FIXED random set is the harder control.
+\item \textbf{Setting.} Qwen-FFN, identical to F15 except for the arm list (branch exp/f16-hard-random-fixed, base 45f0611 plus --hard-random-fixed-control and a per-boundary digest of the protected set). Flags as in F14 with --hard-permuted-control --hard-random-fixed-control --arms \texttt{hard\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}random\_\allowbreak{}fixed\_\allowbreak{}b0.75} \texttt{hard\_\allowbreak{}permuted\_\allowbreak{}b0.75}. One process per seed, all 3 arms on the same GPU. Motivation: F15's control re-draws its set at every boundary, so no unit stays frozen throughout, while the hard set tends to be stable; a FIXED random set is the harder control.
 \item \textbf{Question.} With E = 0.75, a binary mask and the same count of protected units per layer, does freezing the most important units retain the first task better than freezing a random set drawn ONCE per run and kept at every boundary?
 \item \textbf{Arms.}
 \begin{itemize}
@@ -371,10 +371,10 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} Integrity G1-G4 OK. CONFIRMED in 5 of 5 contrasts (Holm over 5): M - R(fixed) FAA replay +1.14 pp [+0.64, +1.64] 16/20; DER++ +1.14 [+0.87, +1.40] 20/20; replay calibrated +1.19 [+0.71, +1.66] 18/20; ER-ACE +0.79 [+0.37, +1.20] 15/20; MLP-P hard +3.22 [+1.95, +4.49] 9/10; $p_{\mathrm{Holm}}$ $\le$ 8.7e-4.
 \end{itemize}
 
-\subsection{F17: Qwen-FT, hard mask on selected vs FIXED random units, 20 seeds}\label{app:B.15}
+\subsection{F17: Qwen-FFN, hard mask on selected vs FIXED random units, 20 seeds}\label{app:B.15}
 
 \begin{itemize}
-\item \textbf{Setting.} Qwen-FT, identical to F16 (same code at cc81913, run from a separate worktree).
+\item \textbf{Setting.} Qwen-FFN, identical to F16 (same code at cc81913, run from a separate worktree).
 \item \textbf{Question.} Same as F16, re-tested with a sample size chosen for power. F16 stays REFUTED in the record regardless of this outcome; the paper reports both runs.
 \item \textbf{Arms.} \texttt{hard\_\allowbreak{}b0.75}, \texttt{hard\_\allowbreak{}random\_\allowbreak{}fixed\_\allowbreak{}b0.75}, \texttt{hard\_\allowbreak{}permuted\_\allowbreak{}b0.75}.
 \item \textbf{Seeds.} 600 to 619 (20), checked unused. The earlier proposal named 500-519; 500-509 had been used by an exploratory pilot.
@@ -432,11 +432,11 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} Integrity OK. CONFIRMED in 5 of 5 pairs (Holm over 5): M - R +3.87, +4.37, +3.63, +3.62, +6.07 pp, 20/20 in each pair, $p_{\mathrm{Holm}}$ $\le$ 8.8e-6. Secondary: R - U -0.40 to -0.75 pp; U - V +4.88 to +11.20 pp; M - U +3.05 to +5.50 pp (reproduces F12). No seed dropped.
 \end{itemize}
 
-\subsection{F18: Qwen-FT, four-arm decomposition (V, M, U, R fixed) in one process per seed}\label{app:B.18}
+\subsection{F18: Qwen-FFN, four-arm decomposition (V, M, U, R fixed) in one process per seed}\label{app:B.18}
 
 \begin{itemize}
-\item \textbf{Setting.} Qwen-FT. Code \texttt{experiments/\allowbreak{}qwen\_\allowbreak{}iso\_\allowbreak{}plasticity.py} at 8cc07cf (the F16/F17 code; the later commits of exp/f17-hard-random-fixed-20 touch only docs/ and results/), run from a new worktree (dh-qwen-decomp, branch exp/qwen-decomp-4arms) so that results/ and the git index are not shared with F17. CLINC150 ``plus'' without OOS, 10 domains (banking, \texttt{credit\_\allowbreak{}cards}, \texttt{kitchen\_\allowbreak{}and\_\allowbreak{}dining}, home, \texttt{auto\_\allowbreak{}and\_\allowbreak{}commute}, travel, utility, work, \texttt{small\_\allowbreak{}talk}, meta), class-IL with logit masking of the seen classes, 120 steps per task, lr 1e-5, batch 2, \texttt{max\_\allowbreak{}length} 64, E* = 0.75, fp32, one process per seed with all four arms. Runner \texttt{scripts/\allowbreak{}f18\_\allowbreak{}qwen\_\allowbreak{}decomp\_\allowbreak{}4arms.sh} (the F16 runner with the arm list, ROOT and end marker changed); launcher \texttt{scripts/\allowbreak{}launch\_\allowbreak{}f18.sh} with guards (HEAD = protocol commit, clean tree, no \texttt{qwen\_\allowbreak{}iso\_\allowbreak{}plasticity} process running).
-\item \textbf{Question.} The Qwen-FT row of Table~\ref{tab:1} was the last one mixing seed bands (plasticity from F14, shape from F15 with a re-drawn R, selection from F15, F16 and F17), so its terms did not sum to M - V. This run measures the four arms in the same process per seed on a new band, so that the row has the full decomposition on shared seeds. It does not change the record: F14 stays the confirmatory M - U, F16 stays REFUTED and F17 stays the 20-seed confirmatory M - R; here M - U and M - R are replications, and the new quantity is the shape term R - U against a fixed R together with the decomposition on one band.
+\item \textbf{Setting.} Qwen-FFN. Code \texttt{experiments/\allowbreak{}qwen\_\allowbreak{}iso\_\allowbreak{}plasticity.py} at 8cc07cf (the F16/F17 code; the later commits of exp/f17-hard-random-fixed-20 touch only docs/ and results/), run from a new worktree (dh-qwen-decomp, branch exp/qwen-decomp-4arms) so that results/ and the git index are not shared with F17. CLINC150 ``plus'' without OOS, 10 domains (banking, \texttt{credit\_\allowbreak{}cards}, \texttt{kitchen\_\allowbreak{}and\_\allowbreak{}dining}, home, \texttt{auto\_\allowbreak{}and\_\allowbreak{}commute}, travel, utility, work, \texttt{small\_\allowbreak{}talk}, meta), class-IL with logit masking of the seen classes, 120 steps per task, lr 1e-5, batch 2, \texttt{max\_\allowbreak{}length} 64, E* = 0.75, fp32, one process per seed with all four arms. Runner \texttt{scripts/\allowbreak{}f18\_\allowbreak{}qwen\_\allowbreak{}decomp\_\allowbreak{}4arms.sh} (the F16 runner with the arm list, ROOT and end marker changed); launcher \texttt{scripts/\allowbreak{}launch\_\allowbreak{}f18.sh} with guards (HEAD = protocol commit, clean tree, no \texttt{qwen\_\allowbreak{}iso\_\allowbreak{}plasticity} process running).
+\item \textbf{Question.} The Qwen-FFN row of Table~\ref{tab:1} was the last one mixing seed bands (plasticity from F14, shape from F15 with a re-drawn R, selection from F15, F16 and F17), so its terms did not sum to M - V. This run measures the four arms in the same process per seed on a new band, so that the row has the full decomposition on shared seeds. It does not change the record: F14 stays the confirmatory M - U, F16 stays REFUTED and F17 stays the 20-seed confirmatory M - R; here M - U and M - R are replications, and the new quantity is the shape term R - U against a fixed R together with the decomposition on one band.
 \item \textbf{Arms.}
 \begin{itemize}
 \item V vanilla: no mask, no scale.

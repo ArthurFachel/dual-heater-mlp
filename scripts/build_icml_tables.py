@@ -34,7 +34,7 @@ TABLE1 = Path("article/icml/latex/tables/table1.tex")
 RESULTS_MD = Path("article/icml/manuscript/05_results.md")
 ALPHA = 0.05
 
-HEADER = ["host (endpoint)", "plasticity U - V", "shape R - U", "selection M - R", "M - U (shape + selection)"]
+HEADER = ["host (endpoint)", "n", "plasticity U - V", "shape R - U", "selection M - R", "M - U (shape + selection)"]
 
 
 # ---------------------------------------------------------------- number access and formatting
@@ -125,7 +125,7 @@ def lm_row(r: Reg) -> list[str]:
 
 def qwen_ft_row(r: Reg) -> list[str]:
     uv, ru, mr, mu = (r.get(f"f18.{c}.ret") for c in ("UV", "RU", "MR", "MU"))
-    return ["Qwen-FT, hard (T1 retention, pp)", ci(uv), ci(ru), bold(ci(mr)), ci(mu)]
+    return ["Qwen-FFN, hard (T1 retention, pp)", ci(uv), ci(ru), bold(ci(mr)), ci(mu)]
 
 
 def qwen_lora_row(r: Reg) -> list[str]:
@@ -143,13 +143,19 @@ def qwen_gen_row(r: Reg) -> list[str]:
     return ["Qwen-LoRA-Gen (AP, pp)", bold(ci(uve)), ci(ru), bold(ci(mr)), ci(mu)]
 
 
+_PRIMARY_N_KEY = ["t3c.MR.derpp", "t3c.MR.replay_calibrated", "t3c.MR.replay", "t3c.MR.er_ace",
+                   "t3c.MR.mlpp", "bh.MR.ret", "t3b.MR.0", "t3a.MR", "f18.MR.ret", "pm.FL.faa", "3c.MR"]
+
+
 def table1_rows(r: Reg) -> list[list[str]]:
-    return [mlp_s_row(r, "derpp", "MLP-S + DER++ (FAA, pp)"),
+    rows = [mlp_s_row(r, "derpp", "MLP-S + DER++ (FAA, pp)"),
             mlp_s_row(r, "replay_calibrated", "MLP-S + calibrated replay"),
             mlp_s_row(r, "replay", "MLP-S + replay"),
             mlp_s_row(r, "er_ace", "MLP-S + ER-ACE"),
             mlp_p_row(r), bert_hard_row(r), bert_soft_row(r), lm_row(r), qwen_ft_row(r), qwen_lora_row(r),
             qwen_gen_row(r)]
+    # the n of the row's primary contrast (the run whose seeds the three terms share)
+    return [[row[0], str(r.get(key)["n"])] + row[1:] for row, key in zip(rows, _PRIMARY_N_KEY)]
 
 
 # ---------------------------------------------------------------- LaTeX rendering
@@ -172,7 +178,7 @@ def render_table1(rows: list[list[str]]) -> str:
         "% Derived cells (arithmetic on registry entries): BERT hard U - V and R - U; BERT soft ranges;",
         "% Qwen-LoRA U - V. LM row: nats negated",
         "% (positive = better); 3b/3c/PM/RC fractions x100 (pp).",
-        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}*{4}{>{\raggedright\arraybackslash}p{2.9cm}}@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\centering\arraybackslash}p{0.7cm}*{4}{>{\raggedright\arraybackslash}p{2.7cm}}@{}}",
         r"\toprule",
         " & ".join(to_tex(h) for h in HEADER) + r" \\",
         r"\midrule",

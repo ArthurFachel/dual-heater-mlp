@@ -41,9 +41,9 @@ The contract has its own unit tests. They check, among others, that:
 Each confirmatory study that added code was preceded by directed mutation testing: a deliberate bug is injected into the new code path and the test suite must fail. The records are:
 \begin{itemize}
 \item MLP four-arm decomposition (fixed random units): 8 directed mutations, 8 killed (runner never re-assigns; order re-drawn at every boundary; order without a seed; values not moved; random hard mask not binary; wrong ER-ACE spec; values not sorted, no fixed prefix; history not recorded). A first version of the ``re-draw'' mutation was equivalent to the original (the re-seeded generator drew the same order) and was replaced by one that changes the seed per boundary.
-\item Qwen-FT against re-drawn random units: 4 mutations killed. Qwen-FT against fixed random units: 8 mutations killed; the first version left the ``re-draw at every boundary'' mutation alive because a 2-task test has only one boundary, and a 3-task runner test was added.
+\item Qwen-FFN against re-drawn random units: 4 mutations killed. Qwen-FFN against fixed random units: 8 mutations killed; the first version left the ``re-draw at every boundary'' mutation alive because a 2-task test has only one boundary, and a 3-task runner test was added.
 \item BERT against random units with a soft mask: 4 directed mutants (registers hard; does not permute; binarises; ignores the seed), all killed.
-\item Mask-timing pilot on Qwen-FT (Appendix~\ref{app:F.3}): 8 mutations killed; one (runner wiring) survived the first version and was caught with a spy test.
+\item Mask-timing pilot on Qwen-FFN (Appendix~\ref{app:F.3}): 8 mutations killed; one (runner wiring) survived the first version and was caught with a spy test.
 \item Qwen-LoRA-Gen training code: 34 mutations killed, plus 3 in the batched-generation change.
 \item Capacity calibration (Qwen iso-plasticity): 5 of 5 injected mutations detected in one module; in another, 8 of 10, where the two survivors were proven equivalent rewrites (verified on 2000 random cases) and fixed by a dedicated test.
 \item Analysis code of the penalty passes: 6 (second pass), 7 (third pass) and 10 (fourth pass) mutations killed.

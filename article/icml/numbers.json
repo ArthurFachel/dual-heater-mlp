@@ -868,6 +868,28 @@
   "tag": "E",
   "value": 0.6574492872807017
  },
+ "crit.FM": {
+  "hi": 0.62,
+  "k": null,
+  "lo": -0.96,
+  "n": 10,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/criterion_ablation_intervals.txt",
+  "tag": "C",
+  "value": -0.17
+ },
+ "crit.MR": {
+  "hi": 14.87,
+  "k": null,
+  "lo": 9.59,
+  "n": 10,
+  "p": null,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/docs/results/criterion_ablation_intervals.txt",
+  "tag": "C",
+  "value": 12.23
+ },
  "f1.mp.mean": {
   "hi": null,
   "k": 3,

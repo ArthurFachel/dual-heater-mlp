@@ -11,7 +11,7 @@ Table~\ref{tab:settings} in Section~\ref{sec:4.1} summarises the settings. This 
 \item MLP-S, MLP-P and CIFAR-replay: the magnitude of each hidden unit, a running mean of its absolute output. The gradient-based alternative was never used in these settings.
 \item BERT: the magnitude criterion in every run. BERT-crit: one arm per criterion (functional, magnitude, random).
 \item LM-410M: the functional score $|z\,\partial L/\partial z|$ on the input of the FFN down-projection.
-\item Qwen-FT: the functional score on the gated FFN product, read at the input of the down-projection. The score is invariant along the gate, so scoring the activation, the up-projection or their product gives the same ranking.
+\item Qwen-FFN: the functional score on the gated FFN product, read at the input of the down-projection. The score is invariant along the gate, so scoring the activation, the up-projection or their product gives the same ranking.
 \item Qwen-LoRA and Qwen-LoRA-Gen: the functional score $|z_j\,\partial L/\partial z_j|$ over the $r$ LoRA units.
 \end{itemize}
 Section~\ref{sec:5.5} compares the functional and magnitude criteria at matched capacity.

@@ -28,7 +28,7 @@ PP_ROWS.append(("MLP-P, hard", [("plasticity", "t3c.UB.mlpp", 1), ("shape", "t3c
                                 ("selection", "t3c.MR.mlpp", 1)]))
 PP_ROWS += [(f"BERT-soft, {p}", [("plasticity", f"t3b.UV.ret.{i}", 1), ("shape", f"t3b.RU.ret.{i}", 1),
                                  ("selection", f"t3b.MR.{i}", 1)]) for i, p in enumerate(PAIRS)]
-PP_ROWS.append(("Qwen-FT, hard", [("plasticity", "f18.UV.ret", 1), ("shape", "f18.RU.ret", 1),
+PP_ROWS.append(("Qwen-FFN, hard", [("plasticity", "f18.UV.ret", 1), ("shape", "f18.RU.ret", 1),
                                   ("selection", "f18.MR.ret", 1)]))
 PP_ROWS.append(("Qwen-LoRA-Gen", [("plasticity", "3b.UV.exact", 100), ("shape", "3c.S1", 100),
                                   ("selection", "3c.MR", 100)]))

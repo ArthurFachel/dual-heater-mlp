@@ -4,20 +4,20 @@
 % Derived cells (arithmetic on registry entries): BERT hard U - V and R - U; BERT soft ranges;
 % Qwen-LoRA U - V. LM row: nats negated
 % (positive = better); 3b/3c/PM/RC fractions x100 (pp).
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}*{4}{>{\raggedright\arraybackslash}p{2.9cm}}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\centering\arraybackslash}p{0.7cm}*{4}{>{\raggedright\arraybackslash}p{2.7cm}}@{}}
 \toprule
-host (endpoint) & plasticity U - V & shape R - U & selection M - R & M - U (shape + selection) \\
+host (endpoint) & n & plasticity U - V & shape R - U & selection M - R & M - U (shape + selection) \\
 \midrule
-MLP-S + DER++ (FAA, pp) & $+1.59$ [$+1.11$, $+2.06$] & $+0.47$ [$+0.15$, $+0.80$] & \textbf{\boldmath $+1.14$ [$+0.87$, $+1.40$]} & $+1.61$ [$+1.21$, $+2.01$] \\
-MLP-S + calibrated replay & $+0.66$ [$+0.36$, $+0.97$] & $+0.09$ [$-0.26$, $+0.44$] & \textbf{\boldmath $+1.19$ [$+0.71$, $+1.66$]} & $+1.28$ [$+0.89$, $+1.66$] \\
-MLP-S + replay & $+0.02$ [$-0.41$, $+0.46$] & $-0.28$ [$-0.66$, $+0.10$] & \textbf{\boldmath $+1.14$ [$+0.64$, $+1.64$]} & $+0.86$ [$+0.39$, $+1.33$] \\
-MLP-S + ER-ACE & $-0.56$ [$-1.07$, $-0.06$] & $-0.37$ [$-0.70$, $-0.05$] & \textbf{\boldmath $+0.79$ [$+0.37$, $+1.20$]} & $+0.41$ [$+0.03$, $+0.80$] \\
-MLP-P, hard (FAA, pp) & $+3.17$ [$+0.30$, $+6.04$] & $+12.34$ [$+8.78$, $+15.90$] & \textbf{\boldmath $+3.22$ [$+1.95$, $+4.49$]} & $+15.56$ [$+12.11$, $+19.02$] \\
-BERT, hard (T1 retention, pp), exploratory & $+30.44$ & $-5.93$ & $+9.83$ & $+3.90$ \\
-BERT, soft (T1 retention, pp), range over 5 domain pairs & $+4.88$ to $+11.20$ & $-0.75$ to $-0.40$ & \textbf{\boldmath $+3.62$ to $+6.07$} & $+3.05$ to $+5.50$ \\
-LM-410M, soft (MiniPile loss, nats) & $-0.00063$ [$-0.00102$, $-0.00024$] & $+0.00427$ [$+0.00411$, $+0.00442$] & \textbf{\boldmath $+0.00337$ [$+0.00319$, $+0.00356$]} & \textbf{\boldmath $+0.00764$ [$+0.00743$, $+0.00785$]} \\
-Qwen-FT, hard (T1 retention, pp) & $+0.47$ [$-1.31$, $+2.25$] & $+0.83$ [$-1.28$, $+2.95$] & \textbf{\boldmath $+4.25$ [$+2.31$, $+6.19$]} & $+5.08$ [$+2.53$, $+7.63$] \\
-Qwen-LoRA (FAA, pp) & $-6.04$ & \textbf{\boldmath $+9.92$} & \textbf{\boldmath $+0.69$} & -- \\
-Qwen-LoRA-Gen (AP, pp) & \textbf{\boldmath $+2.94$ [$+1.45$, $+4.43$]} & $+5.97$ [$+4.64$, $+7.30$] & \textbf{\boldmath $+0.06$ [$-0.14$, $+0.27$]} & $+6.04$ [$+4.72$, $+7.36$] \\
+MLP-S + DER++ (FAA, pp) & 20 & $+1.59$ [$+1.11$, $+2.06$] & $+0.47$ [$+0.15$, $+0.80$] & \textbf{\boldmath $+1.14$ [$+0.87$, $+1.40$]} & $+1.61$ [$+1.21$, $+2.01$] \\
+MLP-S + calibrated replay & 20 & $+0.66$ [$+0.36$, $+0.97$] & $+0.09$ [$-0.26$, $+0.44$] & \textbf{\boldmath $+1.19$ [$+0.71$, $+1.66$]} & $+1.28$ [$+0.89$, $+1.66$] \\
+MLP-S + replay & 20 & $+0.02$ [$-0.41$, $+0.46$] & $-0.28$ [$-0.66$, $+0.10$] & \textbf{\boldmath $+1.14$ [$+0.64$, $+1.64$]} & $+0.86$ [$+0.39$, $+1.33$] \\
+MLP-S + ER-ACE & 20 & $-0.56$ [$-1.07$, $-0.06$] & $-0.37$ [$-0.70$, $-0.05$] & \textbf{\boldmath $+0.79$ [$+0.37$, $+1.20$]} & $+0.41$ [$+0.03$, $+0.80$] \\
+MLP-P, hard (FAA, pp) & 10 & $+3.17$ [$+0.30$, $+6.04$] & $+12.34$ [$+8.78$, $+15.90$] & \textbf{\boldmath $+3.22$ [$+1.95$, $+4.49$]} & $+15.56$ [$+12.11$, $+19.02$] \\
+BERT, hard (T1 retention, pp), exploratory & 10 & $+30.44$ & $-5.93$ & $+9.83$ & $+3.90$ \\
+BERT, soft (T1 retention, pp), range over 5 domain pairs & 20 & $+4.88$ to $+11.20$ & $-0.75$ to $-0.40$ & \textbf{\boldmath $+3.62$ to $+6.07$} & $+3.05$ to $+5.50$ \\
+LM-410M, soft (MiniPile loss, nats) & 10 & $-0.00063$ [$-0.00102$, $-0.00024$] & $+0.00427$ [$+0.00411$, $+0.00442$] & \textbf{\boldmath $+0.00337$ [$+0.00319$, $+0.00356$]} & \textbf{\boldmath $+0.00764$ [$+0.00743$, $+0.00785$]} \\
+Qwen-FFN, hard (T1 retention, pp) & 12 & $+0.47$ [$-1.31$, $+2.25$] & $+0.83$ [$-1.28$, $+2.95$] & \textbf{\boldmath $+4.25$ [$+2.31$, $+6.19$]} & $+5.08$ [$+2.53$, $+7.63$] \\
+Qwen-LoRA (FAA, pp) & 10 & $-6.04$ & \textbf{\boldmath $+9.92$} & \textbf{\boldmath $+0.69$} & -- \\
+Qwen-LoRA-Gen (AP, pp) & 10 & \textbf{\boldmath $+2.94$ [$+1.45$, $+4.43$]} & $+5.97$ [$+4.64$, $+7.30$] & \textbf{\boldmath $+0.06$ [$-0.14$, $+0.27$]} & $+6.04$ [$+4.72$, $+7.36$] \\
 \bottomrule
 \end{tabular}

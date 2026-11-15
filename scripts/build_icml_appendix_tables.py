@@ -314,7 +314,7 @@ def e_lm() -> list[list[str]]:
     return out
 
 
-# ---------------------------------------------------------------- Qwen-FT hard (F14 - F18)
+# ---------------------------------------------------------------- Qwen-FFN hard (F14 - F18)
 QN = {"M": "hard_b0.75", "U": "reduced_lr", "V": "vanilla", "R": "hard_random_fixed_b0.75", "Rp": "hard_permuted_b0.75"}
 QFAM = {
     "F14": ("dh-qwen-f14/results/f14_confirm_qwen_hard", ("V", "U", "M"), ("M", "U"), "f14.MU.ret"),
@@ -324,7 +324,7 @@ QFAM = {
     "F18": ("dh-qwen-decomp/results/f18_qwen_decomp_4arms", ("V", "U", "R", "M"), ("M", "R"), "f18.MR.ret"),
 }
 ALAB = {"M": "M", "U": "U", "V": "V", "R": "R (fixed)", "Rp": "R (re-drawn)"}
-# plain-word names of the five Qwen-FT studies: (table/label suffix, caption description, short name for Appendix E/C)
+# plain-word names of the five Qwen-FFN studies: (table/label suffix, caption description, short name for Appendix E/C)
 QDESC = {
     "F14": ("uniform", "the method against the learning-rate control U", "M against U"),
     "F15": ("redrawn", "the first selection test, against random units re-drawn at every task boundary",
@@ -359,7 +359,7 @@ def d_qwen(fam: str) -> None:
     foot = [["mean"] + [fx(100 * st.mean(data[(QN[k], s)]["endpoints"]["retention_first_task"] for s in seeds), 2)
                         for k in arms] + [fx(st.mean(diff), 2, True) + f" ({kpos(diff)})"]]
     suf, desc, _ = QDESC[fam]
-    table(f"app_D_qwen_{suf}", f"Qwen-FT, hard mask, {desc}: retention of the first task in \\% per seed and the "
+    table(f"app_D_qwen_{suf}", f"Qwen-FFN, hard mask, {desc}: retention of the first task in \\% per seed and the "
           f"primary difference {ALAB[a]} $-$ {ALAB[b]} in pp; last row: means and seeds in favour of M.",
           f"tab:D-qwen-{suf}", ["seed"] + [ALAB[k] for k in arms] + [f"{ALAB[a]} $-$ {ALAB[b]}"], rows, foot)
 
@@ -616,7 +616,7 @@ def e_tables(gen: dict, lora_e: list[list[str]]) -> None:
           "seeds with the same multiset of protection values (tolerance 1e-4), and the mean overlap of the two "
           "protected sets.",
           "tab:E-lm", ["arm", "seeds", "prot. frac.", "lr scale", "same count", "same multiset", "overlap"], e_lm(), [])
-    table("app_E_qwen", "Qwen-FT, hard mask, one row per study: seeds, seeds with every arm, boundaries per seed, mean "
+    table("app_E_qwen", "Qwen-FFN, hard mask, one row per study: seeds, seeds with every arm, boundaries per seed, mean "
           "achieved E of M over all boundaries (target 0.75), seeds where R protects as many units as M at every "
           "boundary, seeds where the fixed R keeps the same units whenever its count is unchanged, seeds where R and M "
           "protect different units at every boundary, and seeds where the re-drawn R was redrawn at every boundary.",
@@ -649,7 +649,7 @@ _HP_NAME = {
     "warmup_ratio": "warm-up fraction", "max_grad_norm": "gradient clipping norm", "clip": "gradient clipping norm",
     "max_length": "maximum sequence length", "seq_len": "sequence length", "plasticity_mask_mode": "mask type",
     "importance_criterion": "importance criterion", "importance_decay": "importance decay", "hard": "mask type",
-    "families": "masked layers", "tokens": "tokens", "grad_accum": "gradient accumulation steps",
+    "families": "masked layers", "tokens": "token budget", "max_steps": "training steps", "grad_accum": "gradient accumulation steps",
     "warmup": "warm-up steps", "importance_seqs": "sequences for importance", "max_steps": "maximum steps",
     "eval_seqs": "evaluation sequences", "final_eval_seqs": "final evaluation sequences",
     "steps_per_task": "steps per task", "targets": "target plasticity", "precision": "precision",
@@ -726,10 +726,10 @@ def c_config() -> None:
                      _kv(json.load(open(f))["config"], bert_keys)])
     f = f"{L}/ncp/runs/f13_confirm_ffn_soft30/slowheat_s100/args.json"
     rows.append(["LM-410M", _kv(json.load(open(f)), [
-        "plasticity", "slow_strength", "hard", "families", "tokens", "seq_len", "batch_size", "grad_accum", "lr", "wd",
+        "plasticity", "slow_strength", "hard", "families", "max_steps", "tokens", "seq_len", "batch_size", "grad_accum", "lr", "wd",
         "warmup", "clip", "importance_seqs", "max_steps", "eval_seqs", "final_eval_seqs"])])
     f = f"{L}/dh-qwen-decomp/results/f18_qwen_decomp_4arms/seed700/manifest.json"
-    rows.append(["Qwen-FT", _kv(json.load(open(f))["protocol"], [
+    rows.append(["Qwen-FFN", _kv(json.load(open(f))["protocol"], [
         "model", "max_length", "batch_size", "steps_per_task", "learning_rate", "targets", "precision",
         "consolidation_strategy", "evaluation"])])
     f = first("dual-heater-mlp/results/plasticity_matched/seed_*/manifest.json")
@@ -806,7 +806,7 @@ def c_compute() -> None:
     for fam, (d, *_rest) in QFAM.items():
         data = qwen_load(d)
         secs = [a["wall_time_seconds"] for a in data.values()]
-        add(fam, "Qwen-FT", "GPU", secs, len(secs), "manifest wall\\_time\\_seconds")
+        add(fam, "Qwen-FFN", "GPU", secs, len(secs), "manifest wall\\_time\\_seconds")
     for fam, d in (("PM", "plasticity_matched"), ("RC", "exact_decomposition")):
         data = lora_load(d)
         secs = [r["wall_clock_seconds"] for r in data.values()]

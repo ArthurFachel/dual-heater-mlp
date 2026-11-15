@@ -99,6 +99,13 @@ for _s in ("first", "second", "third", "fourth"):
     _pool.append((f"pool.study.{_s}.retr", r"STUDY " + _s + r" .*?ret_r_pct " + V, "c"))
 fam("POOL", _POOL, _pool)
 
+# ------------------------------------------- CRIT (criterion ablation, paired intervals)
+_CRIT = f"{L}/dh-paper/docs/results/criterion_ablation_intervals.txt"
+fam("CRIT", _CRIT, [
+    ("crit.MR", r"CRIT mag_minus_random n " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "C"),
+    ("crit.FM", r"CRIT func_minus_mag n " + NN + r" mean_pp " + V + r" lo_pp " + LO + r" hi_pp " + HI, "C"),
+])
+
 # ---------------------------------------------------------------- T3a (LM-410M, F13 band)
 _T3A = f"{L}/ncp/runs/t3a_confirm_random_vanilla/analysis_preregistered.txt"
 _LM_TAIL = r" nat " + CI95 + r" sd \S+ p " + P + r" lower in first arm " + KN
