@@ -1,5 +1,34 @@
 \section{Pre-registration protocols}\label{app:B}
 
+\begin{table*}[t]
+\caption{Families of pre-registered runs.}\label{tab:families}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+id & host & contrast(s) & seeds & protocol commit \\
+\midrule
+F11 & MLP-S & M - U for B in \{replay, DER++, replay calibrated, ER-ACE\} & 20 & e7a2ece \\
+F12 & BERT & M - U on 5 domain pairs & 20 per pair & 77ebece \\
+F13 & LM-410M & M - U & 10 (100-109) & f8526c8 \\
+F14 & Qwen-FT & M - U & 10 (200-209) & c495d14 \\
+F15 & Qwen-FT & M - R (re-drawn) & 10 (300-309) & dab50ed \\
+F16 & Qwen-FT & M - R (fixed) & 10 (400-409) & cc81913 \\
+F17 & Qwen-FT & M - R (fixed), second attempt with power calculation; F16 stays refuted & 20 (600-619) & 9820421 \\
+PM & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - U, matched on the full surface & 10 & d9b57fc \\
+RC & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - V; exact - \texttt{frozen\_\allowbreak{}A} & 10 & f5d77ce \\
+3b & Qwen-LoRA-Gen & U - V with U matched to exact and to \texttt{frozen\_\allowbreak{}A} (primary, Holm over 2); M - U and \texttt{frozen\_\allowbreak{}A} - U (secondary). Pre-registered with declared deviations (Section~\ref{sec:4.2}, item 3) & 10 (1000-1009) & deea8d2 \\
+3c & Qwen-LoRA-Gen & M - R(fixed) (primary, single test); R - U (secondary) & same 10 seeds as 3b, paired by design (declared deviation from rule 2) & 842f54f \\
+RA/RB & BERT-crit & magnitude - random; functional - magnitude (Holm over 2, exact sign test) & 10 (4.000.003+) & a3f5117 \\
+RD & CIFAR-replay & pre-registered: \texttt{masked\_\allowbreak{}derpp} - derpp per selector (loss, representative), exact sign test, Holm over 2, success = both significant with opposite median signs. Selector-vs-reference contrasts are exploratory (protocol R2) & 20 & b12ba31 (\texttt{goals/\allowbreak{}protocol\_\allowbreak{}replay\_\allowbreak{}selector\_\allowbreak{}confirmation.md}) \\
+PEN2 & MLP (256, 128), plain SGD, Split-MNIST & mas - \texttt{lr\_\allowbreak{}control} (Section~\ref{sec:5.7}) & 12 & 22461f5 \\
+T3c & MLP-S, MLP-P & M - R(fixed) for 4 baselines + hard (Holm over 5); R - U, U - B secondary & 20 + 10, new bands & ac20479 \\
+T3a & LM-410M & M - R (primary, single test); R - U and U - V secondary & 10 (100-109, the F13 band, declared deviation from the fresh-band rule) & 6552052 \\
+T3b & BERT (soft 30) & M - R on 5 domain pairs (primary, Holm over 5); R - U, U - V, M - U secondary & 20 per pair, new band (21.000.037 + 8.111k), GPU instead of the F12 CPU (declared) & 1404837 \\
+F18 & Qwen-FT & M - R(fixed) primary; U - V, R - U, M - U, M - V secondary; four arms per process & 12 (700-711) & 3732c52 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
 Every confirmatory family in this paper ran under a written protocol committed to version control before the first seed of that family; the commit hash is given in each subsection and in Appendix~\ref{app:A}. Seeds came from bands that no earlier run had used, and the analysis script was written before the run and, where earlier exploratory data existed, validated on those data. The exceptions are stated where they apply: the analysis script of 3b was written after the run (Appendix~\ref{app:A}), 3c reuses the 3b seeds and T3a the F13 seeds by design, and F15 and F16 had no exploratory data for their new arm, so their scripts were validated on earlier manifests and a smoke run. No seed is dropped; a failed run is re-run with the same seed and the fact is reported. Where a protocol declares integrity gates, they are read before the primary endpoint, and a failed gate invalidates the run instead of being reinterpreted.
 
 Each subsection translates the frozen protocol (most were written in Portuguese); ``not declared'' marks a field the protocol does not contain, and arm names are kept verbatim from the code. M is the method, U the uniform update scale with the same mean factor, R the same mask on random units and V vanilla. Outcomes are copied from Appendix~\ref{app:A} (for 3c, from the run's analysis output); nothing here is recomputed.

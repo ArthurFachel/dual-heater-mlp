@@ -44,33 +44,5 @@ We report exploratory results where no confirmatory one exists, tagged E, and ne
 
 \subsection{Families of runs}\label{sec:4.3}
 
-\begin{table*}[t]
-\caption{Families of pre-registered runs.}\label{tab:families}
-\centering\scriptsize
-\begin{tabularx}{\textwidth}{ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
-\toprule
-id & host & contrast(s) & seeds & protocol commit \\
-\midrule
-F11 & MLP-S & M - U for B in \{replay, DER++, replay calibrated, ER-ACE\} & 20 & e7a2ece \\
-F12 & BERT & M - U on 5 domain pairs & 20 per pair & 77ebece \\
-F13 & LM-410M & M - U & 10 (100-109) & f8526c8 \\
-F14 & Qwen-FT & M - U & 10 (200-209) & c495d14 \\
-F15 & Qwen-FT & M - R (re-drawn) & 10 (300-309) & dab50ed \\
-F16 & Qwen-FT & M - R (fixed) & 10 (400-409) & cc81913 \\
-F17 & Qwen-FT & M - R (fixed), second attempt with power calculation; F16 stays refuted & 20 (600-619) & 9820421 \\
-PM & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - U, matched on the full surface & 10 & d9b57fc \\
-RC & Qwen-LoRA & \texttt{frozen\_\allowbreak{}A} - V; exact - \texttt{frozen\_\allowbreak{}A} & 10 & f5d77ce \\
-3b & Qwen-LoRA-Gen & U - V with U matched to exact and to \texttt{frozen\_\allowbreak{}A} (primary, Holm over 2); M - U and \texttt{frozen\_\allowbreak{}A} - U (secondary). Pre-registered with declared deviations (Section~\ref{sec:4.2}, item 3) & 10 (1000-1009) & deea8d2 \\
-3c & Qwen-LoRA-Gen & M - R(fixed) (primary, single test); R - U (secondary) & same 10 seeds as 3b, paired by design (declared deviation from rule 2) & 842f54f \\
-RA/RB & BERT-crit & magnitude - random; functional - magnitude (Holm over 2, exact sign test) & 10 (4.000.003+) & a3f5117 \\
-RD & CIFAR-replay & pre-registered: \texttt{masked\_\allowbreak{}derpp} - derpp per selector (loss, representative), exact sign test, Holm over 2, success = both significant with opposite median signs. Selector-vs-reference contrasts are exploratory (protocol R2) & 20 & b12ba31 (\texttt{goals/\allowbreak{}protocol\_\allowbreak{}replay\_\allowbreak{}selector\_\allowbreak{}confirmation.md}) \\
-PEN2 & MLP (256, 128), plain SGD, Split-MNIST & mas - \texttt{lr\_\allowbreak{}control} (Section~\ref{sec:5.7}) & 12 & 22461f5 \\
-T3c & MLP-S, MLP-P & M - R(fixed) for 4 baselines + hard (Holm over 5); R - U, U - B secondary & 20 + 10, new bands & ac20479 \\
-T3a & LM-410M & M - R (primary, single test); R - U and U - V secondary & 10 (100-109, the F13 band, declared deviation from the fresh-band rule) & 6552052 \\
-T3b & BERT (soft 30) & M - R on 5 domain pairs (primary, Holm over 5); R - U, U - V, M - U secondary & 20 per pair, new band (21.000.037 + 8.111k), GPU instead of the F12 CPU (declared) & 1404837 \\
-F18 & Qwen-FT & M - R(fixed) primary; U - V, R - U, M - U, M - V secondary; four arms per process & 12 (700-711) & 3732c52 \\
-\bottomrule
-\end{tabularx}
-\end{table*}
 
 Exploratory sources (E): F3 (LM-410M, M - R and R - U, 6 seeds), F7/F8 (MLP, U - B and M - U, 20 and 10 seeds), the BERT hard decomposition (10 seeds, band 13.000.003+), and the LoRA rank comparison (Section~\ref{sec:5.6}, 10 seeds).
