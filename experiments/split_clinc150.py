@@ -868,6 +868,40 @@ def permute_slowheat_protection(
             state.slow_heat.copy_(values[order].to(state.slow_heat.device))
 
 
+@torch.no_grad()
+def surface_plasticity(optimizer) -> float | None:
+    """Mean plasticity factor E over every entry of every masked parameter.
+
+    Read-only diagnostic (SW2). Same formula as :meth:`UniformPlasticity.refresh`:
+    every SlowHeat-masked parameter entry contributes the lr-scale the optimizer
+    actually multiplies its update by. For a uniform arm it reads the arm's own
+    underlying SlowHeat mask sources (the pre-uniform bindings), so it equals the
+    level the uniform arm applies. For the soft (M) and random_soft (R) arms the
+    sources are the live ``1 / (1 + beta * slow_heat)`` factors, so R shares E
+    with M whenever the permutation keeps the multiset.
+
+    Convention: E in [0, 1], with 1.0 an untouched surface and lower values more
+    protection. Returns None when the optimizer carries no SlowHeat masks (the
+    vanilla arm, or a plain torch optimizer). Never mutates the model.
+    """
+
+    control = getattr(optimizer, "uniform_plasticity", None)
+    if control is not None:
+        pairs = [(binding.parameter, binding.mask) for binding in control._hard]
+    else:
+        masks = getattr(optimizer, "_plasticity_masks", None)
+        if not masks:
+            return None
+        pairs = [(parameter, source) for parameter, source, _ in masks.values()]
+    kept, total = 0.0, 0
+    for parameter, source in pairs:
+        mask = source() if callable(source) else source
+        mask = torch.broadcast_to(mask.detach().float(), parameter.shape)
+        kept += float(mask.sum())
+        total += parameter.numel()
+    return kept / total if total else None
+
+
 @dataclass(frozen=True)
 class ParameterDriftReference:
     kind: str
@@ -1235,6 +1269,7 @@ def _run_split_clinc150(
         macro_f1 = np.full_like(accuracy, np.nan)
         training_losses: list[list[float]] = []
         capacity_history: list[list[dict[str, float]]] = []
+        surface_plasticity_history: list[float | None] = []
         degeneracy_history: list[dict[str, float]] = []
         parameter_drift_history: list[dict[str, float | int | None]] = []
         tokens_processed = 0
@@ -1272,6 +1307,7 @@ def _run_split_clinc150(
             macro_f1 = checkpoint["macro_f1"].numpy()
             training_losses = checkpoint["training_losses"]
             capacity_history = checkpoint["capacity_history"]
+            surface_plasticity_history = checkpoint.get("surface_plasticity_history", [])
             degeneracy_history = checkpoint.get("degeneracy_history", [])
             parameter_drift_history = checkpoint["parameter_drift_history"]
             tokens_processed = int(checkpoint["tokens_processed"])
@@ -1555,6 +1591,7 @@ def _run_split_clinc150(
                         seed=config.seed * 1_000_003 + stage * 10_007 + 101,
                     )
                 capacity_history.append(slow_model.capacity_metrics())
+                surface_plasticity_history.append(surface_plasticity(optimizer))
                 # Section F of goals/protocol_importance_criterion_ablation.md:
                 # record whether the ranking is informative or effectively flat.
                 # A flat ranking makes top-k protection noise-driven, so a tie
@@ -1679,6 +1716,7 @@ def _run_split_clinc150(
                         "macro_f1": torch.from_numpy(macro_f1.copy()),
                         "training_losses": training_losses,
                         "capacity_history": capacity_history,
+                        "surface_plasticity_history": surface_plasticity_history,
                         "degeneracy_history": degeneracy_history,
                         "parameter_drift_history": parameter_drift_history,
                         "tokens_processed": tokens_processed,
@@ -1770,6 +1808,7 @@ def _run_split_clinc150(
             ),
             "training_losses": training_losses,
             "capacity_history": capacity_history,
+            "surface_plasticity_history": surface_plasticity_history,
             "uniform_plasticity_history": (
                 optimizer.uniform_plasticity.history
                 if hasattr(optimizer, "uniform_plasticity")
