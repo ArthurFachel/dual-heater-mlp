@@ -85,20 +85,6 @@ def _f18_like(prefix: str) -> list[tuple[str, str, str]]:
 
 fam("F18", f"{L}/dh-qwen-decomp/results/f18_qwen_decomp_4arms/analysis_preregistered.txt", _f18_like("f18"))
 
-# ---------------------------------------------------------------- F19 (UPGD, MLP-S replay, 4 arms)
-_F19 = f"{L}/dh-uniform-ctrl/results/f19_upgd_decomp/analysis_preregistered.txt"
-_F19_TAIL = r" pp " + CI + " " + KN + r" p " + P
-fam("F19", _F19, [
-    ("f19.MR", r"UPGD M - R: " + V + r" pp " + CI95 + r" p " + P + " " + KN, "C"),
-    ("f19.UV", r"plasticity U - V: " + V + _F19_TAIL, "S"),
-    ("f19.RU", r"shape R - U: " + V + _F19_TAIL, "S"),
-    ("f19.MU", r"\n  M - U: " + V + _F19_TAIL, "S"),
-    ("f19.MV", r"\n  M - V: " + V + _F19_TAIL, "S"),
-    ("f19.fgt.MR", r"forgetting M - R: " + V + _F19_TAIL, "S"),
-    ("f19.E_M", r"mean E_M " + V, "c"),
-    ("f19.E_R", r"mean E_R " + V, "c"),
-])
-
 # ---------------------------------------------------------------- T3a (LM-410M, F13 band)
 _T3A = f"{L}/ncp/runs/t3a_confirm_random_vanilla/analysis_preregistered.txt"
 _LM_TAIL = r" nat " + CI95 + r" sd \S+ p " + P + r" lower in first arm " + KN
