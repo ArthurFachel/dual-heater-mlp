@@ -425,6 +425,20 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} Integrity OK (analysis script; \texttt{check\_\allowbreak{}f18\_\allowbreak{}integrity.py} prints ``manifests: 12/12'', ``INTEGRIDADE F18: OK''). CONFIRMED: M - R(fixed) +4.25 pp [+2.31, +6.19], 11/12, p 5.42e-4, sign p 0.0010. Secondary (task-0 retention): U - V +0.47 [-1.31, +2.25] 5/12; R - U +0.83 [-1.28, +2.95] 6/12; M - U +5.08 [+2.53, +7.63] 10/12; M - V +5.56 [+3.12, +7.99] 12/12; the three terms sum to M - V (9\%, 15\% and 76\%). Mean task-0 retention: M .0728, R .0303, U .0219, V .0172. All 12 seeds exited 0 (\texttt{results/\allowbreak{}f18\_\allowbreak{}qwen\_\allowbreak{}decomp\_\allowbreak{}4arms.log}); none was re-run.
 \end{itemize}
 
+\subsection{F19: an external method (UPGD) through the three terms, MLP-S replay}\label{app:B.19}
+
+\begin{itemize}
+\item \textbf{Setting.} MLP-S, the frozen Split-MNIST configuration of F11 (MLP 256-128, 5 tasks, 10 epochs, 1000 examples per class, replay 20 per class), replay baseline, CPU. The replay optimizer is replaced by first-order UPGD with global scaling \citep{elsayed2024upgd}, implemented in \texttt{src/\allowbreak{}dual\_\allowbreak{}heater/\allowbreak{}upgd.py} and checked line by line against the official code; weight decay 0. Declared choice: UPGD was designed for streams without replay; here it runs inside replay.
+\item \textbf{Arms} (four per process per seed, same initialisation, data and noise stream). V: factor 1 (SGD plus Gaussian noise). M: the UPGD factor $1 - \sigma(\tilde u / \max \tilde u)$ on the bias-corrected utility trace. U: a constant factor E\_cal. R: M's own factor permuted across weights by a permutation drawn once per run and kept fixed, so the multiset of factors at every step is preserved and only the weights that receive each value change.
+\item \textbf{Hyperparameters.} From an exploratory calibration with a rule committed before the grid (e8d6704): highest mean FAA of V over lr in \{0.01, 0.03\} and sigma in \{1e-4, 1e-3\} on three exploratory seeds; E\_cal is M's mean factor in that cell. Result: lr 0.03, sigma 0.001, beta\_utility 0.999, E\_cal 0.499.
+\item \textbf{Seeds.} 23000011 + 8501k, k = 0 to 19, checked unused in every results tree and protocol before the commit.
+\item \textbf{Primary endpoint and rule.} Selection = FAA(M) - FAA(R), paired two-sided t test, alpha 0.05, single test. CONFIRMED if the mean is $>$ 0 and p $<$ 0.05; REFUTED if the CI includes 0 or the mean is $\le$ 0; a CI inside $\pm$0.5 pp is reported as a bounded null. Analysis \texttt{scripts/\allowbreak{}analyze\_\allowbreak{}f19.py}, validated on the calibration output before the commit.
+\item \textbf{Integrity gates} (read before the primary). G1 all seeds and arms present; G2 frozen hyperparameters in every config; G3 V's factor is 1; G4 U's factor equals E\_cal; G5 R's permutation digest constant over all boundaries; G6 E of M and R within 0.01 of each other per seed.
+\item \textbf{Declared limitations.} The calibration tuned V, not UPGD, and V's FAA was still rising at the edge of the grid; U uses the frozen E\_cal, not M's per-seed E.
+\item \textbf{Protocol commit.} 62e2779, \texttt{docs/\allowbreak{}protocols/\allowbreak{}confirmatory\_\allowbreak{}f19\_\allowbreak{}upgd\_\allowbreak{}decomp.md} (worktree dh-uniform-ctrl, branch exp/f19-upgd-decomp).
+\item \textbf{Outcome.} Integrity OK. REFUTED: M - R -0.24 pp [-0.37, -0.11], 2/20, p 9.99e-4, a bounded null. Secondary (FAA): U - V -1.52 pp, 0/20; R - U -0.03 pp, 6/20; M - V -1.80 pp, 0/20. Mean factor E\_M 0.4992. All 20 seeds completed in one process; none was re-run.
+\end{itemize}
+
 \subsection{Unresolved}
 
 \begin{enumerate}

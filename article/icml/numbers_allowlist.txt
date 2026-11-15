@@ -57,3 +57,4 @@
 85  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
 96  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
 47  # setting: /mnt/B-SSD/fachel/dh-qwen-f14/goals/protocol_3c_random_fixed.md
+0.5  # setting: /mnt/B-SSD/fachel/dh-uniform-ctrl/docs/protocols/confirmatory_f19_upgd_decomp.md
