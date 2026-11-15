@@ -295,14 +295,19 @@ def test_table1_shape(rows):
 
 def test_table1_conversions(rows):
     lm = rows["LM-410M, soft (MiniPile loss, nats)"]
-    assert lm[1] == "-0.00063 [-0.00102, -0.00024] 1/10 S (T3a)"  # nats negated, lo/hi swapped
-    assert lm[3] == "**+0.00337 [+0.00319, +0.00356] 10/10 C** (T3a)"
-    assert rows["BERT, hard (T1 retention, pp)"][1] == "+30.44 E"  # derived from means
-    assert rows["BERT, hard (T1 retention, pp)"][2] == "**-5.93**, 0/10 E"
-    assert rows["Qwen-LoRA (FAA, pp)"][1] == "-6.04 c"
-    assert rows["Qwen-LoRA (FAA, pp)"][2] == "**+9.92, 10/10 C** (frozen A vs matched lr)"
-    assert "+1.50 C, REFUTED (F16)" in rows["Qwen-FT, hard (T1 retention, pp)"][3]
-    assert rows["Qwen-LoRA-Gen (AP, pp)"][3] == "**+0.06 [-0.14, +0.27] 5/10 C, null bounded within 1 pp** (exact vs random_fixed)"
+    assert lm[1] == "-0.00063 [-0.00102, -0.00024]"  # nats negated, lo/hi swapped
+    assert lm[3] == "**+0.00337 [+0.00319, +0.00356]**"
+    bh = rows["BERT, hard (T1 retention, pp), exploratory"]
+    assert bh[1] == "+30.44"  # derived from means
+    assert bh[2] == "-5.93"
+    assert rows["Qwen-LoRA (FAA, pp)"][1] == "-6.04"
+    assert rows["Qwen-LoRA (FAA, pp)"][2] == "**+9.92**"
+    assert rows["Qwen-FT, hard (T1 retention, pp)"][3] == "**+4.25 [+2.31, +6.19]**"
+    assert rows["Qwen-LoRA-Gen (AP, pp)"][3] == "**+0.06 [-0.14, +0.27]**"
+    # the paper carries no run labels, seed counts or status tags in Table 1
+    for cells in rows.values():
+        for c in cells[1:]:
+            assert "(" not in c and "/" not in c and " C" not in c, c
 
 
 def test_to_tex():
