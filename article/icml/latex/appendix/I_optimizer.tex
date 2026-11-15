@@ -1,5 +1,4 @@
-% Appendix I: optimizer contract. Condensed from mlp-repo docs/mechanisms/optimizer_semantics.md and the
-% functional-mask contract in docs/mechanisms/, plus tests/test_optim.py and the mutation records of the protocols.
+% Appendix I: optimizer contract.
 \section{Optimizer contract}\label{app:I}
 
 \subsection{Why the mask acts on the optimizer update}\label{app:I.1}
@@ -13,24 +12,24 @@ The masked optimizers (an AdamW and an SGD variant) implement four steps per par
 \item compute the native, complete parameter and state update;
 \item multiply the resulting parameter delta by the registered mask $M$: $\theta_{\mathrm{new}} = \theta_{\mathrm{old}} + M \odot (\theta_{\mathrm{native}} - \theta_{\mathrm{old}})$;
 \item apply the masked parameter delta;
-\item under the default state policy \texttt{follow\_\allowbreak{}update}, apply the same interpolation to every tensor-valued optimizer state with the parameter's shape: $s_{\mathrm{new}} = s_{\mathrm{old}} + M \odot (s_{\mathrm{native}} - s_{\mathrm{old}})$. This covers the AdamW first and second moments, the AMSGrad maximum and the SGD momentum buffer. Scalar step counters stay global, because PyTorch AdamW keeps no per-weight age.
+\item under the default state policy, apply the same interpolation to every tensor-valued optimizer state with the parameter's shape: $s_{\mathrm{new}} = s_{\mathrm{old}} + M \odot (s_{\mathrm{native}} - s_{\mathrm{old}})$. This covers the AdamW first and second moments, the AMSGrad maximum and the SGD momentum buffer. Scalar step counters stay global, because PyTorch AdamW keeps no per-weight age.
 \end{enumerate}
 The mask therefore acts on the gradient, the momentum or preconditioning, and the weight decay together: $M = 1$ preserves the native update and $M = 0$ blocks it, including weight-decay motion and local moment accumulation. For a weight $W_l[i,j]$ the mask is factorised over units, $M_l[i,j] = \min(m^{\mathrm{out}}_{l}[i], m^{\mathrm{out}}_{l-1}[j])$, so an important unit protects its incoming row and the matching column of the next layer. The AdamW variant implements this algebra directly per parameter, without keeping parameter or state snapshots; the SGD variant keeps the generic native-step and interpolation path as the reference.
 
-\textbf{State policies.} \texttt{follow\_\allowbreak{}update} is the default and is what every confirmatory run used (Appendix~\ref{app:C}). The alternative, \texttt{native}, keeps the native optimizer states and masks only parameter movement. It is implemented and unit-tested as a declared ablation of the mechanism contract; no confirmatory family in this paper compares the two policies, so the paper makes no claim about their difference.
+\textbf{State policies.} In the default policy the optimizer state follows the masked update, as in step 4; every confirmatory run used it (Appendix~\ref{app:C}). The alternative keeps the native optimizer states and masks only parameter movement. It is implemented and unit-tested as a declared ablation of the mechanism contract; no confirmatory study in this paper compares the two policies, so the paper makes no claim about their difference.
 
-\textbf{Fail-closed checkpoints.} Model and optimizer state are saved together: importance buffers belong to the model, moments to the optimizer. Checkpoints store the state policy, parameter-group positions, registration kinds and factorised source positions; \texttt{step()} refuses to run after loading until the same masks are registered, and a checkpoint saved under a different state policy is rejected.
+\textbf{Fail-closed checkpoints.} Model and optimizer state are saved together: importance buffers belong to the model, moments to the optimizer. Checkpoints store the state policy, the parameter-group positions, the kind of each registered mask and the positions of the factorised sources. After loading, the optimizer refuses to step until the same masks are registered, and a checkpoint saved under a different state policy is rejected.
 
-\textbf{Limits.} The AdamW path is not a fused kernel. It rejects \texttt{fused}, \texttt{capturable}, \texttt{differentiable}, complex parameters and gradient scaling while masks are active; it can introduce graph breaks under \texttt{torch.compile}, and compatibility with distributed optimizers has not been established.
+\textbf{Limits.} The AdamW path is not a fused kernel. While masks are active it rejects the fused, capturable and differentiable modes of PyTorch AdamW, complex parameters and gradient scaling. It can introduce graph breaks under PyTorch compilation, and compatibility with distributed optimizers has not been established.
 
 \subsection{Unit tests}\label{app:I.3}
 
-The contract is tested in \texttt{mlp-repo} \texttt{tests/\allowbreak{}test\_\allowbreak{}optim.py}. The tests check, among others, that:
+The contract has its own unit tests. They check, among others, that:
 \begin{itemize}
 \item AdamW with an all-one mask matches native AdamW;
 \item a zero mask blocks both the gradient and the weight-decay update;
 \item a fractional mask scales the final preconditioned AdamW update, and the SGD momentum and decay update, by the mask value (the body's ``$M = 0.1$ yields a tenth of the native update'');
-\item \texttt{follow\_\allowbreak{}update} masks the Adam moment state, while \texttt{native} keeps the moments of a blocked parameter;
+\item the default policy masks the Adam moment state, while the alternative keeps the moments of a blocked parameter;
 \item the factorised mask protects rows and columns, and a hard factorised mask freezes the protected rows and columns exactly;
 \item registering a masked module applies the mask exactly once, and a failed registration leaves the optimizer unchanged;
 \item a loaded checkpoint fails closed until its masks are registered, rejects a different state policy or registration kind, and round-trips future updates exactly;
@@ -39,13 +38,13 @@ The contract is tested in \texttt{mlp-repo} \texttt{tests/\allowbreak{}test\_\al
 
 \subsection{Mutation testing of the experiment code}\label{app:I.4}
 
-Each confirmatory family that added code was preceded by directed mutation testing: a deliberate bug is injected into the new code path and the test suite must fail. The records, from the protocols and the run queue, are:
+Each confirmatory study that added code was preceded by directed mutation testing: a deliberate bug is injected into the new code path and the test suite must fail. The records are:
 \begin{itemize}
-\item T3c (MLP, fixed random set): 8 directed mutations, 8 killed (runner never re-assigns; order re-drawn at every boundary; order without a seed; values not moved; random hard mask not binary; wrong ER-ACE spec; values not sorted, no fixed prefix; history not recorded). A first version of the ``re-draw'' mutation was equivalent to the original (the re-seeded generator drew the same order) and was replaced by one that changes the seed per boundary (\texttt{scripts/\allowbreak{}mutate\_\allowbreak{}t3c.py}).
-\item F15 (re-drawn random control, Qwen-FT): 4 mutations killed. F16 (fixed random control, Qwen-FT): 8 mutations killed; the first version left the ``re-draw at every boundary'' mutation alive because a 2-task test has only one boundary, and a 3-task runner test was added.
-\item T3b (BERT random soft): 4 directed mutants (registers hard; does not permute; binarises; ignores the seed), all killed.
-\item P1 (mask timing pilot): 8 mutations killed; one (runner wiring) survived the first version and was caught with a spy test.
-\item 3b runner (Qwen-LoRA-Gen): 34 mutations killed, plus 3 in the batched-generation change.
+\item MLP four-arm decomposition (fixed random units): 8 directed mutations, 8 killed (runner never re-assigns; order re-drawn at every boundary; order without a seed; values not moved; random hard mask not binary; wrong ER-ACE spec; values not sorted, no fixed prefix; history not recorded). A first version of the ``re-draw'' mutation was equivalent to the original (the re-seeded generator drew the same order) and was replaced by one that changes the seed per boundary.
+\item Qwen-FT against re-drawn random units: 4 mutations killed. Qwen-FT against fixed random units: 8 mutations killed; the first version left the ``re-draw at every boundary'' mutation alive because a 2-task test has only one boundary, and a 3-task runner test was added.
+\item BERT against random units with a soft mask: 4 directed mutants (registers hard; does not permute; binarises; ignores the seed), all killed.
+\item Mask-timing pilot on Qwen-FT (Appendix~\ref{app:F.3}): 8 mutations killed; one (runner wiring) survived the first version and was caught with a spy test.
+\item Qwen-LoRA-Gen training code: 34 mutations killed, plus 3 in the batched-generation change.
 \item Capacity calibration (Qwen iso-plasticity): 5 of 5 injected mutations detected in one module; in another, 8 of 10, where the two survivors were proven equivalent rewrites (verified on 2000 random cases) and fixed by a dedicated test.
-\item Analysis code of the penalty passes: 6 (L2), 7 (L3) and 10 (pass 2) mutations killed.
+\item Analysis code of the penalty passes: 6 (second pass), 7 (third pass) and 10 (fourth pass) mutations killed.
 \end{itemize}

@@ -1,4 +1,4 @@
-% Moved from Section 6 of the body (T9, page limit), following the body-budget note of 06_case_study.md; text unchanged.
+% Appendix J: long version of the case study of Section 6.
 \section{Case study, long version}\label{app:J}
 
 \subsection{A confirmed result that described conditions that did not exist (continued from Section~\ref{sec:6.1})}
@@ -12,21 +12,21 @@ Two descriptive contrasts changed its meaning:
 
 About half of the 12.6-point gap is the treatment improving on vanilla and half is the control degrading below it. The original result was right in sign and wrong in cause.
 
-\textbf{Then the mask itself.} A second pre-registered run (f5d77ce) split \texttt{exact} into its two operations: \texttt{frozen\_\allowbreak{}A} - vanilla = -0.1118 forgetting (9/10, $p_{\mathrm{Holm}}$ = 0.043) and exact - \texttt{frozen\_\allowbreak{}A} = -0.0092 (5+/5-, p = 1.000). The masking layer we had built adds nothing measurable to LoRA-FA \citep{zhang2023lorafa}, published in 2023, and costs 1.8x the run time. The frozen-A contrast against vanilla reproduces the original confirmation down to the p value (0.02148, 9 negative signs). The effect we had attributed to \method{} was, number for number, the effect of freezing A.
+\textbf{Then the mask itself.} A second pre-registered run split the masked LoRA arm into its two operations: frozen A - vanilla = -0.1118 forgetting (9/10, $p_{\mathrm{Holm}}$ = 0.043) and masked arm - frozen A = -0.0092 (5+/5-, p = 1.000). The masking layer we had built adds nothing measurable to LoRA-FA \citep{zhang2023lorafa}, published in 2023, and costs 1.8x the run time. The frozen-A contrast against vanilla reproduces the original confirmation down to the p value (0.02148, 9 negative signs). The effect we had attributed to \method{} was, number for number, the effect of freezing A.
 
 \subsection{A correct endpoint with no variance (continued from Section~\ref{sec:6.2})}
 
-\textbf{The setup.} To extend the BERT criterion result (Section~\ref{sec:5.5}) from 2 to 5 tasks, we pre-registered a 5-task sequence with task-1 retention as the primary endpoint and a gate requiring FAA well above chance. One calibration seed, outside the confirmatory band, ran first to measure cost.
+\textbf{The setup.} To extend the BERT criterion result (Section~\ref{sec:5.5}) from 2 to 5 tasks, we pre-registered a 5-task sequence with task-1 retention as the primary endpoint and a gate requiring FAA well above chance. One calibration seed, separate from the confirmatory seeds, ran first to measure cost.
 
 \textbf{What happened.} The gate passed (FAA 14x chance). Task-1 retention was 0.0000 in all four arms. At T = 2 the spread of the same endpoint between arms was 0.354; at T = 5 every arm had forgotten task 1 completely. A family of contrasts on that endpoint returns p = 1.00 by construction.
 
-\textbf{What we did.} We did not run the 10 confirmatory seeds, which would have spent the band on a result that cannot answer anything, and we did not switch to a secondary endpoint that did order the arms (average forgetting), because promoting it after seeing it order the arms is endpoint fishing. The phase is frozen; it can be resumed with a re-registered endpoint.
+\textbf{What we did.} We did not run the 10 confirmatory seeds, which would have spent them on a result that cannot answer anything, and we did not switch to a secondary endpoint that did order the arms (average forgetting), because promoting it after seeing it order the arms is endpoint fishing. The phase is frozen; it can be resumed with a re-registered endpoint.
 
-\textbf{What the gates missed.} Our gates checked the regime (accuracy far from chance), the ranking of arms, and mask overlap. None checked whether the primary endpoint had dispersion. In Section~\ref{sec:6.1} a metric was computed wrongly; here it was computed correctly and was uninformative. We now require a calibration seed to show a nonzero between-arm spread on the primary endpoint before a band is spent. \todo{decide whether to state this as a rule or as a recommendation.}
+\textbf{What the gates missed.} Our gates checked the regime (accuracy far from chance), the ranking of arms, and mask overlap. None checked whether the primary endpoint had dispersion. In Section~\ref{sec:6.1} a metric was computed wrongly; here it was computed correctly and was uninformative. We now require a calibration seed to show a nonzero between-arm spread on the primary endpoint before the confirmatory seeds are spent. \todo{decide whether to state this as a rule or as a recommendation.}
 
 \textbf{Not noise, and not a degenerate regime.} At $T = 2$ the same endpoint has a between-seed sd of 0.045 to 0.082 and a between-arm spread of 0.354 (retention 0.4423 / 0.4407 / 0.3200 / 0.0887 for magnitude / functional / random / vanilla, 10 seeds); at $T = 5$ the between-arm spread is 0.0000. The endpoint did not become noisy: it stopped varying. Nor is the regime degenerate, since accuracy on the last task stays between 0.80 and 0.91 while the gate asked for only 4x chance.
 
 
 \subsection{Precedent}\label{sec:6.3}
 
-An earlier audit found that our accuracy evaluation called \texttt{model.eval()} without restoring the previous mode, so importance hooks, which accumulate only in training mode, collected statistics during the first epoch of each stage and not afterwards, depending on which other methods shared the sweep. All runs before the fix were discarded, not reinterpreted, and the confirmation was rerun under the same frozen seeds and analysis in a new output directory.
+An earlier audit found that our accuracy evaluation switched the model to evaluation mode without restoring the previous mode, so importance hooks, which accumulate only in training mode, collected statistics during the first epoch of each stage and not afterwards, depending on which other methods shared the sweep. All runs before the fix were discarded, not reinterpreted, and the confirmation was rerun with the same seeds and the same analysis, both fixed in advance.
