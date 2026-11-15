@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -154,6 +155,95 @@ def criterion_ablation_conditions() -> tuple[DiagnosticCondition, ...]:
             "hard",
             importance_criterion="functional",
         ),
+    )
+
+
+#: The four-arm SOFT decomposition of T3b, generalized to any strength / budget.
+#:
+#: V (vanilla) is the reference; M (magnitude) selects units by the magnitude
+#: criterion; U (uniform_soft) gives any covered entry the mean of M's soft
+#: factor; R (random_soft) keeps the same multiset of soft factors per state but
+#: assigns them to random units. These arms used to exist only as literals at
+#: strength 30, budget 0.5. ``soft_decomposition_conditions`` reproduces those
+#: literals exactly (tests/test_sw2_generalized_soft_arms.py) and adds both knobs
+#: for any other cell.
+SOFT_DECOMPOSITION_METHOD = "slowheat_ffn_attention"
+SOFT_MAGNITUDE = "magnitude"
+SOFT_UNIFORM = "uniform"
+SOFT_RANDOM = "random"
+SOFT_DECOMPOSITION_KINDS = (SOFT_MAGNITUDE, SOFT_UNIFORM, SOFT_RANDOM)
+SOFT_MASK_MODES = {
+    SOFT_MAGNITUDE: "soft",
+    SOFT_UNIFORM: "uniform_soft",
+    SOFT_RANDOM: "random_soft",
+}
+DEFAULT_SOFT_STRENGTH = 30.0
+DEFAULT_SOFT_BUDGET = 0.5
+
+_SOFT_NAME = re.compile(
+    r"^slowheat_(?P<kind>magnitude|uniform|random)_soft_b(?P<strength>\d+(?:\.\d+)?)"
+    r"(?:_budget_(?P<budget>\d+(?:\.\d+)?))?$"
+)
+
+
+def _tuning_token(value: float) -> str:
+    if value <= 0:
+        raise ValueError("strength e budget devem ser positivos")
+    return f"{value:g}"
+
+
+def soft_arm_name(kind: str, strength: float, budget: float) -> str:
+    """Name of one soft-decomposition arm at a given strength and budget.
+
+    The T3b default (strength 30, budget 0.5) keeps its historical bare name
+    (``slowheat_magnitude_soft_b30``); every other cell carries both knobs.
+    """
+
+    if kind not in SOFT_DECOMPOSITION_KINDS:
+        raise ValueError(f"kind inválido: {kind!r}")
+    base = f"slowheat_{kind}_soft_b{_tuning_token(float(strength))}"
+    if (float(strength), float(budget)) == (DEFAULT_SOFT_STRENGTH, DEFAULT_SOFT_BUDGET):
+        return base
+    return f"{base}_budget_{_tuning_token(float(budget))}"
+
+
+def soft_decomposition_conditions(
+    *,
+    strength: float = DEFAULT_SOFT_STRENGTH,
+    budget: float = DEFAULT_SOFT_BUDGET,
+) -> tuple[DiagnosticCondition, ...]:
+    """V, M, U, R soft arms for any strength / budget."""
+
+    return (
+        DiagnosticCondition("vanilla", "vanilla", 3.0, "soft"),
+        *(
+            DiagnosticCondition(
+                soft_arm_name(kind, strength, budget),
+                SOFT_DECOMPOSITION_METHOD,
+                float(strength),
+                SOFT_MASK_MODES[kind],  # type: ignore[arg-type]
+                importance_criterion="magnitude",
+            )
+            for kind in SOFT_DECOMPOSITION_KINDS
+        ),
+    )
+
+
+def parse_soft_arm_name(name: str) -> tuple[str, float, float] | None:
+    """Return ``(kind, strength, budget)`` for a soft-decomposition arm name.
+
+    The budget defaults to 0.5 when the name omits it, which is exactly the T3b
+    cell. Returns None for anything that is not one of these arms.
+    """
+
+    match = _SOFT_NAME.match(name)
+    if match is None:
+        return None
+    budget = match.group("budget")
+    return (
+        match.group("kind"),
+        float(match.group("strength")),
+        DEFAULT_SOFT_BUDGET if budget is None else float(budget),
     )
 
 
