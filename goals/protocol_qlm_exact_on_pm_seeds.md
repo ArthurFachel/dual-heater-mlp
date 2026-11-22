@@ -69,3 +69,21 @@ results/qlm_exact_pm_seeds.
 
 exact ~611 s/seed no RC; 10 seeds + âncora em uma GPU ~ 1h55. GPU 0 (GPUs 1 e 2 ocupadas por
 outro usuário em 19/11). Na sequência, na mesma GPU, roda o BH (dh-bh).
+
+## Emenda A1 (22/11/2026, antes de qualquer seed do PM rodar)
+
+Motivo: a âncora de 19/11 na GTX 1080 Ti falhou por ~1 pp. O diagnóstico do mesmo dia rodou o
+código do RC (0de1efb) na mesma 1080 Ti e deu FAA 0,619 / esquecimento 0,33556, idêntico ao
+código atual nessa placa; o RC original rodou na TITAN Xp (0,62833 / 0,32519). Conclusão: o
+código está limpo, a diferença vem do modelo da placa. Nenhuma seed do PM chegou a rodar.
+
+Mudanças (ok do Fachel 22/11, "tem meu ok para tudo"):
+1. Âncora roda na GPU 2 (TITAN Xp, a placa do RC), mesmo comando e mesma tolerância (0,0005).
+   Saída em results/qlm_exact_pm_seeds/anchor_titan/. A âncora antiga (1080 Ti) fica como está.
+2. Cada seed do PM roda no mesmo MODELO de placa em que o manifest do PM daquela seed rodou
+   (environment.cuda_device), conferido pelo launcher antes de cada seed: TITAN Xp em 6000003,
+   6075041, 6150077, 6225119 (GPU 2); GTX 1080 Ti nas outras 6 (GPUs 0 e 1).
+3. Endpoints, testes, seeds, configuração e scripts/analyze_qlm.py não mudam.
+
+Launcher: scripts/launch_qlm_pinned.sh (log results/qlm_pinned.log). A GPU 2, depois das seeds
+TITAN Xp do QLM, recebe a lane do C3h (dh-c3h, 6 jobs TITAN Xp restantes), experimento independente.
