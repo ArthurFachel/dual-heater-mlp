@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import time
 from dataclasses import dataclass
@@ -71,9 +72,20 @@ class Job:
     output: Path
 
 
-def _launch(job: Job, arguments: argparse.Namespace) -> subprocess.Popen:
+def _command(job: Job, arguments: argparse.Namespace) -> list[str]:
+    """Command that runs ONE seed across every arm on one GPU.
+
+    A pure seam: the plasticity target and the learning-rate scale are what
+    make a contrast mean something, so they are asserted on the list that
+    actually runs, not on the parser namespace.
+    """
+
+    # The interpreter is resolved through an env var because the worktrees
+    # share one virtualenv that lives in the main checkout: a relative
+    # '.venv/bin/python' does not exist here and every child would die at
+    # spawn with the launcher still reporting success.
     command = [
-        ".venv/bin/python",
+        os.environ.get("SWEEP_PYTHON", ".venv/bin/python"),
         "-m",
         "experiments.qwen_lora_slowheat",
         "--output",
@@ -107,21 +119,49 @@ def _launch(job: Job, arguments: argparse.Namespace) -> subprocess.Popen:
         command.append("--hard")
     if arguments.target_plasticity is not None:
         command += ["--target-plasticity", str(arguments.target_plasticity)]
+    if arguments.learning_rate_scale is not None:
+        # The runner gives the explicit scale precedence over the target, so
+        # passing both is well defined: masked arms solve their knob to the
+        # target and lr_control removes the same mean plasticity uniformly.
+        command += ["--learning-rate-scale", repr(arguments.learning_rate_scale)]
+    if arguments.alpha is not None:
+        # alpha/r is the adapter scaling. A rank sweep that leaves alpha
+        # fixed varies the effective scale as well as the capacity, so the
+        # launcher must pin it (see protocol_lora_rank_matched.md, section G).
+        command += ["--alpha", repr(arguments.alpha)]
+    return command
 
-    environment = {
-        "HF_HOME": ".hf-cache",
-        "PYTHONPATH": ".",
+
+def _environment(job: Job) -> dict[str, str]:
+    """Child environment for one seed's process.
+
+    CUDA_DEVICE_ORDER is pinned to PCI_BUS_ID so that ``job.gpu`` is the
+    nvidia-smi index. Without it CUDA renumbers the cards (on motoz the
+    TITAN Xp becomes cuda:0) and a sweep silently mixes two GPU models
+    whose numbers are not interchangeable (~1 p.p. on this project).
+
+    HF_HOME and PYTHONPATH are inherited when exported, so several
+    worktrees can share one model cache instead of re-downloading it.
+    """
+
+    return {
+        "HF_HOME": os.environ.get("HF_HOME", ".hf-cache"),
+        "PYTHONPATH": os.environ.get("PYTHONPATH", "."),
         "CUDA_VISIBLE_DEVICES": str(job.gpu),
+        "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
         "PATH": "/usr/bin:/bin:/usr/local/bin",
         "TOKENIZERS_PARALLELISM": "false",
     }
+
+
+def _launch(job: Job, arguments: argparse.Namespace) -> subprocess.Popen:
     job.output.mkdir(parents=True, exist_ok=True)
     log = (job.output / "run.log").open("w", encoding="utf-8")
     return subprocess.Popen(
-        command,
+        _command(job, arguments),
         stdout=log,
         stderr=subprocess.STDOUT,
-        env=environment,
+        env=_environment(job),
     )
 
 
@@ -145,7 +185,14 @@ def _aggregate(manifests: list[dict[str, Any]]) -> dict[str, Any]:
                 "wall_clock_seconds": result["wall_clock_seconds"],
                 "peak_memory_mib": result["peak_memory_mib"],
                 "train_tokens": float(result["train_tokens"]),
+                # effective_plasticity averages only the parameters that
+                # carry a mask binding, so an arm that removes plasticity
+                # through the learning rate reads 1.000 there and looks
+                # unmatched. surface_plasticity is the quantity the
+                # protocol pairs on; both are reported so the difference
+                # is visible instead of inferred.
                 "effective_plasticity": result["stages"][-1]["effective_plasticity"],
+                "surface_plasticity": float(result.get("surface_plasticity", float("nan"))),
             }
 
     metrics = (
@@ -156,6 +203,7 @@ def _aggregate(manifests: list[dict[str, Any]]) -> dict[str, Any]:
         "peak_memory_mib",
         "train_tokens",
         "effective_plasticity",
+        "surface_plasticity",
     )
     arms = sorted({arm for arms_ in by_seed.values() for arm in arms_})
     summary: dict[str, Any] = {}
@@ -215,11 +263,47 @@ def _aggregate(manifests: list[dict[str, Any]]) -> dict[str, Any]:
     return report
 
 
+def _plasticity_gate(
+    per_arm: dict[str, Any], arms: list[str], *, tolerance: float = 0.01
+) -> dict[str, Any]:
+    """Check every treatment against the control on SURFACE plasticity.
+
+    The protocol requires |E_treatment - E_control| < tolerance per seed.
+    This is the aggregate-level version of the same gate: it is what stops
+    a run whose control silently trained untreated from being reported as
+    matched.
+    """
+
+    control = per_arm.get(CONTROL_ARM)
+    if control is None:
+        return {}
+    control_e = control.get("surface_plasticity", {}).get("mean")
+    gate: dict[str, Any] = {}
+    for arm in arms:
+        if arm in (CONTROL_ARM, REFERENCE_ARM):
+            continue
+        arm_e = per_arm.get(arm, {}).get("surface_plasticity", {}).get("mean")
+        if arm_e is None or control_e is None:
+            continue
+        if not (np.isfinite(arm_e) and np.isfinite(control_e)):
+            continue
+        difference = abs(float(arm_e) - float(control_e))
+        gate[arm] = {
+            "surface_plasticity": float(arm_e),
+            "control_surface_plasticity": float(control_e),
+            "abs_difference": difference,
+            "tolerance": tolerance,
+            "passed": bool(difference < tolerance),
+        }
+    return gate
+
+
 def _format_table(summary: dict[str, Any], arms: list[str]) -> str:
     header = (
-        "| arm | FAA (mean+-sd) | forgetting | BWT | seconds | peak MiB | E_eff |"
+        "| arm | FAA (mean+-sd) | forgetting | BWT | seconds | peak MiB "
+        "| E_eff | E_sup |"
     )
-    separator = "|---|---|---|---|---|---|---|"
+    separator = "|---|---|---|---|---|---|---|---|"
     rows = []
     for arm in arms:
         if arm not in summary:
@@ -227,7 +311,7 @@ def _format_table(summary: dict[str, Any], arms: list[str]) -> str:
         item = summary[arm]
         rows.append(
             "| {arm} | {faa:.4f}+-{faa_sd:.4f} | {f:+.4f}+-{f_sd:.4f} | "
-            "{b:+.4f} | {s:.1f} | {m:.1f} | {e:.3f} |".format(
+            "{b:+.4f} | {s:.1f} | {m:.1f} | {e:.3f} | {es:.3f} |".format(
                 arm=arm,
                 faa=item["final_average_accuracy"]["mean"],
                 faa_sd=item["final_average_accuracy"]["std"],
@@ -237,6 +321,7 @@ def _format_table(summary: dict[str, Any], arms: list[str]) -> str:
                 s=item["wall_clock_seconds"]["mean"],
                 m=item["peak_memory_mib"]["mean"],
                 e=item["effective_plasticity"]["mean"],
+                es=item["surface_plasticity"]["mean"],
             )
         )
     return "\n".join([header, separator, *rows])
@@ -259,6 +344,29 @@ def main() -> None:
     parser.add_argument("--plasticity-budget", type=float, default=0.5)
     parser.add_argument("--hard", action="store_true")
     parser.add_argument("--target-plasticity", type=float, default=None)
+    parser.add_argument(
+        "--learning-rate-scale",
+        type=float,
+        default=None,
+        help=(
+            "Explicit uniform learning-rate scale for the lr_control arm, "
+            "forwarded to the runner. Needed when the treatment arm removes "
+            "plasticity by masking, so that the control removes the same "
+            "MEAN plasticity by step size and the contrast isolates HOW "
+            "plasticity was removed rather than HOW MUCH."
+        ),
+    )
+    parser.add_argument(
+        "--alpha",
+        type=float,
+        default=None,
+        help=(
+            "LoRA alpha, forwarded to the runner. None keeps the runner's "
+            "own default. A protocol that varies --rank MUST pin alpha = "
+            "rank, or the adapter scaling alpha/r varies with the rank and "
+            "the sweep measures capacity and scale at the same time."
+        ),
+    )
     parser.add_argument(
         "--confirmatory",
         action="store_true",
@@ -368,12 +476,17 @@ def main() -> None:
     # The scope a run can claim depends on what it actually controlled, so it
     # is derived here instead of being a fixed string that silently outlives
     # the protocol it described.
-    matched = arguments.target_plasticity is not None
+    plasticity_target = (
+        arguments.target_plasticity
+        if arguments.target_plasticity is not None
+        else arguments.learning_rate_scale
+    )
+    matched = plasticity_target is not None
     has_control = "lr_control" in arguments.arms
     if matched and has_control:
         claim_scope = (
             f"paired exploratory sweep; arms are matched on measured effective "
-            f"plasticity (E={arguments.target_plasticity}) and a "
+            f"plasticity (E={plasticity_target}) and a "
             f"reduced-learning-rate control is present, so a difference "
             f"between a mechanism and lr_control isolates HOW plasticity was "
             f"removed rather than HOW MUCH"
@@ -381,7 +494,7 @@ def main() -> None:
     elif matched:
         claim_scope = (
             f"paired exploratory sweep; arms are matched on measured effective "
-            f"plasticity (E={arguments.target_plasticity}) but NO "
+            f"plasticity (E={plasticity_target}) but NO "
             f"reduced-learning-rate control is present, so a difference is not "
             f"separable from a uniform learning-rate change"
         )
@@ -404,6 +517,8 @@ def main() -> None:
         ),
         "claim_scope": claim_scope,
         "target_plasticity": arguments.target_plasticity,
+        "learning_rate_scale": arguments.learning_rate_scale,
+        "alpha": arguments.alpha,
         "seeds": arguments.seeds,
         "completed_seeds": [
             job.seed for job in jobs if (job.output / "manifest.json").exists()
@@ -413,6 +528,7 @@ def main() -> None:
         "arms": arguments.arms,
         "gpus": arguments.gpus,
         "orchestrator_wall_clock_seconds": elapsed,
+        "plasticity_gate": _plasticity_gate(aggregate["per_arm"], list(arguments.arms)),
         **aggregate,
     }
     (arguments.output / "sweep.json").write_text(
@@ -422,6 +538,14 @@ def main() -> None:
     (arguments.output / "summary.md").write_text(table + "\n", encoding="utf-8")
     print()
     print(table)
+    gate = report["plasticity_gate"]
+    for arm, check in gate.items():
+        if not check["passed"]:
+            print(
+                f"\nGATE FALHOU: {arm} E_sup={check['surface_plasticity']:.4f} "
+                f"vs lr_control {check['control_surface_plasticity']:.4f} "
+                f"(|d|={check['abs_difference']:.4f} >= {check['tolerance']})"
+            )
     if missing:
         print(f"\nseeds sem manifesto: {missing}")
     print(f"\nwall-clock do orquestrador: {elapsed / 60:.1f} min")

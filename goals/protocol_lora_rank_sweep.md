@@ -1,8 +1,10 @@
 # Protocolo congelado — varredura de rank do SlowHeat-em-LoRA (braço cru)
 
 > Pré-registro. Escrito **antes** de qualquer seed desta família.
-> **ESTADO: RASCUNHO — NÃO CONGELADO. Nenhuma seed executada.**
-> Requer autorização explícita do usuário antes do disparo (regra da casa).
+> **ESTADO: CONGELADO em 24/11/2026, antes da primeira seed.**
+> Autorização explícita do usuário registrada em 24/11/2026: rodar como
+> medição de fechamento, indo para os negativos em qualquer desfecho, sem
+> reabrir a linha de mecanismo.
 
 ---
 
@@ -113,18 +115,37 @@ seed.
 
 ## G. Pareamento de plasticidade por rank
 
-`E` depende do rank, então **o `lr_control` de cada rank tem a sua própria
-escala, medida, não estimada.**
+`E` depende do rank, então o `lr_control` de cada rank precisa da sua própria
+escala. **Medida, não estimada.**
 
-1. **Calibração** (1 seed, fora da banda): para cada rank, rodar
-   `vanilla`, `rank`, `leak` com `slow_strength = 3.0` e
-   `plasticity_budget = 0.5` (os valores do host LoRA). Ler `surface_plasticity`
-   de cada braço no manifesto.
-2. Se `E_rank` e `E_leak` no mesmo rank diferirem em mais de 0,01, ou os dois
-   tratamentos viram **duas famílias separadas** (cada uma com seu
-   `lr_control` pareado), ou `leak` sai — decisão tomada **com o número medido,
-   antes da primeira seed da banda**, e registrada na tabela M.
-3. **Confirmatório**: `--learning-rate-scale` = o `E` medido, por rank.
+Escala congelada: `--target-plasticity 0.85` nos braços mascarados e
+`--learning-rate-scale 0.85` no `lr_control`, por rank. Escolha derivada, não
+chutada: o runner resolve o knob de cada arm mascarado para `E = 0,85`, e o
+`lr_control` multiplica o lr por 0,85. A coincidência do número é o ponto —
+os dois removem a mesma plasticidade média, um por máscara e outro por passo.
+
+**Verificado, não assumido.** O smoke test em r = 64 (o rank mais caro, onde a
+fração da cabeça na superfície é menor) mediu:
+
+| braço | `E_eff` (média da máscara) | `E_sup` (grandeza de pareamento) |
+|---|---:|---:|
+| `rank` | 0,850 | 0,851 |
+| `leak` | 0,850 | 0,851 |
+| `lr_control` | 1,000 | 0,850 |
+
+`|E_rank − E_lr_control| = 0,00076` e `|E_leak − E_lr_control| = 0,00076`, ambos
+abaixo da tolerância de 0,01. O alvo 0,85 é alcançável nos dois braços (o knob
+resolve até `solved = 1.0`), então a calibração de duas passadas foi
+desnecessária e não foi feita.
+
+Nota de armadilha, registrada porque quase passou: `E_eff` sozinho reporta o
+`lr_control` como 1,000 e faz um run pareado parecer despareado. É a mesma
+classe de defeito da seção 5.1 do manuscrito (métrica com escopo errado). O
+agregador agora publica as duas colunas e um gate automático.
+
+**Contingência congelada:** se em algum rank o gate falhar (`|ΔE_sup| >= 0,01`),
+o rank inteiro é re-rodado com o `lr_control` ajustado para o `E_sup` medido, e
+o fato é registrado na tabela M. O resultado não é reinterpretado.
 
 Gate de integridade em cada seed: `|E_tratamento − E_lr_control| < 0,01`. Gate
 que falha invalida a seed; ela é re-rodada com a mesma seed, e o fato é
@@ -133,15 +154,23 @@ reportado (seção 3.2 do manuscrito).
 ## H. Verificação obrigatória antes da run
 
 1. suíte LoRA verde no worktree;
-2. `--learning-rate-scale` encaminhado pelo orquestrador — hoje **não é**
-   (ver seção L); precisa de patch com teste antes da calibração;
+2. `--learning-rate-scale` e `--alpha` encaminhados pelo orquestrador, com
+   `CUDA_DEVICE_ORDER=PCI_BUS_ID` e o interpretador resolvido por
+   `SWEEP_PYTHON` (as worktrees compartilham um venv que vive no checkout
+   principal). Feito, com 19 testes verdes;
 3. o escalonamento de rank respeita a ordem do CUDA do motoz
    (`CUDA_DEVICE_ORDER=PCI_BUS_ID`) e uma seed inteira fica **no mesmo modelo de
    card**; seeds de modelos diferentes não são comparáveis (~1 p.p. de
    diferença medida no projeto);
 4. parâmetros treináveis por rank reportados na tabela (verificação, não
    resultado);
-5. as seeds de F nunca rodaram com nenhum braço de LoRA.
+5. as seeds de F nunca rodaram com nenhum braço de LoRA — verificado: a banda
+   `10_` não aparece em nenhuma tupla `*_SEEDS`, em nenhum `results/`, e os
+   guardas do orquestrador (seeds confirmatórias do Split-MNIST e de LoRA)
+   não a interceptam;
+6. smoke test de ponta a ponta verde: a suíte do runner no CPU com as flags
+   novas e o orquestrador na GPU com 1 seed, produzindo manifesto, agregado e
+   gate passando.
 
 ## I. Análise declarada
 
@@ -164,10 +193,14 @@ há segunda rodada de tuning, e não há quinto mecanismo.
 
 ## K. Custo
 
-**A medir na calibração, antes de disparar as 10 seeds.** Estimativa por
-analogia já errou 4,7× neste projeto; custo entra medido ou não entra. Âncora
-conhecida: em r = 16 o host LoRA custa ~336 s (`vanilla`) a ~611 s (mascarado)
-por seed. r = 64 tem ~4x os parâmetros de adaptador.
+Âncora medida: em r = 16 o host LoRA custa ~336 s (`vanilla`) a ~611 s
+(mascarado) por seed; r = 64 tem ~4x os parâmetros de adaptador. O smoke test
+não serve de estimativa (4 amostras contra 750 por tarefa).
+
+**O tempo da primeira seed de cada rank é lido do log e reportado antes de a
+fila continuar**; se estourar o orçamento previsto, o usuário decide se
+corta rank ou segue. Estimativa de referência para 10 seeds x 4 braços x 3
+ranks em 3 cartões: ~8 h de parede.
 
 ## L. O que este protocolo NÃO decide, e o que ele encosta
 
@@ -198,3 +231,9 @@ por seed. r = 64 tem ~4x os parâmetros de adaptador.
 | Data | Alteração | Antes da run? |
 |---|---|---|
 | 23/11/2026 | criação. Rascunho, não congelado. Nenhuma seed executada. | sim |
+| 24/11/2026 | **Congelado.** Parser do orquestrador ganhou `--learning-rate-scale`
+e `--alpha`; env do filho ganhou `CUDA_DEVICE_ORDER=PCI_BUS_ID`, herança de
+`HF_HOME`/`PYTHONPATH` e `SWEEP_PYTHON`. Agregador passou a publicar `E_sup`
+além de `E_eff` e a rodar o gate de pareamento. Seção G trocou a calibração de
+duas passadas pelo pareamento verificado em smoke (0,00076). | sim — nenhuma
+seed da banda executada |
