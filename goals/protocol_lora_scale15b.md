@@ -1,8 +1,9 @@
 # Protocolo: escala de 1.5B do SlowHeat-em-LoRA (o que funciona + o melhor ponto do cru)
 
 > Pré-registro. Escrito **antes** de qualquer seed desta família.
-> **ESTADO: RASCUNHO — NÃO CONGELADO. Nenhuma seed executada.**
-> Requer autorização explícita do usuário antes do disparo (regra da casa).
+> **ESTADO: CONGELADO em 24/11/2026, antes da primeira seed.**
+> Autorização explícita do usuário registrada em 24/11/2026: venue Lab,
+> começando pelo seed de calibração de custo. Nenhuma seed da banda executada.
 
 ## A. Pergunta
 
@@ -84,6 +85,12 @@ da varredura de rank.
 **Medido num seed de calibração antes das 10 seeds da banda**, e lido do log. Custo
 por analogia já errou 4,7× neste projeto.
 
+Calibração congelada: **seed 998, fora da banda**, settings reais (10 tarefas,
+50/20 por classe, 3 épocas, batch 8, max-length 48), 5 braços, cartão 0, via o
+orquestrador (`--output results/calib_15b`), para exercitar o mesmo caminho do run
+real inclusive o gate. O resultado dessa seed **não entra na análise**: é medição de
+custo e de fumaça, e o manifesto dela dirá `exploratory_single_seed`.
+
 Âncoras medidas:
 
 - 0.5B, host LoRA, 4 braços, settings reais: 347 s (`vanilla`), 715–749 s
@@ -130,3 +137,8 @@ Os três contrastes ≤ 0 em 1.5B com IC incluindo zero fecha a linha do host Lo
 | data | emenda | antes da 1ª seed? |
 |---|---|---|
 | 24/11/2026 | criação do rascunho, não congelado. Nenhuma seed executada. | sim |
+| 24/11/2026 | **Congelado.** Venue Lab autorizado. `--model` ligado ao `RunConfig`
+e encaminhado pelo orquestrador (antes disso um run "1.5B" treinava o default de
+0.5B em silêncio); 1.5B já no cache do Lab; pico de 6277 MiB medido num cartão de
+11 GB; gate do braço cru medido em |ΔE_sup| 0,0024; banda `24_` verificada livre;
+seed 998 fixada como calibração fora da banda. | sim — nenhuma seed da banda executada |
