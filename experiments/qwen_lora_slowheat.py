@@ -482,6 +482,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tasks", type=int, default=2)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument(
+        "--model",
+        default=RunConfig.model_name,
+        help=(
+            "Base model. model_name was a RunConfig field with no CLI "
+            "wiring, so every scale-up run silently retrained the 0.5B "
+            "default while the operator believed it was larger. Keep "
+            "the flag explicit and check the manifest."
+        ),
+    )
     parser.add_argument("--train-per-class", type=int, default=20)
     parser.add_argument("--eval-per-class", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -548,6 +558,7 @@ def build_run_config(arguments: argparse.Namespace) -> RunConfig:
         leak_combination=arguments.leak_combination,
         target_plasticity=arguments.target_plasticity,
         learning_rate_scale=arguments.learning_rate_scale,
+        model_name=arguments.model,
         device=arguments.device,
     )
 

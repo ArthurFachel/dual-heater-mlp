@@ -46,6 +46,7 @@ def _arguments(**overrides: object) -> argparse.Namespace:
         "target_plasticity": None,
         "learning_rate_scale": None,
         "alpha": None,
+        "model": None,
     }
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -89,6 +90,18 @@ def test_rank_and_target_plasticity_still_forwarded() -> None:
     command = _command(_job(), _arguments(rank=32, target_plasticity=0.85))
     assert _value(command, "--rank") == "32"
     assert _value(command, "--target-plasticity") == str(0.85)
+
+
+def test_model_is_forwarded_when_pinned() -> None:
+    """model_name had no CLI wiring, so a "1.5B" run retrained the 0.5B default
+    while the launcher reported success. A protocol that changes the model size
+    must pin the model on the list that runs."""
+    command = _command(_job(), _arguments(model="Qwen/Qwen2.5-1.5B"))
+    assert _value(command, "--model") == "Qwen/Qwen2.5-1.5B"
+
+
+def test_model_is_absent_when_not_pinned() -> None:
+    assert "--model" not in _command(_job(), _arguments())
 
 
 def test_interpreter_comes_from_the_environment_when_set(monkeypatch) -> None:

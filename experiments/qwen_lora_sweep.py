@@ -124,6 +124,10 @@ def _command(job: Job, arguments: argparse.Namespace) -> list[str]:
         # passing both is well defined: masked arms solve their knob to the
         # target and lr_control removes the same mean plasticity uniformly.
         command += ["--learning-rate-scale", repr(arguments.learning_rate_scale)]
+    if arguments.model is not None:
+        # Forwarded so a scale-up run cannot silently fall back to the
+        # runner default (Qwen2.5-0.5B).
+        command += ["--model", arguments.model]
     if arguments.alpha is not None:
         # alpha/r is the adapter scaling. A rank sweep that leaves alpha
         # fixed varies the effective scale as well as the capacity, so the
@@ -357,6 +361,15 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--model",
+        default=None,
+        help=(
+            "Base model, forwarded to the runner. None keeps the "
+            "runner default. Pin it explicitly in any protocol that "
+            "changes the model size: the runner default is Qwen2.5-0.5B."
+        ),
+    )
+    parser.add_argument(
         "--alpha",
         type=float,
         default=None,
@@ -519,6 +532,7 @@ def main() -> None:
         "target_plasticity": arguments.target_plasticity,
         "learning_rate_scale": arguments.learning_rate_scale,
         "alpha": arguments.alpha,
+        "model": arguments.model,
         "seeds": arguments.seeds,
         "completed_seeds": [
             job.seed for job in jobs if (job.output / "manifest.json").exists()
