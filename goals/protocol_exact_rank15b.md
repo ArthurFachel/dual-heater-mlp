@@ -1,8 +1,8 @@
 # Protocolo: varredura de rank do `exact` em 1.5B (SlowHeat sobre LoRA-FA)
 
 > Pré-registro. Escrito **antes** de qualquer seed desta família.
-> **ESTADO: RASCUNHO (25/11/2026).** Congela depois da seed de calibração (G),
-> antes da primeira seed da banda `25_`.
+> **ESTADO: CONGELADO em 25/11/2026, depois da seed de calibração (G) e antes
+> da primeira seed da banda `25_`.**
 > Pedido do Fachel em 25/11/2026 ("varredura de rank do exact"); escala, braços,
 > número de seeds e correção escolhidos por ele na mesma data (ver E).
 
@@ -119,13 +119,17 @@ Calibração: **seed 999**, fora da banda, verificada sem nenhum dir `seed_999`.
 ## G. Custo
 
 Medido no S15 (r = 16, 1080 Ti): `vanilla` 691 s, `frozen_a_control` 686 s,
-`exact` 997 s por seed, ~40 min por seed de 3 braços. O custo em r = 64 **não foi
-medido**: a seed 999 em r = 64, 3 braços, cartão 0
-(`scripts/launch_exact_rank15b.sh calib`, saída `results/calib_exactrank_r64`)
-mede antes do congelamento. Não entra na análise.
+`exact` 997 s por seed, ~40 min por seed de 3 braços.
 
-Estimativa a confirmar pela calibração: 45 seeds × ~40 min = ~30 h de GPU, ~10 h
-de parede nos 3 cartões (ranks em sequência, 5 seeds por lane por rank).
+**MEDIDO (seed 999, r = 64, GTX 1080 Ti, 25/11, commit e21a0b4, 15:59 a 16:39).**
+`vanilla` 690 s, `frozen_a_control` 670 s, `exact` 960 s: 39,7 min por seed de 3
+braços, o mesmo custo de r = 16. Pico 8,3 GB (`exact`), cabe nos cartões de 11 e
+12 GB. Fumaça: rank 64, alpha 64, `exact` com `masked_mean` 0,850 e `surface_plasticity`
+0,527; `frozen_a_control` 0,619 (0,624 em r = 16 no S15: a fração de superfície
+que sobrevive a congelar `A` não depende do rank). A seed 999 não entra na análise.
+
+Custo: 45 seeds × ~40 min = ~30 h de GPU, ~10 h de parede nos 3 cartões (ranks em
+sequência, 5 seeds por lane por rank).
 
 ## H. Execução
 
@@ -165,4 +169,5 @@ testá-la.
 
 | Data | O quê | Antes de alguma seed da banda? |
 |---|---|---|
-| 25/11/2026 | criação, rascunho | sim |
+| 25/11/2026 | criação, rascunho (commit e21a0b4) | sim |
+| 25/11/2026 | custo medido na seed 999 (G) e congelamento | sim |
