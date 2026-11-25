@@ -193,3 +193,54 @@ def test_table_reports_both_plasticity_quantities() -> None:
     assert "E_eff" in header
     assert "E_sup" in header
     assert len(header.split("|")) == len(table.splitlines()[2].split("|"))
+
+
+def test_gate_records_a_declared_exemption_instead_of_failing() -> None:
+    """The frozen pair is paired by nominal capacity (both freeze A), not by
+    E: freezing A caps E_sup at the surviving surface fraction, so the
+    treatment can never reach the control's target. The protocol declares it,
+    and the gate must report the exemption instead of failing it."""
+    gate = _plasticity_gate(
+        _per_arm(vanilla=1.0, frozen_a_control=0.624, exact=0.533, lr_control=0.850),
+        ["vanilla", "frozen_a_control", "exact", "lr_control"],
+        exempt=("frozen_a_control", "exact"),
+        exempt_reason="B5: par congelado pareado por capacidade nominal",
+    )
+    assert gate["frozen_a_control"]["exempt"] is True
+    assert gate["frozen_a_control"]["passed"] is None
+    assert gate["frozen_a_control"]["abs_difference"] == pytest.approx(0.226)
+    assert gate["frozen_a_control"]["exempt_reason"].startswith("B5")
+    assert gate["exact"]["passed"] is None
+
+
+def test_gate_refuses_to_exempt_an_arm_that_does_not_freeze_a() -> None:
+    """Exempting a mask-only arm would hide exactly the defect the gate
+    exists to catch: an lr_control that trained untreated."""
+    with pytest.raises(ValueError, match="congelam A"):
+        _plasticity_gate(
+            _per_arm(vanilla=1.0, rank=0.85, lr_control=1.0),
+            ["vanilla", "rank", "lr_control"],
+            exempt=("rank",),
+            exempt_reason="tentativa de isentar o braco cru",
+        )
+
+
+def test_gate_exemption_requires_a_declared_reason() -> None:
+    with pytest.raises(ValueError, match="gate-exempt-reason"):
+        _plasticity_gate(
+            _per_arm(vanilla=1.0, exact=0.533, lr_control=0.850),
+            ["vanilla", "exact", "lr_control"],
+            exempt=("exact",),
+        )
+
+
+def test_gate_still_fails_a_non_exempt_arm_next_to_an_exempt_one() -> None:
+    gate = _plasticity_gate(
+        _per_arm(vanilla=1.0, rank=0.85, exact=0.533, lr_control=1.0),
+        ["vanilla", "rank", "exact", "lr_control"],
+        exempt=("exact",),
+        exempt_reason="B5: par congelado pareado por capacidade nominal",
+    )
+    assert gate["rank"]["passed"] is False
+    assert gate["rank"]["exempt"] is False
+    assert gate["exact"]["passed"] is None

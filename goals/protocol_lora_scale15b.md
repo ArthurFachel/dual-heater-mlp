@@ -62,9 +62,21 @@ tamanho também, e a escala vira limitação declarada em vez de promessa.
 | B10 | Precisão | fp32. fp16 é rejeitado pelo runner (underflow na importância) |
 | B11 | Seeds | banda `24_`, 10 seeds, verificada livre (0 dirs, 0 literais no repo) |
 | B12 | Custo | entra medido num seed de calibração antes das 10 (regra do projeto) |
+| B13 | Gate do par congelado | `--gate-exempt frozen_a_control exact` com `--gate-exempt-reason` declarado no lançador: o gate de `|ΔE_sup| < 0,01` julga só o braço cru (`rank` ↔ `lr_control`), como o B4 exige |
 
 Os três contrastes: `frozen_a_control − vanilla`, `exact − frozen_a_control`,
 `rank − lr_control`.
+
+**Gate (B13).** O agregador publica `E_sup` para todo braço e compara com o
+`lr_control`; sem exceção declarada ele imprime `GATE FALHOU` para
+`frozen_a_control` e `exact` em toda seed, porque o B5 pareia esse par por
+capacidade e não por `E`. A partir de 25/11 o orquestrador aceita
+`--gate-exempt ARM...` com `--gate-exempt-reason` obrigatório: o braço isento é
+registrado com `passed: null` e o motivo em `sweep.json`, e não derruba o gate.
+Guarda: só braços que congelam `A` podem ser isentos (isentar um braço de
+máscara esconderia exatamente o defeito que o gate existe para pegar), e a
+validação roda antes de qualquer job. A isenção é uma declaração do protocolo,
+não um ajuste depois de ver o resultado.
 
 ## F. Seeds
 
@@ -105,6 +117,12 @@ Estimativa de referência para o planejamento, a ser substituída pela medição
 5 braços × 10 seeds em 3 cartões. Se um seed de 5 braços em 1.5B custar ~1,5 a 2,5 h,
 a família inteira é 15 a 25 h de GPU, o que são ~5 a 9 h de parede nos 3 cartões do Lab.
 
+**MEDIÇÃO (seed 998, 24/11, substitui a estimativa acima).** 67,3 min por seed de 5
+braços numa GTX 1080 Ti, pico de 7,6 a 7,8 GB. Para as 10 seeds da banda `24_`:
+~11,2 h de GPU, ~3,7 h de parede em 3 cartões (extrapolação linear de uma seed).
+Custo por braço (s): `vanilla` 645, `frozen_a_control` 638, `exact` 950,
+`lr_control` 646, `rank` 1063.
+
 ## H. Pré-condições verificadas antes do disparo
 
 1. `--model` ligado ao `RunConfig` no runner e encaminhado pelo orquestrador, com
@@ -118,7 +136,10 @@ a família inteira é 15 a 25 h de GPU, o que são ~5 a 9 h de parede nos 3 cart
 5. `frozen_a_control` mediu `E_sup` 0,6240 em 1.5B, contra a constante
    `FROZEN_A_LR_SCALE` = 0,6224 medida em 0.5B: a razão do `A` transferiu de tamanho
    de modelo. O controle do braço cru não usa esse número, usa 0,85;
-6. a banda `24_` não colide com nenhum dir `seed_*` nem literal numérico do repo.
+6. a banda `24_` não colide com nenhum dir `seed_*` nem literal numérico do repo;
+7. o lançador declara a isenção do par congelado (`--gate-exempt frozen_a_control
+   exact --gate-exempt-reason ...`), com testes cobrindo a isenção, a recusa de
+   isentar um braço sem congelamento de `A` e a exigência do motivo declarado.
 
 ## I. Análise
 
@@ -142,3 +163,4 @@ e encaminhado pelo orquestrador (antes disso um run "1.5B" treinava o default de
 0.5B em silêncio); 1.5B já no cache do Lab; pico de 6277 MiB medido num cartão de
 11 GB; gate do braço cru medido em |ΔE_sup| 0,0024; banda `24_` verificada livre;
 seed 998 fixada como calibração fora da banda. | sim — nenhuma seed da banda executada |
+| 25/11/2026 | **Emenda do gate (B13).** O orquestrador ganhou `--gate-exempt` (com `--gate-exempt-reason` obrigatório), que registra o par congelado como isento de `E` em vez de acusá-lo: o B5 o pareia por capacidade, e o gate genérico não conhece a exceção. Guarda: só braços que congelam `A` podem ser isentos, validado antes de qualquer job e coberto por teste. No mesmo passo, a estimativa de custo da seção G foi substituída pela medição da calibração (seed 998), como o próprio G previa. | sim — nenhuma seed da banda `24_` executada |

@@ -29,6 +29,7 @@ from typing import Any
 
 import numpy as np
 
+from dual_heater.lora_slowheat import FROZEN_A_METHODS
 from experiments.confirmatory_split_mnist import CONFIRMATORY_SEEDS
 from experiments.multi_seed import exact_two_sided_sign_test
 from experiments.qwen_lora_slowheat import ARMS
@@ -268,7 +269,12 @@ def _aggregate(manifests: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _plasticity_gate(
-    per_arm: dict[str, Any], arms: list[str], *, tolerance: float = 0.01
+    per_arm: dict[str, Any],
+    arms: list[str],
+    *,
+    tolerance: float = 0.01,
+    exempt: tuple[str, ...] = (),
+    exempt_reason: str | None = None,
 ) -> dict[str, Any]:
     """Check every treatment against the control on SURFACE plasticity.
 
@@ -276,12 +282,33 @@ def _plasticity_gate(
     This is the aggregate-level version of the same gate: it is what stops
     a run whose control silently trained untreated from being reported as
     matched.
+
+    ``exempt`` names the arms the protocol pairs by NOMINAL CAPACITY
+    instead of by E: freezing ``A`` caps the mean factor over the
+    reference surface at the fraction of that surface which survives
+    (~0.62 at r = 16), so a frozen arm can never reach the control's
+    target no matter how the mask is solved. An exempt arm is recorded
+    with ``passed: None`` and the declared reason, and it never fails
+    the gate. Only arms that freeze ``A`` may be exempt: exempting a
+    mask-only arm would hide exactly the defect this gate exists to
+    catch, and an exemption without a declared reason is not an
+    exemption, it is a silent edit.
     """
 
     control = per_arm.get(CONTROL_ARM)
     if control is None:
         return {}
     control_e = control.get("surface_plasticity", {}).get("mean")
+    if exempt and not exempt_reason:
+        raise ValueError(
+            "um braco isento precisa de --gate-exempt-reason declarado"
+        )
+    not_frozen = [arm for arm in exempt if arm not in FROZEN_A_METHODS]
+    if not_frozen:
+        raise ValueError(
+            "isencao de gate so vale para bracos que congelam A "
+            f"(pareados por capacidade, nao por E): {not_frozen}"
+        )
     gate: dict[str, Any] = {}
     for arm in arms:
         if arm in (CONTROL_ARM, REFERENCE_ARM):
@@ -292,12 +319,24 @@ def _plasticity_gate(
         if not (np.isfinite(arm_e) and np.isfinite(control_e)):
             continue
         difference = abs(float(arm_e) - float(control_e))
+        if arm in exempt:
+            gate[arm] = {
+                "surface_plasticity": float(arm_e),
+                "control_surface_plasticity": float(control_e),
+                "abs_difference": difference,
+                "tolerance": tolerance,
+                "passed": None,
+                "exempt": True,
+                "exempt_reason": exempt_reason,
+            }
+            continue
         gate[arm] = {
             "surface_plasticity": float(arm_e),
             "control_surface_plasticity": float(control_e),
             "abs_difference": difference,
             "tolerance": tolerance,
             "passed": bool(difference < tolerance),
+            "exempt": False,
         }
     return gate
 
@@ -389,11 +428,46 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--gate-exempt",
+        nargs="*",
+        default=[],
+        metavar="ARM",
+        help=(
+            "Arms the protocol pairs by NOMINAL CAPACITY instead of by "
+            "E (the frozen pair: freezing A caps E_sup at the surviving "
+            "surface fraction, so it can never match the control target). "
+            "Requires --gate-exempt-reason. Only arms that freeze A are "
+            "accepted."
+        ),
+    )
+    parser.add_argument(
+        "--gate-exempt-reason",
+        default=None,
+        help=(
+            "Declared justification for the exemption, quoted in the log "
+            "and stored in sweep.json. Required with --gate-exempt."
+        ),
+    )
+    parser.add_argument(
         "--summarize-only",
         action="store_true",
         help="Re-aggregate existing per-seed manifests without running anything.",
     )
     arguments = parser.parse_args()
+
+    # The exemption is validated BEFORE any job starts: a malformed one
+    # must not cost GPU hours. The same guards live in
+    # _plasticity_gate so a direct call cannot bypass them.
+    if arguments.gate_exempt and not arguments.gate_exempt_reason:
+        parser.error("--gate-exempt exige --gate-exempt-reason declarado")
+    not_frozen = [
+        arm for arm in arguments.gate_exempt if arm not in FROZEN_A_METHODS
+    ]
+    if not_frozen:
+        parser.error(
+            "isencao de gate so vale para bracos que congelam A "
+            f"(pareados por capacidade, nao por E): {not_frozen}"
+        )
 
     # Two disjoint seed bands, two different guards. Split-MNIST's confirmatory
     # seeds are never valid here. The LoRA confirmatory seeds are valid ONLY
@@ -542,7 +616,16 @@ def main() -> None:
         "arms": arguments.arms,
         "gpus": arguments.gpus,
         "orchestrator_wall_clock_seconds": elapsed,
-        "plasticity_gate": _plasticity_gate(aggregate["per_arm"], list(arguments.arms)),
+        "plasticity_gate": _plasticity_gate(
+            aggregate["per_arm"],
+            list(arguments.arms),
+            exempt=tuple(arguments.gate_exempt),
+            exempt_reason=arguments.gate_exempt_reason,
+        ),
+        "gate_exempt": {
+            "arms": list(arguments.gate_exempt),
+            "reason": arguments.gate_exempt_reason,
+        },
         **aggregate,
     }
     (arguments.output / "sweep.json").write_text(
@@ -553,13 +636,30 @@ def main() -> None:
     print()
     print(table)
     gate = report["plasticity_gate"]
+    failed = 0
+    exempted = 0
     for arm, check in gate.items():
-        if not check["passed"]:
+        if check.get("exempt"):
+            exempted += 1
+            print(
+                f"\nGATE ISENTO: {arm} E_sup={check['surface_plasticity']:.4f} "
+                f"vs lr_control {check['control_surface_plasticity']:.4f} "
+                f"(|d|={check['abs_difference']:.4f}) - pareado por capacidade, "
+                f"nao por E: {check['exempt_reason']}"
+            )
+        elif not check["passed"]:
+            failed += 1
             print(
                 f"\nGATE FALHOU: {arm} E_sup={check['surface_plasticity']:.4f} "
                 f"vs lr_control {check['control_surface_plasticity']:.4f} "
                 f"(|d|={check['abs_difference']:.4f} >= {check['tolerance']})"
             )
+    if gate:
+        suffix = f", {exempted} isento(s) por capacidade" if exempted else ""
+        print(
+            "\ngate de plasticidade: "
+            f"{'OK' if failed == 0 else f'FALHOU em {failed} braco(s)'}{suffix}"
+        )
     if missing:
         print(f"\nseeds sem manifesto: {missing}")
     print(f"\nwall-clock do orquestrador: {elapsed / 60:.1f} min")
