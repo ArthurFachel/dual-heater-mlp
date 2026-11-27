@@ -62,6 +62,7 @@ ARMS: tuple[str, ...] = (
     # Caminho B: heat applied at consolidation, not during training.
     # See MERGE_METHODS in dual_heater.lora_slowheat.
     "merge_full", "merge_uniform", "merge_heat", "merge_random",
+    "merge_magnitude",
 )
 
 #: Seeds frozen for the plasticity-matched protocol

@@ -74,6 +74,10 @@ small delta into fp16 weights).
                    merged, so the factor protects old tasks' hot rows.
 ``merge_random``   ``merge_heat``'s factors moved onto one fixed random row
                    order per module (the ``random_fixed`` construction).
+``merge_magnitude`` hard row trim by the finished delta's own row norm: each
+                   module keeps its ``round(E * rows)`` output rows with the
+                   largest ``||Delta_i||`` and drops the rest. The row-level
+                   analogue of TIES/MagMax trimming; uses no heat.
 
 The only thing that changes between ``exact`` and ``merge_heat`` is WHERE the
 same factor acts: on the optimizer step of ``B`` with ``A`` frozen (inside
@@ -97,7 +101,7 @@ from .transformer import SlowHeatFFNTracker
 
 LoRAMethod = Literal[
     "vanilla", "exact", "rank", "leak", "slice", "lr_control", "frozen_a_control",
-    "random_fixed", "merge_full", "merge_uniform", "merge_heat", "merge_random",
+    "random_fixed", "merge_full", "merge_uniform", "merge_heat", "merge_random", "merge_magnitude",
 ]
 LeakCombination = Literal["min", "weighted"]
 
@@ -108,7 +112,7 @@ TRACKED_METHODS: frozenset[str] = frozenset(
 
 #: Arms that consolidate each task's adapter into a frozen low-rank bank.
 MERGE_METHODS: frozenset[str] = frozenset(
-    {"merge_full", "merge_uniform", "merge_heat", "merge_random"}
+    {"merge_full", "merge_uniform", "merge_heat", "merge_random", "merge_magnitude"}
 )
 
 #: Arms whose heat values are moved onto a fixed random row order.
@@ -381,6 +385,8 @@ class QwenLoRASlowHeat:
         self.last_reassignment: dict[str, Any] | None = None
         #: ``merge_uniform``: factor applied to every row (1.0 until solved).
         self._uniform_factor: float = 1.0
+        #: ``merge_magnitude``: fraction of rows kept per module (1.0 until solved).
+        self._magnitude_fraction: float = 1.0
         self.merges: int = 0
         self._collect_modules()
         if config.method in MERGE_METHODS:
@@ -638,6 +644,20 @@ class QwenLoRASlowHeat:
         if method in ("merge_heat", "merge_random"):
             assert adapted.tracker is not None
             return _factor(adapted.tracker, self.config.hard).to(device).float()
+        if method == "merge_magnitude":
+            keep = int(round(self._magnitude_fraction * rows))
+            factor = torch.zeros(rows, device=device)
+            if keep >= rows:
+                return factor.fill_(1.0)
+            if keep <= 0:
+                return factor
+            b = adapted.lora_b.weight.detach().float()
+            a = adapted.lora_a.weight.detach().float().to(b.device)
+            norms = (b @ a).norm(dim=1).to(device)
+            # Stable tie-break by index (an all-zero B keeps the first rows).
+            order = torch.argsort(-norms, stable=True)
+            factor[order[:keep]] = 1.0
+            return factor
         raise RuntimeError(f"{method} não consolida em banco")
 
     def merge_plasticity(self) -> float:
@@ -796,6 +816,17 @@ class QwenLoRASlowHeat:
         if method == "merge_uniform":
             self._uniform_factor = float(target)
             return {"knob": float(target), "achieved": self.merge_plasticity(), "solved": 1.0}
+        if method == "merge_magnitude":
+            # Row counts are rounded per module, so the achieved fraction is
+            # measured, not assumed; it does not depend on B (counts only).
+            self._magnitude_fraction = float(target)
+            achieved = self.merge_plasticity()
+            return {
+                "knob": float(target),
+                "achieved": achieved,
+                # Rounding of row counts, not a solver: V2's 0.01 band applies.
+                "solved": float(abs(achieved - target) <= 0.005),
+            }
         if method in ("merge_heat", "merge_random"):
             def measure_merge(value: float) -> float:
                 for adapted in self.modules:

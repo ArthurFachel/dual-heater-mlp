@@ -313,3 +313,47 @@ def test_fp16_base_trains_and_merges_with_fp32_trainables(tmp_path):
     instrumentation.consolidate()
     heat = torch.cat([a.tracker.slow_heat for a in instrumentation.modules])
     assert torch.isfinite(heat).all() and (heat > 0).any()
+
+
+def _two_tasks(method, **overrides):
+    model, instrumentation = _build(method, **overrides)
+    optimizer = _optimizer(model, instrumentation)
+    _train(model, instrumentation, optimizer, seed=1)
+    first = instrumentation.merge_and_reset(optimizer)
+    instrumentation.consolidate()
+    solved = instrumentation.calibrate_to_target_plasticity(0.75)
+    _train(model, instrumentation, optimizer, seed=11)
+    return model, instrumentation, optimizer, first, solved
+
+
+def test_merge_magnitude_keeps_whole_first_delta_then_trims_to_target():
+    _, instrumentation, optimizer, first, solved = _two_tasks("merge_magnitude")
+    assert first["merge_retained"] == pytest.approx(1.0)
+    assert solved["solved"] == 1.0
+    second = instrumentation.merge_and_reset(optimizer)
+    assert second["merge_retained"] == pytest.approx(0.75, abs=0.005)
+
+
+def test_merge_magnitude_keeps_exactly_the_largest_rows_of_the_delta():
+    _, instrumentation, optimizer, _, _ = _two_tasks("merge_magnitude")
+    adapted = instrumentation.modules[0]
+    delta = _module_delta(adapted, instrumentation._scaling(adapted))
+    norms = delta.norm(dim=1)
+    rows = norms.numel()
+    keep = int(round(0.75 * rows))
+    expected = torch.zeros(rows)
+    expected[torch.argsort(-norms, stable=True)[:keep]] = 1.0
+    factor = instrumentation.merge_factor(adapted)
+    assert torch.equal(factor, expected)
+    kept_min = norms[factor == 1.0].min()
+    dropped_max = norms[factor == 0.0].max()
+    assert kept_min >= dropped_max
+    bank_before = (adapted.bank_b @ adapted.bank_a).clone()
+    instrumentation.merge_and_reset(optimizer)
+    added = adapted.bank_b @ adapted.bank_a - bank_before
+    torch.testing.assert_close(added, expected.reshape(-1, 1) * delta, rtol=1e-5, atol=1e-6)
+
+
+def test_merge_magnitude_uses_no_heat():
+    _, instrumentation = _build("merge_magnitude")
+    assert all(adapted.tracker is None for adapted in instrumentation.modules)
