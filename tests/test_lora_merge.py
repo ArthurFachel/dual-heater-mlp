@@ -33,6 +33,9 @@ def _tiny_qwen() -> Qwen2ForSequenceClassification:
     config.pad_token_id = 0
     config.vocab_size = 128
     config.torch_dtype = torch.float32
+    if getattr(config, "layer_types", None):
+        # Needed for save/reload: the published config lists 24 layers.
+        config.layer_types = config.layer_types[:2]
     torch.manual_seed(0)
     return Qwen2ForSequenceClassification(config)
 
@@ -280,3 +283,33 @@ def test_runner_wires_the_new_flags():
     assert config.shard is True
     defaults = build_run_config(build_parser().parse_args(["--output", "x"]))
     assert (defaults.dtype, defaults.loss_scale, defaults.shard) == ("fp32", 1.0, False)
+
+
+def test_fp16_base_trains_and_merges_with_fp32_trainables(tmp_path):
+    """The Kaggle path: fp16 base, fp32 LoRA + head, static loss scale."""
+
+    from experiments.qwen_lora_slowheat import RunConfig, _build_model
+
+    _tiny_qwen().save_pretrained(tmp_path)
+    config = RunConfig(model_name=str(tmp_path), rank=RANK, dtype="fp16", device="cpu")
+    model, instrumentation = _build_model(config, LABELS, "merge_heat")
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    assert trainable and all(p.dtype == torch.float32 for p in trainable)
+    frozen = [p for p in model.parameters() if not p.requires_grad]
+    assert any(p.dtype == torch.float16 for p in frozen)
+    optimizer = _optimizer(model, instrumentation)
+    model.train()
+    instrumentation.train()
+    input_ids, attention_mask, labels = _batch()
+    with instrumentation.validity(attention_mask):
+        loss = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels).loss
+    (loss * 1024.0).backward()
+    for parameter in trainable:
+        if parameter.grad is not None:
+            parameter.grad.div_(1024.0)
+    optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
+    instrumentation.merge_and_reset(optimizer)
+    instrumentation.consolidate()
+    heat = torch.cat([a.tracker.slow_heat for a in instrumentation.modules])
+    assert torch.isfinite(heat).all() and (heat > 0).any()

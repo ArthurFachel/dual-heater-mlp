@@ -456,6 +456,9 @@ class QwenLoRASlowHeat:
                 mask = self._validity_mask
                 if not isinstance(output, Tensor):
                     raise TypeError("hook SlowHeat recebeu saída não tensorial")
+                if mask is not None and mask.device != output.device:
+                    # Sharded model: the module may live on another card.
+                    mask = mask.to(output.device)
                 state.observe(output, mask)
                 return output
 

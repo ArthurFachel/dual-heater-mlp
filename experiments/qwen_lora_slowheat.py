@@ -248,10 +248,31 @@ def _build_model(config: RunConfig, num_labels: int, method: str):
     )
     wrapped, instrumentation = build_lora_slowheat(model, lora_config)
     if dtype != torch.float32:
-        for parameter in wrapped.parameters():
+        upcast_trainable(wrapped)
+    return wrapped, instrumentation
+
+
+def upcast_trainable(model: torch.nn.Module) -> None:
+    """Keep every trainable parameter in fp32 over a reduced-precision base.
+
+    LoRA factors already cast their input (PEFT). A plain trainable Linear,
+    such as the classification head copy in ``modules_to_save``, does not, so
+    it gets a pre-hook that casts its input to its own weight dtype.
+    """
+
+    for module in model.modules():
+        own = list(module.parameters(recurse=False))
+        if not own or not any(p.requires_grad for p in own):
+            continue
+        for parameter in own:
             if parameter.requires_grad:
                 parameter.data = parameter.data.float()
-    return wrapped, instrumentation
+        if isinstance(module, torch.nn.Linear) and not hasattr(module, "_dh_cast"):
+            def cast(mod, args):
+                return (args[0].to(mod.weight.dtype), *args[1:])
+
+            module.register_forward_pre_hook(cast)
+            module._dh_cast = True
 
 
 def resolve_effective_lr(method: str, config: RunConfig) -> float:
