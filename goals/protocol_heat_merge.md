@@ -1,8 +1,9 @@
 # Protocolo: heat na consolidação do LoRA (caminho B), Qwen2.5-1.5B
 
 > Pré-registro. Escrito ANTES de qualquer seed da banda `27_`.
-> ESTADO: CONGELADO quando o commit "protocol: ... (frozen before run)" existir;
-> a calibração (seed 998, fora da banda) roda antes e só mede custo, gate e deriva.
+> ESTADO: CONGELADO em 27/11/2026 02:1x, depois da calibração (seed 998, fora da
+> banda) e antes da primeira seed da banda 27_. Nada acima de §I mudou depois da
+> calibração; §H e §I ganharam os números medidos.
 > Pedido do Fachel em 27/11/2026 ("aplique e teste o B, rode no LAB em um QWEN 1.5
 > e no kaggle em um llama 7b"), depois de escolher o caminho B no brainstorming
 > e de dizer que o objetivo é um método LoRA que ganhe por conta própria.
@@ -109,6 +110,16 @@ do C15). `vanilla` e `exact` têm que reproduzir os números do C15 seed 998
 (AutoModelForSequenceClassification) e no padding do tokenizer. Divergência
 acima de 1e-6 em FAA bloqueia a banda até ser explicada. A calibração mede o
 custo por braço e verifica V2/V3; não olha contraste.
+
+### H.1 Calibração medida (seed 998, 1080 Ti, commit 8e35e9c, 00:36 a 02:00)
+
+- Deriva: vanilla e exact idênticos ao C15 seed 998 (diferença 0,0 em FAA e em
+  forgetting). Banda liberada.
+- V2: retenção 1,0 na fronteira 0 e 0,85 exatos nas fronteiras 1 a 9 em
+  merge_uniform, merge_heat e merge_random. V3: toda calibração resolvida.
+- Custo: 4928 s de braços (vanilla 645, exact 952, merge_full 725,
+  merge_uniform 725, merge_heat 941, merge_random 940), 84 min de parede.
+- Números da seed 998 ficam fora de qualquer teste.
 
 ## I. Seeds, custo, placas
 
