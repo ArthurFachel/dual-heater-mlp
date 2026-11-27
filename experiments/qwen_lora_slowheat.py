@@ -229,7 +229,13 @@ def _build_model(config: RunConfig, num_labels: int, method: str):
     torch.manual_seed(config.seed)
     extra: dict[str, Any] = {}
     if config.shard:
-        extra["device_map"] = "auto"
+        # Balanced split with headroom: an unbounded "auto" map fills card 0
+        # and offloads the rest, which then OOMs when moved in at forward.
+        extra["device_map"] = "balanced"
+        extra["max_memory"] = {
+            index: int(torch.cuda.get_device_properties(index).total_memory * 0.7)
+            for index in range(torch.cuda.device_count())
+        }
     model = AutoModelForSequenceClassification.from_pretrained(
         config.model_name,
         config=model_config,
@@ -497,6 +503,11 @@ def run_arm(
     }
 
     del model, optimizer, instrumentation
+    # Arms run back to back in one process; without a collection the previous
+    # arm's model can still be alive when the next one is loaded.
+    import gc
+
+    gc.collect()
     if device.startswith("cuda"):
         torch.cuda.empty_cache()
     return result
