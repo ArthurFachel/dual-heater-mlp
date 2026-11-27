@@ -53,6 +53,32 @@ Reference arms
     its own importance would have removed, but on rows chosen at random and
     kept across boundaries (nested if the protected count grows). This is the
     soft-mask analogue of F16's ``hard_random_fixed``.
+
+Heat at consolidation (``merge_*`` arms, caminho B)
+--------------------------------------------------
+Every ``merge_*`` arm trains a FULL LoRA (``A`` and ``B`` trainable, no
+training-time mask) on each task. At the task boundary the finished adapter's
+delta ``Delta_m = scaling * B_m A_m`` is folded into a frozen low-rank bank
+with each OUTPUT ROW ``i`` scaled by a factor ``f_i in [0, 1]``, and a fresh
+adapter (Kaiming ``A``, zero ``B``, empty Adam state) starts the next task.
+Row scaling keeps the bank low rank: ``diag(f) B A`` is stored as
+``(A, diag(f) B)``, so the bank is exact in any base dtype (no rounding of a
+small delta into fp16 weights).
+
+``merge_full``     ``f = 1``: the structural reference (adapter per task).
+``merge_uniform``  ``f = E`` on every row: the plasticity-matched falsifier
+                   (retains the same mean fraction of the delta).
+``merge_heat``     ``f = 1 / (1 + beta * slow_heat)`` with the SAME tracker,
+                   budget and consolidation as ``exact``; ``slow_heat`` only
+                   holds the importance of the tasks BEFORE the one being
+                   merged, so the factor protects old tasks' hot rows.
+``merge_random``   ``merge_heat``'s factors moved onto one fixed random row
+                   order per module (the ``random_fixed`` construction).
+
+The only thing that changes between ``exact`` and ``merge_heat`` is WHERE the
+same factor acts: on the optimizer step of ``B`` with ``A`` frozen (inside
+the rank bottleneck, during training) versus on the finished delta, row by
+row in weight space, after training.
 """
 
 from __future__ import annotations
@@ -71,12 +97,22 @@ from .transformer import SlowHeatFFNTracker
 
 LoRAMethod = Literal[
     "vanilla", "exact", "rank", "leak", "slice", "lr_control", "frozen_a_control",
-    "random_fixed",
+    "random_fixed", "merge_full", "merge_uniform", "merge_heat", "merge_random",
 ]
 LeakCombination = Literal["min", "weighted"]
 
 #: Mechanisms that build a per-unit importance tracker.
-TRACKED_METHODS: frozenset[str] = frozenset({"exact", "rank", "leak", "random_fixed"})
+TRACKED_METHODS: frozenset[str] = frozenset(
+    {"exact", "rank", "leak", "random_fixed", "merge_heat", "merge_random"}
+)
+
+#: Arms that consolidate each task's adapter into a frozen low-rank bank.
+MERGE_METHODS: frozenset[str] = frozenset(
+    {"merge_full", "merge_uniform", "merge_heat", "merge_random"}
+)
+
+#: Arms whose heat values are moved onto a fixed random row order.
+RANDOM_ROW_METHODS: frozenset[str] = frozenset({"random_fixed", "merge_random"})
 
 #: Mechanisms whose tracker lives in the rank bottleneck instead of the output.
 RANK_SPACE_METHODS: frozenset[str] = frozenset({"rank"})
@@ -87,7 +123,7 @@ RANK_SPACE_METHODS: frozenset[str] = frozenset({"rank"})
 #: mechanism that cannot beat it is doing nothing a scalar could not do.
 UNMASKED_METHODS: frozenset[str] = frozenset(
     {"vanilla", "lr_control", "frozen_a_control"}
-)
+) | MERGE_METHODS
 
 #: Arms that freeze the shared down-projection ``A``.
 #:
@@ -219,11 +255,11 @@ class LoRASlowHeatConfig:
     def __post_init__(self) -> None:
         if self.method not in {
             "vanilla", "exact", "rank", "leak", "slice", "lr_control",
-            "frozen_a_control", "random_fixed",
+            "frozen_a_control", "random_fixed", *MERGE_METHODS,
         }:
             raise ValueError(
                 "method deve ser 'vanilla', 'exact', 'rank', 'leak', 'slice', "
-                "'lr_control', 'frozen_a_control' ou 'random_fixed'"
+                "'lr_control', 'frozen_a_control', 'random_fixed' ou merge_*"
             )
         if (
             not isinstance(self.random_seed, int)
@@ -311,6 +347,9 @@ class _AdaptedModule:
     lora_a: nn.Linear
     lora_b: nn.Linear
     tracker: SlowHeatFFNTracker | None
+    #: ``merge_*``: concatenated frozen bank, ``delta(x) = (x A^T) B^T``.
+    bank_a: Tensor | None = None
+    bank_b: Tensor | None = None
 
 
 class QwenLoRASlowHeat:
@@ -340,7 +379,14 @@ class QwenLoRASlowHeat:
         self._slice_floor: float = 0.0
         #: ``random_fixed``: audit of the last heat reassignment (None before).
         self.last_reassignment: dict[str, Any] | None = None
+        #: ``merge_uniform``: factor applied to every row (1.0 until solved).
+        self._uniform_factor: float = 1.0
+        self.merges: int = 0
         self._collect_modules()
+        if config.method in MERGE_METHODS:
+            # Registered BEFORE the tracker hooks and on the base layer, so the
+            # LoraLayer output the tracker observes already contains the bank.
+            self._install_bank_hooks()
         if config.method in TRACKED_METHODS:
             self._install_hooks()
 
@@ -418,6 +464,21 @@ class QwenLoRASlowHeat:
             target = adapted.lora_a if rank_space else adapted.layer
             self._handles.append(target.register_forward_hook(observe))
 
+    def _install_bank_hooks(self) -> None:
+        for adapted in self.modules:
+            base = getattr(adapted.layer, "base_layer", None)
+            if not isinstance(base, nn.Module):
+                raise TypeError("LoraLayer sem base_layer; o banco requer PEFT LoRA")
+
+            def add_bank(_module, inputs, output, *, state=adapted):
+                if state.bank_a is None:
+                    return output
+                x = inputs[0]
+                delta = (x.to(state.bank_a.dtype) @ state.bank_a.T) @ state.bank_b.T
+                return output + delta.to(output.dtype)
+
+            self._handles.append(base.register_forward_hook(add_bank))
+
     def remove_hooks(self) -> None:
         for handle in self._handles:
             handle.remove()
@@ -426,7 +487,13 @@ class QwenLoRASlowHeat:
     def to(self, device) -> QwenLoRASlowHeat:
         for adapted in self.modules:
             if adapted.tracker is not None:
-                adapted.tracker.to(device)
+                # Sharded models: the tracker lives with its own module.
+                target = (
+                    adapted.lora_b.weight.device
+                    if adapted.lora_b.weight.device.type != "meta"
+                    else device
+                )
+                adapted.tracker.to(target)
         self._frozen_rank = self._frozen_rank.to(device)
         return self
 
@@ -500,7 +567,7 @@ class QwenLoRASlowHeat:
         for adapted in self.modules:
             assert adapted.tracker is not None
             adapted.tracker.consolidate(strategy=self.config.consolidation_strategy)
-        if self.config.method == "random_fixed":
+        if self.config.method in RANDOM_ROW_METHODS:
             # After consolidate, which rebuilds slow_heat from importance_memory
             # at every boundary; reassigning earlier would be overwritten.
             self.last_reassignment = self._reassign_heat_to_fixed_rows()
@@ -549,6 +616,88 @@ class QwenLoRASlowHeat:
             "own_selection_overlap": kept / protected if protected else None,
             "heat_sum_before": sum_before,
             "heat_sum_after": sum_after,
+        }
+
+    # ------------------------------------------------------------------
+    # consolidation into the frozen bank (merge_* arms)
+    # ------------------------------------------------------------------
+
+    def merge_factor(self, adapted: _AdaptedModule) -> Tensor:
+        """Per-output-row factor ``f`` applied to the finished delta."""
+
+        method = self.config.method
+        rows = adapted.lora_b.weight.shape[0]
+        device = adapted.lora_b.weight.device
+        if method == "merge_full":
+            return torch.ones(rows, device=device)
+        if method == "merge_uniform":
+            return torch.full((rows,), float(self._uniform_factor), device=device)
+        if method in ("merge_heat", "merge_random"):
+            assert adapted.tracker is not None
+            return _factor(adapted.tracker, self.config.hard).to(device).float()
+        raise RuntimeError(f"{method} não consolida em banco")
+
+    def merge_plasticity(self) -> float:
+        """Mean factor over every element of the merged deltas.
+
+        Row ``i`` of module ``m`` carries ``in_features`` delta elements, so
+        the mean is weighted by it. This is the fraction of the trained delta
+        the arm keeps, the quantity ``merge_uniform`` is paired on.
+        """
+
+        total = 0.0
+        count = 0
+        for adapted in self.modules:
+            factor = self.merge_factor(adapted)
+            width = adapted.lora_a.weight.shape[1]
+            total += float(factor.sum().item()) * width
+            count += factor.numel() * width
+        return total / count if count else 1.0
+
+    def _scaling(self, adapted: _AdaptedModule) -> float:
+        scaling = getattr(adapted.layer, "scaling", None)
+        if isinstance(scaling, dict):
+            return float(scaling[self.config.adapter_name])
+        return float(self.config.alpha) / float(self.config.rank)
+
+    @torch.no_grad()
+    def merge_and_reset(self, optimizer=None) -> dict[str, float]:
+        """Fold the finished adapter into the bank and start a fresh one.
+
+        Must run BEFORE :meth:`consolidate`: the factor has to come from the
+        importance of the previous tasks only.
+        """
+
+        if self.config.method not in MERGE_METHODS:
+            raise RuntimeError("merge_and_reset só vale para os braços merge_*")
+        retained = self.merge_plasticity()
+        delta_norm = 0.0
+        kept_norm = 0.0
+        for adapted in self.modules:
+            factor = self.merge_factor(adapted).reshape(-1, 1)
+            a = adapted.lora_a.weight.detach().float().clone()
+            b = adapted.lora_b.weight.detach().float() * self._scaling(adapted)
+            kept = (factor.to(b.device) * b).clone()
+            delta_norm += float((b @ a.to(b.device)).pow(2).sum().item())
+            kept_norm += float((kept @ a.to(b.device)).pow(2).sum().item())
+            a = a.to(kept.device)
+            if adapted.bank_a is None:
+                adapted.bank_a, adapted.bank_b = a, kept
+            else:
+                adapted.bank_a = torch.cat([adapted.bank_a, a], dim=0)
+                adapted.bank_b = torch.cat([adapted.bank_b, kept], dim=1)
+            # Fresh adapter with PEFT's own default init (Kaiming A, zero B).
+            nn.init.kaiming_uniform_(adapted.lora_a.weight, a=math.sqrt(5))
+            nn.init.zeros_(adapted.lora_b.weight)
+            if optimizer is not None:
+                optimizer.state.pop(adapted.lora_a.weight, None)
+                optimizer.state.pop(adapted.lora_b.weight, None)
+        self.merges += 1
+        return {
+            "merge_retained": retained,
+            "delta_fro": math.sqrt(delta_norm),
+            "kept_fro": math.sqrt(kept_norm),
+            "bank_rank": float(self.modules[0].bank_a.shape[0]),
         }
 
     # ------------------------------------------------------------------
@@ -641,6 +790,32 @@ class QwenLoRASlowHeat:
         if not 0.0 < target <= 1.0:
             raise ValueError("target deve estar em (0, 1]")
         method = self.config.method
+        if method == "merge_uniform":
+            self._uniform_factor = float(target)
+            return {"knob": float(target), "achieved": self.merge_plasticity(), "solved": 1.0}
+        if method in ("merge_heat", "merge_random"):
+            def measure_merge(value: float) -> float:
+                for adapted in self.modules:
+                    assert adapted.tracker is not None
+                    adapted.tracker.slow_strength = value
+                return self.merge_plasticity()
+
+            low, high = 0.0, 1e6
+            if measure_merge(low) < target - tolerance or measure_merge(high) > target + tolerance:
+                measure_merge(self.config.slow_strength)
+                return {
+                    "knob": self.config.slow_strength,
+                    "achieved": self.merge_plasticity(),
+                    "solved": 0.0,
+                }
+            for _ in range(iterations):
+                middle = 0.5 * (low + high)
+                if measure_merge(middle) > target:
+                    low = middle
+                else:
+                    high = middle
+            solution = 0.5 * (low + high)
+            return {"knob": solution, "achieved": measure_merge(solution), "solved": 1.0}
         if method in UNMASKED_METHODS:
             # lr_control removes plasticity through the learning rate, which
             # the caller applies; the mask is identity by construction.
@@ -880,6 +1055,11 @@ class QwenLoRASlowHeat:
             "protected_unit_fraction": self.protected_unit_fraction(),
             "leak_collapse_fraction": self.leak_collapse_fraction(),
             "frozen_rank_dims": int(self._frozen_rank.sum().item()),
+            "merge_plasticity": (
+                self.merge_plasticity()
+                if self.config.method in MERGE_METHODS
+                else None
+            ),
             "config": asdict(self.config),
         }
 

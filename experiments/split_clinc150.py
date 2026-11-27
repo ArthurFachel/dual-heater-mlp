@@ -567,6 +567,13 @@ def load_clinc150_tasks(
         revision=config.tokenizer_revision or config.model_revision,
         use_fast=True,
     )
+    if tokenizer.pad_token is None:
+        # Llama ships no pad token. Padding positions are masked and trimmed,
+        # so any id works; unk keeps eos meaningful.
+        tokenizer.pad_token = tokenizer.unk_token or tokenizer.eos_token
+    # The runner trims batches from the right ([:, :width]); left padding
+    # would cut real tokens.
+    tokenizer.padding_side = "right"
     tasks = build_clinc150_tasks(
         dataset,
         tokenizer,

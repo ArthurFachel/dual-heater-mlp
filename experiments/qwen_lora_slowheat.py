@@ -39,6 +39,7 @@ import torch
 from torch import Tensor
 
 from dual_heater.lora_slowheat import (
+    MERGE_METHODS,
     LoRASlowHeatConfig,
     QwenLoRASlowHeat,
     attach_surface_plasticity,
@@ -58,6 +59,9 @@ ARMS: tuple[str, ...] = (
     # Decomposes `exact` into LoRA-FA (frozen A) and SlowHeat (masked B).
     # See FROZEN_A_METHODS in dual_heater.lora_slowheat.
     "frozen_a_control",
+    # Caminho B: heat applied at consolidation, not during training.
+    # See MERGE_METHODS in dual_heater.lora_slowheat.
+    "merge_full", "merge_uniform", "merge_heat", "merge_random",
 )
 
 #: Seeds frozen for the plasticity-matched protocol
@@ -129,6 +133,16 @@ class RunConfig:
     #: its own scale or it silently runs untreated at lr x 1.0.
     learning_rate_scale: float | None = None
     device: str = "cuda:0"
+    #: Base-model weight dtype. "fp32" is the Lab default; "fp16" is only for
+    #: hosts that cannot hold the model in fp32 (7B on T4). Trainable params
+    #: (LoRA, head) always stay fp32.
+    dtype: str = "fp32"
+    #: Static loss scale (fp16 only). The heat factor is scale-invariant
+    #: (budget top-k + division by the max), so a constant scale changes no
+    #: mask; gradients are unscaled before clipping and the optimizer step.
+    loss_scale: float = 1.0
+    #: Shard the base model over every visible GPU (device_map="auto").
+    shard: bool = False
 
     def validate(self) -> None:
         if self.tasks < 2:
@@ -203,19 +217,24 @@ def _evaluate(
 
 
 def _build_model(config: RunConfig, num_labels: int, method: str):
-    from transformers import AutoConfig, Qwen2ForSequenceClassification
+    from transformers import AutoConfig, AutoModelForSequenceClassification
 
+    dtype = {"fp32": torch.float32, "fp16": torch.float16}[config.dtype]
     model_config = AutoConfig.from_pretrained(config.model_name)
     model_config.num_labels = num_labels
     # Pascal cards have no native bf16 and Qwen's published config declares it.
     # Loading fp32 also keeps SlowHeatAdamW off the GradScaler path, which the
     # masked pointwise step explicitly rejects.
-    model_config.torch_dtype = torch.float32
+    model_config.torch_dtype = dtype
     torch.manual_seed(config.seed)
-    model = Qwen2ForSequenceClassification.from_pretrained(
+    extra: dict[str, Any] = {}
+    if config.shard:
+        extra["device_map"] = "auto"
+    model = AutoModelForSequenceClassification.from_pretrained(
         config.model_name,
         config=model_config,
-        dtype=torch.float32,
+        dtype=dtype,
+        **extra,
     )
     lora_config = LoRASlowHeatConfig(
         method=method,  # type: ignore[arg-type]
@@ -227,7 +246,12 @@ def _build_model(config: RunConfig, num_labels: int, method: str):
         leak_combination=config.leak_combination,  # type: ignore[arg-type]
         task_count=config.tasks,
     )
-    return build_lora_slowheat(model, lora_config)
+    wrapped, instrumentation = build_lora_slowheat(model, lora_config)
+    if dtype != torch.float32:
+        for parameter in wrapped.parameters():
+            if parameter.requires_grad:
+                parameter.data = parameter.data.float()
+    return wrapped, instrumentation
 
 
 def resolve_effective_lr(method: str, config: RunConfig) -> float:
@@ -296,7 +320,10 @@ def run_arm(
     model.config.pad_token_id = pad_token_id
     if hasattr(model, "base_model"):
         model.base_model.model.config.pad_token_id = pad_token_id
-    model.to(device)
+    if not config.shard:
+        model.to(device)
+    else:
+        device = str(model.get_input_embeddings().weight.device)
     instrumentation.to(device)
 
     trainable = [p for p in model.parameters() if p.requires_grad]
@@ -317,6 +344,7 @@ def run_arm(
     )
     instrumentation.register_plasticity_masks(optimizer)
     calibration: list[dict[str, float]] = []
+    merges: list[dict[str, float]] = []
 
     matrix = np.full((len(tasks), len(tasks)), np.nan)
     train_tokens = 0
@@ -338,12 +366,21 @@ def run_arm(
                 train_tokens += int(batch["attention_mask"].sum())
                 with instrumentation.validity(batch["attention_mask"]):
                     loss = model(**batch).loss
-                loss.backward()
+                (loss * config.loss_scale).backward()
+                if config.loss_scale != 1.0:
+                    for parameter in trainable:
+                        if parameter.grad is not None:
+                            parameter.grad.div_(config.loss_scale)
                 torch.nn.utils.clip_grad_norm_(trainable, config.max_grad_norm)
                 optimizer.step()
                 optimizer.zero_grad(set_to_none=True)
                 steps += 1
 
+        # merge_* arms: fold the finished adapter into the frozen bank BEFORE
+        # consolidating, so the factor only sees the previous tasks' heat.
+        if method in MERGE_METHODS:
+            merged = instrumentation.merge_and_reset(optimizer)
+            merges.append({"stage": float(stage), **merged})
         # Consolidation happens at the task boundary, before evaluation, so the
         # protection an arm carries into the next task is the one measured here.
         instrumentation.consolidate()
@@ -425,6 +462,16 @@ def run_arm(
         ),
         "target_plasticity": config.target_plasticity,
         "calibration": calibration,
+        "merges": merges,
+        # Mean retained fraction over the boundaries where a factor existed
+        # (stage >= 1); the pairing quantity of the merge_* arms.
+        "merge_retained_mean": (
+            float(np.mean([m["merge_retained"] for m in merges[1:]]))
+            if len(merges) > 1
+            else None
+        ),
+        "dtype": config.dtype,
+        "loss_scale": config.loss_scale,
         "stages": per_stage,
     }
 
@@ -529,6 +576,9 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--leak-combination", default="min", choices=["min", "weighted"])
+    parser.add_argument("--dtype", default="fp32", choices=["fp32", "fp16"])
+    parser.add_argument("--loss-scale", type=float, default=1.0)
+    parser.add_argument("--shard", action="store_true")
     parser.add_argument("--arms", nargs="+", default=list(ARMS), choices=list(ARMS))
     return parser
 
@@ -560,6 +610,9 @@ def build_run_config(arguments: argparse.Namespace) -> RunConfig:
         learning_rate_scale=arguments.learning_rate_scale,
         model_name=arguments.model,
         device=arguments.device,
+        dtype=arguments.dtype,
+        loss_scale=arguments.loss_scale,
+        shard=arguments.shard,
     )
 
 
@@ -598,6 +651,9 @@ def main() -> None:
 
     tokenizer = AutoTokenizer.from_pretrained(config.model_name)
     pad_token_id = tokenizer.pad_token_id
+    if pad_token_id is None:
+        # Llama ships no pad token; padding positions are masked anyway.
+        pad_token_id = tokenizer.unk_token_id if tokenizer.unk_token_id is not None else tokenizer.eos_token_id
 
     results = [
         run_arm(method, tasks, config, pad_token_id=pad_token_id)
@@ -628,6 +684,9 @@ def main() -> None:
                 torch.cuda.get_device_name(config.device)
                 if config.device.startswith("cuda")
                 else None
+            ),
+            "cuda_device_count": (
+                torch.cuda.device_count() if torch.cuda.is_available() else 0
             ),
         },
         "results": results,
