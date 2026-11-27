@@ -3,8 +3,9 @@
 > Pré-registro. Emenda de `goals/protocol_heat_merge.md` (HM). Escrita ANTES de
 > qualquer seed da banda `28_`. Não altera nada do HM: o HM fica lido como foi
 > congelado (58327af).
-> ESTADO: CONGELADO quando existir o commit "protocol: ... A1 (frozen before run)";
-> a calibração (seed 998, fora da banda) roda antes e só mede custo, V2/V3 e deriva.
+> ESTADO: CONGELADO em 27/11/2026, depois da calibração (seed 998, fora da banda)
+> e antes da primeira seed da banda 28_. Nada acima de §H mudou depois da
+> calibração; §H.1 traz os números medidos.
 > Pedido do Fachel em 27/11/2026 ("em comparação com o LoRA-FA, o merge_heat
 > ganha?" e depois "Sim" para a emenda proposta).
 
@@ -88,6 +89,16 @@ espera explicação. O C15 passou `--learning-rate-scale 0.85`, mas
 `resolve_effective_lr` só escala o `lr_control` (verificado no código), então o
 `frozen_a_control` treinou com a lr cheia nos dois casos. `merge_magnitude`:
 V2/V3 e custo.
+
+### H.1 Calibração medida (seed 998, 1080 Ti, commit 72641a6, 20:12 a ~20:35)
+
+- Deriva: frozen_a_control idêntico ao C15 seed 998 (diferença 0,0 em FAA e
+  em forgetting). Banda liberada.
+- V2 merge_magnitude: retenção 1,0 na fronteira 0 e 0,8501 nas fronteiras 1 a
+  9 (arredondamento das contagens de linha), média 0,85009. V3: resolvida em
+  toda fronteira.
+- Custo: frozen_a_control 638 s, merge_magnitude 724 s.
+- Números da seed 998 fora de qualquer teste.
 
 ## I. Seeds, custo, placas
 
