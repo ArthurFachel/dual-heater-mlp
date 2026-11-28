@@ -1,0 +1,122 @@
+{
+  "status": "exploratory_multi_seed",
+  "protocol": null,
+  "claim_scope": "paired exploratory sweep; arms are matched on measured effective plasticity (E=0.85) but NO reduced-learning-rate control is present, so a difference is not separable from a uniform learning-rate change",
+  "target_plasticity": 0.85,
+  "learning_rate_scale": null,
+  "alpha": 16.0,
+  "model": "Qwen/Qwen2.5-1.5B",
+  "seeds": [
+    998
+  ],
+  "completed_seeds": [
+    998
+  ],
+  "missing_seeds": [],
+  "tasks": 10,
+  "arms": [
+    "frozen_a_control",
+    "merge_magnitude"
+  ],
+  "gpus": [
+    0
+  ],
+  "orchestrator_wall_clock_seconds": 1415.0326669989154,
+  "plasticity_gate": {},
+  "gate_exempt": {
+    "arms": [
+      "frozen_a_control"
+    ],
+    "reason": "exact e frozen_a_control: referencias; pareamento dos merge_* e pela fracao retida (V2)"
+  },
+  "per_arm": {
+    "frozen_a_control": {
+      "final_average_accuracy": {
+        "mean": 0.6546666666666667,
+        "std": 0.0,
+        "n": 1
+      },
+      "average_forgetting": {
+        "mean": 0.3103703703703704,
+        "std": 0.0,
+        "n": 1
+      },
+      "backward_transfer": {
+        "mean": -0.3103703703703704,
+        "std": 0.0,
+        "n": 1
+      },
+      "wall_clock_seconds": {
+        "mean": 638.4053585026413,
+        "std": 0.0,
+        "n": 1
+      },
+      "peak_memory_mib": {
+        "mean": 7217.23193359375,
+        "std": 0.0,
+        "n": 1
+      },
+      "train_tokens": {
+        "mean": 206856.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "effective_plasticity": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "surface_plasticity": {
+        "mean": NaN,
+        "std": 0.0,
+        "n": 1
+      }
+    },
+    "merge_magnitude": {
+      "final_average_accuracy": {
+        "mean": 0.7343333333333334,
+        "std": 0.0,
+        "n": 1
+      },
+      "average_forgetting": {
+        "mean": 0.2544444444444445,
+        "std": 0.0,
+        "n": 1
+      },
+      "backward_transfer": {
+        "mean": -0.2544444444444445,
+        "std": 0.0,
+        "n": 1
+      },
+      "wall_clock_seconds": {
+        "mean": 724.3853311622515,
+        "std": 0.0,
+        "n": 1
+      },
+      "peak_memory_mib": {
+        "mean": 7862.77099609375,
+        "std": 0.0,
+        "n": 1
+      },
+      "train_tokens": {
+        "mean": 206856.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "effective_plasticity": {
+        "mean": 1.0,
+        "std": 0.0,
+        "n": 1
+      },
+      "surface_plasticity": {
+        "mean": NaN,
+        "std": 0.0,
+        "n": 1
+      }
+    }
+  },
+  "paired_vs_vanilla": {
+    "frozen_a_control": {},
+    "merge_magnitude": {}
+  }
+}

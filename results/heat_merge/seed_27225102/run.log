@@ -1,0 +1,31 @@
+`torch_dtype` is deprecated! Use `dtype` instead!
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+'(ReadTimeoutError("HTTPSConnectionPool(host='huggingface.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: d53ab108-fed9-4165-a3dc-07ee5890f61b)')' thrown while requesting HEAD https://huggingface.co/Qwen/Qwen2.5-1.5B/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+'(ReadTimeoutError("HTTPSConnectionPool(host='huggingface.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: e9321181-1c44-4fb4-9d9c-06db23cb8e19)')' thrown while requesting HEAD https://huggingface.co/Qwen/Qwen2.5-1.5B/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+'(ReadTimeoutError("HTTPSConnectionPool(host='huggingface.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: 1f0d6dca-dee1-41be-950c-69078abb166a)')' thrown while requesting HEAD https://huggingface.co/Qwen/Qwen2.5-1.5B/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+'(ReadTimeoutError("HTTPSConnectionPool(host='huggingface.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: 5a2ca66c-6404-4ddc-929a-2bb2ee970387)')' thrown while requesting HEAD https://huggingface.co/Qwen/Qwen2.5-1.5B/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+'(ReadTimeoutError("HTTPSConnectionPool(host='huggingface.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: 34840a01-5fef-4766-8a43-8ae3092fdd4d)')' thrown while requesting HEAD https://huggingface.co/Qwen/Qwen2.5-1.5B/resolve/main/config.json
+Retrying in 1s [Retry 1/5].
+Some weights of Qwen2ForSequenceClassification were not initialized from the model checkpoint at Qwen/Qwen2.5-1.5B and are newly initialized: ['score.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+| arm | FAA | forgetting | BWT | seconds | tokens | tok/s | peak MiB | trainable |
+|---|---|---|---|---|---|---|---|---|
+| vanilla | 0.6443 | +0.3578 | -0.3578 | 645.2 | 205,356 | 318 | 7697.3 | 14,337,024 |
+| exact | 0.7170 | +0.2304 | -0.2304 | 965.4 | 205,356 | 213 | 7825.5 | 8,946,688 |
+| merge_full | 0.7310 | +0.2552 | -0.2552 | 720.5 | 205,356 | 285 | 7976.5 | 14,337,024 |
+| merge_uniform | 0.7537 | +0.2285 | -0.2285 | 720.6 | 205,356 | 285 | 7976.5 | 14,337,024 |
+| merge_heat | 0.7730 | +0.2063 | -0.2063 | 952.0 | 205,356 | 216 | 8476.2 | 14,337,024 |
+| merge_random | 0.7297 | +0.2522 | -0.2522 | 954.3 | 205,356 | 215 | 8476.2 | 14,337,024 |
