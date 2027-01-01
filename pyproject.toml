@@ -30,6 +30,7 @@ nlp = [
     "peft>=0.13,<1",
 ]
 dev = [
+    "dual-heater[nlp]",
     "pytest>=8.0",
     "ruff>=0.9",
     "torchvision>=0.16,<0.26",
@@ -44,3 +45,19 @@ addopts = "-ra"
 filterwarnings = [
   "ignore:CUDA initialization:UserWarning",
 ]
+
+[tool.ruff]
+target-version = "py310"
+extend-exclude = [".heat", "tmp"]
+
+[tool.ruff.lint]
+# Declared explicitly: the default rule set changes between ruff releases.
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Analysis scripts are frozen with their pre-registration. Only errors that
+# change behaviour are enforced there, not style.
+"scripts/*.py" = ["E4", "E7", "F401", "F541"]
+"run_*.py" = ["E402"]
+"tests/*.py" = ["E402", "E741"]
+"notebooks/*.ipynb" = ["E402", "E702"]

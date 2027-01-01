@@ -44,7 +44,7 @@ def test_ewc_penalty_grows_quadratically_with_drift() -> None:
         importance=importance,
         strength=1.0,
     )
-    assert far == pytest.approx(4.0 * near, rel=1e-5)
+    assert float(far) == pytest.approx(4.0 * float(near), rel=1e-5)
 
 
 def test_ewc_penalty_respects_importance_weighting() -> None:
