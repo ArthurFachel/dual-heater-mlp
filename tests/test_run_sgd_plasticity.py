@@ -11,7 +11,6 @@ Testa o que o runner decide, não a aritmética que já tem teste em
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest

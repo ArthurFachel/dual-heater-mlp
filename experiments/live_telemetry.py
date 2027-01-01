@@ -10,12 +10,15 @@ import secrets
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any
 
 import torch
 from torch import Tensor, nn
 
 from experiments.artifacts import read_json_object, write_json_atomic
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 TELEMETRY_SCHEMA_VERSION = 2
 _SAFE_COMPONENT = re.compile(r"[^A-Za-z0-9_.-]+")

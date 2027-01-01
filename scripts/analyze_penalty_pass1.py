@@ -159,11 +159,12 @@ def render(report: dict[str, Any]) -> str:
     for row in report["arms"]:
         p_value = "n/d" if row["p_exact"] is None else f"{row['p_exact']:.5f}"
         verdict = "pareável" if row["pairable"] else "NÃO-PAREÁVEL"
+        signs = f"{row['above_one']}+/{row['below_one']}-"
         lines.append(
             f"{row['arm']:<6}{row['E_mean']:>10.4f}{row['E_stdev']:>9.4f}"
             f"{row['E_min']:>9.4f}{row['E_max']:>9.4f}"
             f"{row['direction_cosine_mean']:>9.4f}{row['direction_cosine_min']:>9.4f}"
-            f"{f'{row['above_one']}+/{row['below_one']}-':>10}{p_value:>10}  {verdict}"
+            f"{signs:>10}{p_value:>10}  {verdict}"
         )
     lines.append("")
     pairable = report["pairable_arms"]
