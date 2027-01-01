@@ -1,0 +1,257 @@
+% IJCNN 2027 version, self-contained. IEEE two-column, letter paper, at most 6 pages with references.
+% Figure and number check: python article/ijcnn/build_assets.py (from the repository root).
+\documentclass[conference,letterpaper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite,amsmath,amssymb,graphicx,booktabs,array,xspace,microtype,algorithm,algorithmic}
+\usepackage[hidelinks]{hyperref}
+% Neutral name for double-blind review.
+\newcommand{\method}{\textsc{MaskedUpdate}\xspace}
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Where to Learn or How Much?\\ Plasticity-Matched Controls for Importance\\ Masking in Continual Learning}
+\author{\IEEEauthorblockN{Anonymous Authors}}
+\maketitle
+
+\begin{abstract}
+Continual learning methods that protect important units also make the network learn less, and a network that learns less forgets less. A comparison with an unprotected learner cannot tell whether a method works because it chose the right units or because it reduced the total amount of change. We separate the two with controls that are cheap to add. A uniform control scales every update by the mean factor of the mask, and a random control applies the same mask to units chosen without the importance score. The gain then splits into three paired terms: plasticity, shape and selection. We apply the split to a masking method that protects units under a capacity budget and masks the optimizer step, in MLPs, a small BERT and LoRA adapters on Qwen2.5-0.5B, with pre-registered tests on new seeds. The method beats the uniform control in all nine pre-registered comparisons. Even so, 60 to 68\% of its retention gain in BERT comes from learning less. Selection adds 0.8 to 1.2 points of accuracy to four replay baselines and 3.6 to 6.1 points of retention in BERT. In LoRA training it adds nothing: freezing one of the two factors explains the gain. Ranking units by activation magnitude works as well as a gradient-based score.
+\end{abstract}
+
+\begin{IEEEkeywords}
+continual learning, catastrophic forgetting, plasticity, parameter masking, LoRA
+\end{IEEEkeywords}
+
+\section{Introduction}
+Neural networks trained on a sequence of tasks forget the earlier ones \cite{ewc}. A common remedy is to estimate which weights or units matter for past tasks and to restrict how much they can change \cite{ewc,packnet,hat,spg,gateon}. Such a method makes two changes at once. It decides \emph{where} the network may learn, and it reduces \emph{how much} the network learns. The second change reduces forgetting by itself: a smaller learning rate also forgets less \cite{mirzadeh2020regimes}, and LoRA ``learns less and forgets less'' \cite{biderman2024lora}.
+
+The usual comparison, with and without the method, measures the sum of both effects. If most of the gain comes from learning less, a lower learning rate would do the same job without any importance score. Comparing with a random mask of the same size is better but still incomplete, because freezing random units is not the same intervention as slowing down the whole network, and can be worse.
+
+We propose to report three paired differences in place of one. Let V be the unprotected learner, M the method, U a uniform control that scales every update by the mean factor of the mask, and R the same mask placed on randomly chosen units. Then
+\begin{equation}
+M - V = \underbrace{(U - V)}_{\text{plasticity}} + \underbrace{(R - U)}_{\text{shape}} + \underbrace{(M - R)}_{\text{selection}} .
+\label{eq:decomp}
+\end{equation}
+Only the last term is evidence that the importance score is useful.
+
+Our contributions are:
+\begin{itemize}
+\item a decomposition of the gain of a unit-masking method into plasticity, shape and selection, with two controls that need only the mask the method already computes;
+\item a masking method with a per-layer capacity budget that acts on the optimizer step and its state, so that the mask has the intended size under AdamW;
+\item pre-registered evidence in MLPs, BERT and LoRA on where the gain comes from, including the cases in which our own method gains nothing from selection.
+\end{itemize}
+We do not claim a new state of the art. The question is what part of a gain should be credited to choosing units.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/decomposition.pdf}
+\caption{The three terms of \eqref{eq:decomp} with 95\% intervals. Top: final accuracy on Split-MNIST over four replay baselines. Bottom: first-task retention in BERT over five domain pairs. In BERT the largest term is plasticity, which needs no importance score.}
+\label{fig:terms}
+\end{figure}
+
+\section{Masked Optimizer Updates}
+\label{sec:method}
+\subsection{Importance and Capacity Budget}
+For a hidden unit $i$ with activation $z_i$ and loss $L$ we consider two scores, summed over the samples of a batch:
+\begin{equation}
+u_i^{\text{mag}} = \sum |z_i|, \qquad u_i^{\text{fun}} = \sum \left|z_i\, \partial L/\partial z_i\right| .
+\end{equation}
+The functional score is a first-order estimate of how much the loss depends on the unit. Scores are divided by the layer mean and averaged during the task. At a task boundary they are merged into a memory by an element-wise maximum over tasks. The units with the highest memory are protected, at most $\lfloor (1-p)\,n \rfloor$ of the $n$ units of a layer, where the budget $p$ is the fraction that must stay free. Protected units receive $h_i \in (0,1]$, their memory divided by the largest one in the layer, and all others $h_i = 0$.
+
+\subsection{From Protection to the Update}
+Each unit has a factor $m_i$. A \emph{soft} mask uses $m_i = 1/(1+\beta h_i)$. A \emph{hard} mask uses $m_i = 0$ for protected units and 1 otherwise. A weight takes the smaller factor of the two units it connects, so a protected unit keeps both its incoming and its outgoing weights.
+
+Multiplying the gradient by $m$ would not have the intended effect under AdamW \cite{adamw}. A constant factor largely cancels in the ratio of the two moments, and weight decay moves the weight regardless of the gradient. We let the optimizer compute its native step and mask the result,
+\begin{equation}
+\theta_{\text{new}} = \theta_{\text{old}} + M \odot (\theta_{\text{native}} - \theta_{\text{old}}),
+\end{equation}
+and apply the same interpolation to the moment estimates. $M=1$ recovers AdamW and $M=0$ blocks all motion, including weight decay. Unit tests check both cases.
+
+\section{Plasticity-Matched Controls}
+\label{sec:controls}
+% Placed early so that it floats to the page where the results start.
+\begin{table*}[t]
+\caption{Gain over the unprotected learner (V), in percentage points, split into the three terms of \eqref{eq:decomp}. Top: final average accuracy of MLPs. Bottom: first-task retention of BERT with a soft mask. V and M are means in \%. All four arms of a row ran on the same seeds, so the terms add up to the total. Bold: pre-registered primary comparison.}
+\label{tab:decomp}
+\centering\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Setting & Seeds & V & M & Plasticity $U-V$ & Shape $R-U$ & Selection $M-R$ & Total $M-V$ \\
+\midrule
+Split-MNIST, DER++ & 20 & 83.0 & 86.2 & $+1.59$ $[+1.11, +2.06]$ & $+0.47$ $[+0.15, +0.80]$ & $\mathbf{+1.14}$ $[+0.87, +1.40]$ & $+3.20$ $[+2.76, +3.63]$ \\
+Split-MNIST, Calibrated replay & 20 & 83.2 & 85.1 & $+0.66$ $[+0.36, +0.97]$ & $+0.09$ $[-0.26, +0.44]$ & $\mathbf{+1.19}$ $[+0.71, +1.66]$ & $+1.94$ $[+1.50, +2.38]$ \\
+Split-MNIST, Replay & 20 & 77.2 & 78.1 & $+0.02$ $[-0.41, +0.46]$ & $-0.28$ $[-0.66, +0.10]$ & $\mathbf{+1.14}$ $[+0.64, +1.64]$ & $+0.88$ $[+0.36, +1.41]$ \\
+Split-MNIST, ER-ACE & 20 & 71.3 & 71.2 & $-0.56$ $[-1.07, -0.06]$ & $-0.37$ $[-0.70, -0.05]$ & $\mathbf{+0.79}$ $[+0.37, +1.20]$ & $-0.15$ $[-0.82, +0.52]$ \\
+Permuted-MNIST, hard mask & 10 & 70.9 & 89.6 & $+3.17$ $[+0.30, +6.04]$ & $+12.34$ $[+8.78, +15.90]$ & $\mathbf{+3.22}$ $[+1.95, +4.49]$ & $+18.73$ $[+16.13, +21.33]$ \\
+\midrule
+BERT, banking $\to$ credit cards & 20 & 8.3 & 18.9 & $+7.25$ $[+5.95, +8.55]$ & $-0.52$ $[-0.94, -0.09]$ & $\mathbf{+3.87}$ $[+3.00, +4.73]$ & $+10.60$ $[+9.03, +12.17]$ \\
+BERT, auto $\to$ travel & 20 & 5.9 & 17.2 & $+7.78$ $[+6.27, +9.30]$ & $-0.75$ $[-1.18, -0.32]$ & $\mathbf{+4.37}$ $[+3.47, +5.26]$ & $+11.40$ $[+9.44, +13.36]$ \\
+BERT, kitchen $\to$ home & 20 & 6.3 & 14.4 & $+4.88$ $[+3.20, +6.57]$ & $-0.40$ $[-0.71, -0.09]$ & $\mathbf{+3.63}$ $[+2.37, +4.90]$ & $+8.12$ $[+5.72, +10.51]$ \\
+BERT, small talk $\to$ meta & 20 & 5.1 & 13.1 & $+4.98$ $[+4.01, +5.95]$ & $-0.57$ $[-1.00, -0.13]$ & $\mathbf{+3.62}$ $[+2.63, +4.60]$ & $+8.03$ $[+6.56, +9.50]$ \\
+BERT, utility $\to$ work & 20 & 14.8 & 31.6 & $+11.20$ $[+9.17, +13.23]$ & $-0.57$ $[-1.16, +0.03]$ & $\mathbf{+6.07}$ $[+5.06, +7.07]$ & $+16.70$ $[+14.24, +19.16]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We measure the plasticity that a mask leaves as the mean factor over the set $S$ of parameters that the unprotected learner would train,
+\begin{equation}
+E = \frac{1}{|S|}\sum_{\theta \in S} M_\theta ,
+\end{equation}
+where a frozen parameter counts as zero. All arms share the seed, the initialization and the order of the data.
+
+\textbf{Uniform control (U).} Every parameter covered by the mask has its update scaled by the mean of the mask, recomputed whenever the mask changes. U has the plasticity of M and makes no choice.
+
+\textbf{Random control (R).} R keeps the number of protected units per layer and the values of the mask, and gives them to randomly drawn units. In the MLPs and in LoRA the random order is drawn once per run. In BERT it is drawn at the boundary between the two tasks.
+
+Algorithm~\ref{alg:controls} gives the procedure. In the MLPs and in BERT, each control computes its mask from its own run, so no arm depends on another. In LoRA, U is a constant learning-rate scale equal to the $E$ of the arm it is compared with.
+
+\begin{algorithm}[t]
+\caption{Training one arm on a sequence of tasks}
+\label{alg:controls}
+\footnotesize
+\begin{algorithmic}[1]
+\REQUIRE arm $\in\{V,M,U,R\}$, budget $p$, strength $\beta$, seed
+\STATE memory $\leftarrow 0$;\; mask $\leftarrow 1$;\; draw one random order of units per layer
+\FOR{each task}
+\FOR{each batch}
+\STATE accumulate the importance score of every unit
+\STATE compute the native step of the optimizer
+\STATE multiply the step, and the change in the optimizer state, by the mask
+\ENDFOR
+\STATE memory $\leftarrow \max(\text{memory}, \text{score})$;\; reset the score
+\STATE mask $\leftarrow$ factors of the top $\lfloor(1-p)n\rfloor$ units of each layer
+\IF{arm is $U$} \STATE mask $\leftarrow$ mean of the mask over its parameters \ENDIF
+\IF{arm is $R$} \STATE give the same factors to units in the random order \ENDIF
+\IF{arm is $V$} \STATE mask $\leftarrow 1$ \ENDIF
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Reading the terms.} \emph{Plasticity} ($U-V$) is what is gained by learning less everywhere. \emph{Shape} ($R-U$) is the effect of concentrating the reduction on some units, whichever they are. \emph{Selection} ($M-R$) is what the importance score adds. $M-U$ is the sum of shape and selection. The split depends on the order of the terms. We place U first because it can be built for any method without knowing its structure.
+
+\textbf{What is matched.} U matches the amount of change, not its direction. In an exploratory probe on Split-MNIST (three seeds), the ratio between the applied and the native step was 0.48 for M and 0.50 for U, but the cosine between the two steps was 0.77 for M, 0.77 for R and 0.99 for U. The selection term compares two arms that rotate the step equally, which makes it the cleanest of the three.
+
+\section{Experimental Setup}
+\label{sec:setup}
+\textbf{MLPs.} Split-MNIST is class-incremental, with five tasks of two classes and a (256, 128) network trained for 10 epochs per task. We add the method to four baselines: experience replay \cite{er}, replay with a bias correction of old-class logits chosen on validation data (calibrated replay), DER++ \cite{derpp} and ER-ACE \cite{erace}, all with 20 stored examples per class. The mask is soft ($\beta=30$, $p=0.25$) and covers the hidden layers. Permuted-MNIST is domain-incremental, with five tasks, a (512, 256) network, no replay and a hard mask. The endpoint is final average accuracy on the test set. The score is functional.
+
+\textbf{BERT.} A pretrained BERT with 4 layers and hidden size 256 \cite{smallbert} learns two CLINC150 domains \cite{clinc} in sequence, with 15 intents each and 4 epochs per task. The mask covers FFN units and attention heads, is soft ($\beta=30$, $p=0.5$) and uses the magnitude score. The endpoint is the accuracy on the first task after the second (\emph{retention}), measured on validation data.
+
+\textbf{LoRA.} We train LoRA adapters \cite{lora} on Qwen2.5-0.5B \cite{qwen25} over two streams: ten CLINC150 domains (rank 16) and 15 generative tasks from SuperNI \cite{superni} in the order of SAPT \cite{sapt} (rank 8, ROUGE-L). In $\Delta W = BA$, the masked arm freezes $A$, as LoRA-FA does \cite{zhang2023lorafa}, and applies a soft mask to the rows of $B$ ($\beta=3$, $p=0.5$, functional score).
+
+\textbf{Statistics.} For each confirmatory study we fixed the arms, the number of seeds, the primary endpoint, the test and the decision rule before the first run, and used seeds that no earlier experiment had used. No seed was dropped. Tests are paired and two-sided: $t$ tests, or exact sign tests where the protocol says so, at $\alpha=0.05$ with Holm correction within a study. Brackets are 95\% intervals. One study deviates from this. On the generative stream the analysis code was written after the runs, for endpoints fixed in advance, and the acceptance threshold of the one-seed calibration that set the number of epochs was lowered after its result was seen. The hyperparameters of the mask came from exploratory runs and were not tuned per baseline.
+
+\section{Results}
+\label{sec:results}
+\subsection{The Method Beats Matched Plasticity}
+Two studies compared M with U on their own seeds (20 per comparison), and all nine pre-registered comparisons were confirmed. On Split-MNIST the method adds +0.39 to +1.91 pp of final accuracy over the uniform control across the four baselines. In BERT it retains +2.93 to +5.20 pp more of the first task across the five domain pairs, and learns the second task 0.4 to 1.4 pp worse. A lower learning rate therefore does not replace the method. The comparison does not yet say whether the importance score is responsible.
+
+\subsection{Where the Gain Comes From}
+Table~\ref{tab:decomp} and Fig.~\ref{fig:terms} split the total gain, using new seeds and all four arms in each run.
+
+\textbf{Plasticity is often the largest term.} In BERT, learning less everywhere accounts for 60 to 68\% of the retention gain. Reporting only the total would credit the importance score with all of it. The term can also be negative. With ER-ACE, which already limits interference, a uniform reduction costs 0.56 pp.
+
+\textbf{Shape has no fixed sign.} It is small in BERT with a soft mask and on Split-MNIST, and it is the largest term on Permuted-MNIST (+12.34 pp), where keeping some units intact matters more than which ones. In an exploratory BERT run with a hard mask on 75\% of the units it is negative: random freezing retains 5.93 pp less than the uniform control. There the method looks +9.83 pp better than a random mask but only +3.90 pp better than a uniform reduction. A random mask alone can thus be a weak control that flatters the method.
+
+\textbf{Selection is positive in all ten rows,} with every primary test significant after correction. It adds 0.79 to 1.19 pp on Split-MNIST and 3.62 to 6.07 pp in BERT, where all 20 seeds favour it in each pair.
+
+\textbf{A useful score does not guarantee a useful method.} With ER-ACE selection is worth +0.79 pp, yet the method ends where the baseline does ($-0.15$ pp [$-0.82$, $+0.52$]), because the plasticity it removes costs as much as the selection returns. In BERT the retention gain has a price as well: Table~\ref{tab:cost} shows that the second task is learned 2.30 to 7.93 pp worse than without protection, and that the average accuracy over both tasks changes by +0.09 to +6.63 pp depending on the pair. Against the uniform control the average accuracy is higher in every pair.
+
+\begin{table}[t]
+\caption{What the retention gain costs in BERT (pp, 20 seeds). 2nd: accuracy on the second task right after learning it. Avg.: average accuracy over both tasks at the end.}
+\label{tab:cost}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{$M-V$} & \multicolumn{2}{c}{$M-U$} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Domain pair & 2nd & Avg. & 2nd & Avg. \\
+\midrule
+banking $\to$ credit cards & $-4.38$ & $+3.11$ & $-1.27$ & $+1.04$ \\
+auto $\to$ travel & $-2.30$ & $+4.55$ & $-0.83$ & $+1.39$ \\
+kitchen $\to$ home & $-7.93$ & $+0.09$ & $-1.77$ & $+0.73$ \\
+small talk $\to$ meta & $-5.60$ & $+1.22$ & $-1.47$ & $+0.79$ \\
+utility $\to$ work & $-3.43$ & $+6.63$ & $-0.42$ & $+2.54$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Selection needs a strong mask.} In an exploratory sweep on Split-MNIST we crossed four budgets ($p$ from 0.1 to 0.75) with two strengths, on the same four baselines and 10 new seeds per cell. At $\beta=30$ the selection term is positive in all 16 cells (+0.57 to +2.19 pp), and 15 of the intervals exclude zero. At $\beta=3$ it ranges from $-0.03$ to +0.56 pp, and only two intervals exclude zero. The values in Table~\ref{tab:decomp} therefore describe a strongly protected network. A weak mask mostly reduces plasticity.
+
+\subsection{In LoRA Training the Freeze Explains the Gain}
+\begin{table}[t]
+\caption{LoRA on Qwen2.5-0.5B, means of 10 seeds in \%. Final: average score after the last task. Forg.: average forgetting, lower is better.}
+\label{tab:lora}
+\centering\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Arm & Final & Forg. \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{CLINC150, 10 tasks (accuracy)}} \\
+Vanilla LoRA & 58.8 & 41.2 \\
+Uniform scale, $E=0.622$ & 52.8 & 47.4 \\
+Frozen $A$, $E=0.622$ & \textbf{62.7} & \textbf{34.8} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{SuperNI, 15 generative tasks (ROUGE-L)}} \\
+Vanilla LoRA & 37.2 & 15.3 \\
+Uniform scale, matched to M & 40.2 & 11.8 \\
+Frozen $A$ & 45.9 & 6.0 \\
+Frozen $A$ + random rows of $B$ (R) & 46.1 & 5.8 \\
+Frozen $A$ + selected rows of $B$ (M) & 46.2 & 5.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The masked LoRA arm has two parts, the frozen $A$ and the mask on $B$, and Table~\ref{tab:lora} separates them. On CLINC150, freezing $A$ gives +9.92 pp of final accuracy over a uniform control with the same plasticity ($E=0.622$), in all 10 seeds. In a separate study, adding the mask on $B$ changed forgetting by $-0.92$ pp, with five seeds on each side, and took 1.8 times as long to train. On SuperNI, selected rows do no better than random rows: +0.06 pp [$-0.14$, $+0.27$], an interval that excludes any effect larger than 1 pp. This agrees with a recent report that random masks match or beat gradient attribution on $B$ \cite{gradattr_random_b}.
+
+Plasticity changes sign between the two streams. The uniform control loses 6.04 pp on CLINC150 and gains 2.94 pp on SuperNI, with almost the same reduction. Whether learning less helps depends on the data, so the control has to be run in each setting.
+
+\subsection{Activation Magnitude Is Enough}
+We compared the two scores in BERT with a hard mask ($p=0.25$), with the same number of protected weights in every arm and 10 seeds. Magnitude retains +12.23 pp more than random units, in all seeds. The functional score does not improve on it: $-0.17$ pp [$-0.96$, $+0.62$], five seeds on each side. This is not a proof of equivalence, for which we had set no margin, but it gives no reason to pay for the backward hook in this setting. Magnitude is close to the criterion of AWARe \cite{aware}.
+
+\subsection{The Controls Applied to Another Method}
+UPGD \cite{elsayed2024upgd} scales each weight update by a factor that falls with the utility of the weight. We ran it with replay on Split-MNIST (20 seeds), with its factor set to one (V), to a constant 0.499 (U), permuted at random (R) and as published (M). Selection is $-0.24$ pp [$-0.37$, $-0.11$] and plasticity $-1.52$ pp. The factor stays close to one half for almost every weight, so in this setting UPGD acts as a uniform half step. The result is about this setting, not about the ones in the original paper.
+
+\section{A Matched Comparison Can Also Be Wrong}
+\label{sec:case}
+One of our own confirmed results was matched incorrectly. We had compared the masked LoRA arm with a learning-rate control at $E=0.85$, and the pre-registered test passed (forgetting $-9.21$ pp, $p=0.021$). Our code averaged the factor only over parameters that carried a mask. The frozen matrix $A$ carries none, so its 2.6 million zeros were left out. Over the full set $S$ the method had $E=0.532$, and the comparison was not matched. The corrected comparison is the one in Table~\ref{tab:lora}, run on new seeds, and it changed the explanation from the mask to the freeze. We recommend computing $E$ over every parameter that the unprotected learner trains, and adding one arm for each structural choice, such as a freeze.
+
+\textbf{Results not detailed here.} We ran the same controls in two more settings. In a 410M-parameter language model all comparisons favoured the method by small margins. In Qwen2.5-0.5B with trained FFN blocks, selection was positive in four replications (+1.50 to +5.25 pp of retention), but one of them failed its pre-registered test ($p=0.060$) and retention was below 10\% in every arm. In a further study with Qwen2.5-1.5B, selection reappeared when the factors were applied to each \emph{finished} LoRA update and not during training ($-3.87$ pp of forgetting against random rows, 15 of 15 seeds). The null result above is therefore limited to masking during LoRA training.
+
+\section{Related Work}
+\textbf{Protecting parameters.} EWC \cite{ewc} penalizes changes to important weights. PackNet \cite{packnet} and HAT \cite{hat} isolate weights or units per task, and SPG \cite{spg} softly masks gradients per parameter. GateON \cite{gateon} is the closest to our score: one variant rates a unit by $(x\,\partial L/\partial x)^2$ and lowers the learning rate of its weights. Our score is not a new importance measure. We add the budget, the mask on the optimizer state and the controls.
+
+\begin{table}[t]
+\caption{Controls reported by the closest methods, as far as we found in the versions we read. Same amount: a control that removes as much plasticity without choosing where or when. Random choice: the same restriction placed at random.}
+\label{tab:closest}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Method & Restricts & Same amount & Random choice \\
+\midrule
+HAT \cite{hat} & units & no & no \\
+UPGD \cite{elsayed2024upgd} & weights & no & no \\
+AWARe \cite{aware} & rows & no & yes \\
+GateON \cite{gateon} & units or weights & not found & not found \\
+Metaplastic BNN \cite{laborieux2021metaplasticity} & weights & no & yes \\
+FEGP \cite{fegp} & network, over time & yes & yes, in time \\
+This paper & units & yes & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Controls for the amount of learning.} Table~\ref{tab:closest} summarizes the controls used by the closest work. AWARe \cite{aware} compares with random selection at the same ratio, and HAT with a model matched in parameter count. Laborieux et al. \cite{laborieux2021metaplasticity} compare metaplasticity with random importance factors and with a learning-rate decay, without reporting that the plasticity is matched. FEGP \cite{fegp} gates the learning rate of a whole network over time and compares it with a constant rate of equal mean and with the same gains in another temporal order. Those controls ask \emph{when} to reduce plasticity, and ours ask \emph{where}. We claim the decomposition per unit and its test across architectures, not the first matched control.
+
+\textbf{LoRA in continual learning.} O-LoRA \cite{olora} and InfLoRA \cite{inflora} constrain the subspace of each new adapter. Our results suggest that methods of this kind should also be compared with a plain freeze of $A$ and with a uniform scale.
+
+\section{Limitations and Conclusion}
+The benchmarks are small: MNIST variants, two-task sequences in BERT and a 0.5B model for LoRA. The mask settings were not tuned per baseline, and selection was visible only with strong masks. We did not run the controls on GateON or SPG, so we cannot say how their gains would split. The uniform control matches the amount of change but not its direction, and the sizes of the terms depend on their order.
+
+Within these limits, the answer to the title is both. Choosing units helped in MLPs and BERT, but in BERT most of the retention came from learning less, and in LoRA training the choice of rows did not matter. The two controls reuse the mask that the method already computes and cost two extra runs per seed. We suggest reporting them whenever a method claims that it protects the \emph{right} parameters. Code, protocols and per-seed results will be released with the paper.
+
+\section*{Acknowledgment}
+The text of all sections was drafted with the assistance of an AI system, Claude \cite{claude}, from the authors' protocols and results.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
