@@ -1,37 +1,26 @@
-\section{Effective plasticity, controls and the three-term decomposition}\label{sec:3}
-
-Section~\ref{sec:2} defines what the method does. This section defines what it is compared against. Every control removes the same amount of plasticity as the method, measured on the same surface.
+\section{Controls and the three-term decomposition}\label{sec:3}
 
 \subsection{Effective plasticity}\label{sec:3.1}
 
-For a method that multiplies updates by a factor field M over a reference trainable surface S (all parameters the vanilla learner would train), we define the surface plasticity
+For a method that multiplies updates by a factor field M over a reference surface S (all parameters the vanilla learner would train), the surface plasticity is
 
 \begin{equation*}
-E_{\mathrm{sup}} = \frac{1}{|S|} \sum_{\theta \in S} M_\theta
+E_{\mathrm{sup}} = \frac{1}{|S|} \sum_{\theta \in S} M_\theta ,
 \end{equation*}
 
-with frozen parameters contributing M = 0. For methods that do not act through a multiplicative mask (penalties, regularizers) we use the ratio of update norms against a shadow vanilla step taken from the same state,
-
-\begin{equation*}
-E = \lVert \Delta_{\mathrm{method}} \rVert / \lVert \Delta_{\mathrm{vanilla}} \rVert,
-\end{equation*}
-
-measured at every step. The two forms are ordered. Write $B = \{\theta \in S : M_\theta > 0\}$ for the binding parameters and $E_{\mathrm{bind}} = \frac{1}{|B|}\sum_{\theta \in B} M_\theta$ for their average factor; since $0 \le M_\theta \le 1$ (Appendix~\ref{app:I}), $E_{\mathrm{sup}} = \frac{|B|}{|S|}\,E_{\mathrm{bind}} \le E_{\mathrm{bind}}$, with equality iff the method freezes nothing ($B = S$) or $E_{\mathrm{bind}} = 0$. Accounting only for the binding parameters can therefore only overstate the plasticity that is kept, never understate it.
-
-The definition over the \emph{whole} reference surface is not a detail. Averaging M only over parameters that carry a mask (``binding'' parameters) drops every parameter the method froze outright. Section~\ref{sec:6} shows a pre-registered result in which this omission turned E = 0.532 into a reported E = 0.850.
+with frozen parameters contributing M = 0. Averaging over the \emph{whole} surface is not a detail. Averaging only over parameters that carry a mask drops every parameter the method froze outright, so it can only overstate the plasticity that is kept (Appendix~\ref{app:I}). In Section~\ref{sec:6} this omission turned E = 0.532 into a reported E = 0.850. For penalty methods we use the ratio of update norms against a shadow vanilla step (Appendix~\ref{app:H}).
 
 \subsection{Controls}\label{sec:3.2}
 
-All controls run in the same process, on the same seed, data order and device as the method arm.
+Controls share the seed and data order of the method arm.
 
 \begin{itemize}
 \item \textbf{V (vanilla).} Same model and optimizer, no protection.
-\item \textbf{U (uniform scale).} Every parameter of the surface covered by M receives the same factor, equal to the mean of M over that surface, recomputed at every consolidation. Same $E_{\mathrm{sup}}$ as M, no selection, nothing frozen. Under a mask applied to the full trainable surface this is simply a lower learning rate.
-\item \textbf{R (random units, same shape).} Same protected count per layer, same mask hardness or soft values, units drawn without the importance score. We use two variants: \emph{re-drawn} at every boundary (values of h permuted across units of a layer after each consolidation) and \emph{fixed} (one random order per layer drawn once per run; the first k units are protected throughout). R matches M in E, count and shape.
-\item \textbf{M (method).}
+\item \textbf{U (uniform scale).} Every parameter receives the mean of M over the surface, recomputed at every consolidation. Same $E_{\mathrm{sup}}$ as M, no selection, nothing frozen.
+\item \textbf{R (random units, same shape).} Same protected count per layer and same mask values, on units drawn without the importance score, either \emph{re-drawn} at every boundary or \emph{fixed} once per run. R matches M in E, count and shape.
 \end{itemize}
 
-Does matching the mean factor match the amount of learning? We measured it on the Split-MNIST rows. At sampled steps a probe records the update an arm applies and the update a plain optimizer step would have applied from the same parameters, state and gradients, with weight decay counted in both, and reports their norm ratio and their direction cosine. Over three seeds and ninety-six sampled steps, the masked arm and the uniform control were matched on the mean factor (0.507 against 0.496; paired difference 0.011, sd 0.023) and nearly matched on the norm of the applied update (0.484 against 0.505; paired difference -0.021, sd 0.074, whose sign flips across seeds). The mean factor tracks the size of the update closely here, with a correlation of 0.96 for the masked arm. The direction is where the two differ: the uniform control is a near-pure rescale of the native step (cosine 0.989), while a per-unit mask rotates it (0.773 for the masked arm and 0.769 for the random mask). The control therefore matches the amount of plasticity but not the direction of the update, and the plasticity term of Section~\ref{sec:3.3} is a difference in amount that also carries a change of direction. The rotation is generic to per-unit masks, so the selection contrast, masked against random, has it on both sides; that is the one contrast this measurement leaves untouched. This measurement is exploratory: one host, three seeds.
+Matching the mean factor nearly matches the size of the applied update but not its direction. In an exploratory probe on Split-MNIST (three seeds), the norm ratio was 0.484 for the masked arm and 0.505 for the uniform control, while the cosine with the native step was 0.773 and 0.989 (Appendix~\ref{app:I}). The plasticity and shape terms therefore also carry a change of direction. The random mask rotates the update as much as the method does (0.769), so the selection contrast does not.
 
 \subsection{The decomposition}\label{sec:3.3}
 
@@ -42,8 +31,6 @@ M - V = \underbrace{(U - V)}_{\text{plasticity}} + \underbrace{(R - U)}_{\text{s
 \label{eq:decomp}
 \end{equation}
 
-\emph{Plasticity} is what a method would gain by learning less, with no choice of where. \emph{Shape} is what the mask's structure (binary versus graded, concentrated versus spread) adds or costs when units are chosen at random. \emph{Selection} is what the importance criterion adds over random units of the same shape. M - U, the contrast we pre-registered most often, is shape plus selection.
+\emph{Plasticity} is what a method would gain by learning less, with no choice of where. \emph{Shape} is what the mask's structure adds or costs when units are chosen at random. \emph{Selection} is what the importance criterion adds over random units of the same shape. M - U, the contrast we pre-registered most often, is shape plus selection. The identity is informative because each term is a paired contrast with its own interval. It is not unique: ordering R before U splits the same total differently (Appendix~\ref{app:G}). We put U first because any method can implement it without knowing its own structure.
 
-Two remarks. First, the decomposition is an identity on means; it is informative because each term is a paired contrast with its own interval, not because it sums. Second, it is not unique: ordering R before U gives a different split of the same total. We fix the order above because U is the control any method can implement without knowing its structure.
-
-\textbf{Structural variants.} Some methods remove plasticity by a structural choice rather than a mask. In LoRA, freezing the down-projection A (LoRA-FA \citep{zhang2023lorafa}) removes 37.75\% of the trainable parameters of our classification configuration (4,214,016 of 6,769,920 remain; r = 16). We treat this as a shape term with its own uniform control: a learning-rate scale equal to the remaining fraction, 4,214,016 / 6,769,920 = 0.62246, computed without reading any accuracy. Our masked LoRA arm adds a mask on the rows of B on top of the frozen A. On the classification stream we split it into the frozen A and the row mask. On the generative stream (r = 8, where frozen A keeps 2,039,808 of 3,317,760 parameters, 0.61481) we also ran a proper R arm: the same factors for the rows of B in each module, assigned to a fixed random order of rows and matched to the masked arm in E within 0.0006 in every seed. There the masked arm minus this random arm is the selection term, and the random arm minus U is shape.
+\textbf{Structural variants.} Freezing the LoRA down-projection A (LoRA-FA \citep{zhang2023lorafa}) removes plasticity by a structural choice. We treat it as a shape term with its own uniform control, a learning-rate scale equal to the fraction of parameters that stay trainable (0.62246 on the classification stream). Appendix~\ref{app:C} gives the details.

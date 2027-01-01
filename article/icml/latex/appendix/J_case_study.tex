@@ -1,7 +1,18 @@
 % Appendix J: long version of the case study of Section 6.
 \section{Case study, long version}\label{app:J}
 
-\subsection{A confirmed result that described conditions that did not exist (continued from Section~\ref{sec:6.1})}
+\subsection{A confirmed result that described conditions that did not exist}
+
+\textbf{The claim.} On Qwen-LoRA (10 tasks), our masked LoRA arm was pre-registered against a learning-rate control, with the arms matched at E = 0.85. A pre-run check required E = 0.8500 in every seed. It passed. The primary contrast confirmed: forgetting -0.0921, 9 of 10 seeds, exact sign test p = 0.02148.
+
+\textbf{What was wrong.} The function computing E averaged the mask only over parameters that carried a \method{} binding. The masked arm also freezes the LoRA down-projection A, 2,555,904 parameters with an update factor of exactly zero, and none of them entered the mean. Measured over the reference trainable surface (Section~\ref{sec:3.1}) the contrast compared E = 0.532 against E = 0.850: 32 points of plasticity removed, in the direction that favors the treated arm. The check verified the metric, and the metric was wrong.
+
+\textbf{Re-run, matched on the full surface} (pre-registered, 10 new seeds). The treatment is now the frozen-A arm alone (LoRA-FA without its closed-form gradient correction); the control scales the learning rate by 0.62246, the fraction of trainable parameters frozen-A keeps. Both arms remove the same plasticity from the same surface, one by freezing and one by step size. Table~\ref{tab:rerun} gives the results.
+
+
+Against the learning-rate control, freezing A lowers forgetting by 0.1260 and raises FAA by +9.92 pp, in every seed on both endpoints. The verdict survived.
+
+The control that would have caught this on day one was an arm that only freezes A, one line of code. It was not in the design because nobody had separated the two things the masked arm does.
 
 Two descriptive contrasts changed its meaning:
 
@@ -14,7 +25,7 @@ About half of the 12.6-point gap is the treatment improving on vanilla and half 
 
 \textbf{Then the mask itself.} A second pre-registered run split the masked LoRA arm into its two operations: frozen A - vanilla = -0.1118 forgetting (9/10, $p_{\mathrm{Holm}}$ = 0.043) and masked arm - frozen A = -0.0092 (5+/5-, p = 1.000). The masking layer we had built adds nothing measurable to LoRA-FA \citep{zhang2023lorafa}, published in 2023, and costs 1.8x the run time. The frozen-A contrast against vanilla reproduces the original confirmation down to the p value (0.02148, 9 negative signs). The effect we had attributed to \method{} was, number for number, the effect of freezing A.
 
-\subsection{A correct endpoint with no variance (continued from Section~\ref{sec:6.2})}
+\subsection{A correct endpoint with no variance}
 
 \textbf{The setup.} To extend the BERT criterion result (Section~\ref{sec:5.5}) from 2 to 5 tasks, we pre-registered a 5-task sequence with task-1 retention as the primary endpoint and a gate requiring FAA well above chance. One calibration seed, separate from the confirmatory seeds, ran first to measure cost.
 
