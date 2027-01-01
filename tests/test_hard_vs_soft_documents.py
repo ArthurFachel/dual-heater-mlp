@@ -160,8 +160,10 @@ def test_the_cnn_report_records_its_rebuild_provenance() -> None:
 
 def test_the_cnn_report_names_the_cnn_backbone() -> None:
     """A CNN run labelled 'MLP' would misreport where the numbers came from."""
-    text = (RESULTS / "split_cifar10_cnn" / "pair_report.md").read_text(
-        encoding="utf-8"
-    )
+    path = RESULTS / "split_cifar10_cnn" / "pair_report.md"
+    if not path.is_file():
+        # Same contract as _reports(): a checkout without the artifacts skips.
+        pytest.skip(f"artefato ausente: {path.relative_to(ROOT)}")
+    text = path.read_text(encoding="utf-8")
     assert "CNN" in text
     assert "MLP [1]" not in text

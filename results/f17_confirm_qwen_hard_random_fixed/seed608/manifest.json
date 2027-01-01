@@ -1,0 +1,2691 @@
+{
+  "protocol": {
+    "model": "Qwen/Qwen2.5-0.5B",
+    "dataset": "clinc/clinc_oos:plus",
+    "tasks": [
+      "banking",
+      "credit_cards",
+      "kitchen_and_dining",
+      "home",
+      "auto_and_commute",
+      "travel",
+      "utility",
+      "work",
+      "small_talk",
+      "meta"
+    ],
+    "max_length": 64,
+    "batch_size": 2,
+    "steps_per_task": 120,
+    "learning_rate": 1e-05,
+    "capacity_scope": "local",
+    "beta_policy": "per_boundary",
+    "targets": [
+      0.75
+    ],
+    "budgets": [
+      0.05,
+      0.1,
+      0.25,
+      0.5
+    ],
+    "permuted_budget": 0.25,
+    "precision": "fp32",
+    "freeze_unbound_parameters": true,
+    "consolidation_strategy": "max",
+    "evaluation": "class-il with seen-class logit masking",
+    "arms_filter": [
+      "hard_b0.75",
+      "hard_permuted_b0.75",
+      "hard_random_fixed_b0.75"
+    ],
+    "hard_permuted_control": true,
+    "hard_random_fixed_control": true
+  },
+  "protocol_hash": "3dcfa1229f50b9d4e0b0e93ac78b0aaf4febd2720ec5e09cd164c98ceea4d6df",
+  "protocol_document": "goals/protocol_iso_plasticity.md",
+  "capacity_scope": "local",
+  "seed": 608,
+  "task_fingerprint": "ea213fe666b5787ea9ece1beb66e80174ece1613a0747e2b725ce8489b903dde",
+  "families": {
+    "0.75": {
+      "target_plasticity": 0.75,
+      "declared_arms": [
+        {
+          "name": "hard_b0.75",
+          "kind": "hard",
+          "target_plasticity": 0.75,
+          "budget": 0.75
+        },
+        {
+          "name": "hard_permuted_b0.75",
+          "kind": "hard_permuted",
+          "target_plasticity": 0.75,
+          "budget": 0.75
+        },
+        {
+          "name": "hard_random_fixed_b0.75",
+          "kind": "hard_random_fixed",
+          "target_plasticity": 0.75,
+          "budget": 0.75
+        }
+      ],
+      "discarded_arms": [],
+      "arms": [
+        {
+          "arm": {
+            "name": "hard_b0.75",
+            "kind": "hard",
+            "target_plasticity": 0.75,
+            "budget": 0.75
+          },
+          "discarded": false,
+          "learning_rate": 1e-05,
+          "learning_rate_scaled": false,
+          "registered_mask_count": 72,
+          "accuracy_matrix": [
+            [
+              0.8233333230018616,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.5899999737739563,
+              0.7866666913032532,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.5533333420753479,
+              0.753333330154419,
+              0.8799999952316284,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.4233333468437195,
+              0.6800000071525574,
+              0.75,
+              0.8500000238418579,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.2666666805744171,
+              0.5600000023841858,
+              0.7166666388511658,
+              0.7599999904632568,
+              0.9366666674613953,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.20666666328907013,
+              0.38333332538604736,
+              0.3799999952316284,
+              0.6433333158493042,
+              0.7400000095367432,
+              0.9766666889190674,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.17666666209697723,
+              0.3700000047683716,
+              0.4166666567325592,
+              0.5166666507720947,
+              0.70333331823349,
+              0.7666666507720947,
+              0.9566666483879089,
+              null,
+              null,
+              null
+            ],
+            [
+              0.06333333253860474,
+              0.2266666740179062,
+              0.2566666603088379,
+              0.5166666507720947,
+              0.7099999785423279,
+              0.6133333444595337,
+              0.8666666746139526,
+              0.846666693687439,
+              null,
+              null
+            ],
+            [
+              0.029999999329447746,
+              0.1666666716337204,
+              0.17000000178813934,
+              0.2866666615009308,
+              0.5766666531562805,
+              0.3799999952316284,
+              0.6299999952316284,
+              0.6866666674613953,
+              0.8666666746139526,
+              null
+            ],
+            [
+              0.05999999865889549,
+              0.20999999344348907,
+              0.15333333611488342,
+              0.15000000596046448,
+              0.44999998807907104,
+              0.4399999976158142,
+              0.47333332896232605,
+              0.6633333563804626,
+              0.6266666650772095,
+              0.8066666722297668
+            ]
+          ],
+          "endpoints": {
+            "final_average_accuracy": 0.4033333342522383,
+            "retention_first_task": 0.05999999865889549,
+            "acquisition_last_task": 0.8066666722297668,
+            "mean_forgetting": 0.521851859572861,
+            "backward_transfer": -0.521851859572861
+          },
+          "boundaries": [
+            {
+              "boundary": "0->1",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "9c8e99dc69e88e17"
+            },
+            {
+              "boundary": "1->2",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "359adadda03644af"
+            },
+            {
+              "boundary": "2->3",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "b078912ed9cdd29a"
+            },
+            {
+              "boundary": "3->4",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "9851f7859129da5f"
+            },
+            {
+              "boundary": "4->5",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "3fd353999c0ffd51"
+            },
+            {
+              "boundary": "5->6",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "fd2cf681b94f9655"
+            },
+            {
+              "boundary": "6->7",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "53b98acddcc09279"
+            },
+            {
+              "boundary": "7->8",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "7a9dbab666cbc314"
+            },
+            {
+              "boundary": "8->9",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": null,
+              "protected_digest": "fb1ba1a0dadf7c9e"
+            }
+          ],
+          "stages": [
+            {
+              "stage": 0,
+              "domain": "banking",
+              "steps": 120,
+              "first_loss": 18.003761291503906,
+              "last_loss": 0.013532566837966442,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.8233333230018616,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.8185370525813968
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 0,
+                "protected_rms": null,
+                "protected_max_abs": null,
+                "plastic_count": 313786368,
+                "plastic_rms": 9.09416897736062e-05,
+                "plastic_max_abs": 0.0005767736583948135
+              }
+            },
+            {
+              "stage": 1,
+              "domain": "credit_cards",
+              "steps": 120,
+              "first_loss": 14.106830596923828,
+              "last_loss": 0.1870446652173996,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.5899999737739563,
+                  "task_il_accuracy": 0.7833333611488342,
+                  "macro_f1": 0.6262153927943402
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.7866666913032532,
+                  "task_il_accuracy": 0.7866666913032532,
+                  "macro_f1": 0.7729701203845466
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010405617839776853,
+                "plastic_max_abs": 0.0008196253329515457
+              }
+            },
+            {
+              "stage": 2,
+              "domain": "kitchen_and_dining",
+              "steps": 120,
+              "first_loss": 5.664505481719971,
+              "last_loss": 0.0006379070691764355,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.5533333420753479,
+                  "task_il_accuracy": 0.7266666889190674,
+                  "macro_f1": 0.5871186790940587
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.753333330154419,
+                  "task_il_accuracy": 0.7733333110809326,
+                  "macro_f1": 0.7464824170562775
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.8799999952316284,
+                  "task_il_accuracy": 0.8799999952316284,
+                  "macro_f1": 0.8816603375029596
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010541649932560358,
+                "plastic_max_abs": 0.0009408611804246902
+              }
+            },
+            {
+              "stage": 3,
+              "domain": "home",
+              "steps": 120,
+              "first_loss": 9.464046478271484,
+              "last_loss": 0.004302000626921654,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.4233333468437195,
+                  "task_il_accuracy": 0.6766666769981384,
+                  "macro_f1": 0.48079805042577833
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.6800000071525574,
+                  "task_il_accuracy": 0.7599999904632568,
+                  "macro_f1": 0.683818314914122
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.75,
+                  "task_il_accuracy": 0.8433333039283752,
+                  "macro_f1": 0.779181352430723
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.8500000238418579,
+                  "task_il_accuracy": 0.8533333539962769,
+                  "macro_f1": 0.852610761281232
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.0001141532498418226,
+                "plastic_max_abs": 0.00109880231320858
+              }
+            },
+            {
+              "stage": 4,
+              "domain": "auto_and_commute",
+              "steps": 120,
+              "first_loss": 8.490523338317871,
+              "last_loss": 3.564240978448652e-05,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.2666666805744171,
+                  "task_il_accuracy": 0.5799999833106995,
+                  "macro_f1": 0.3141718568170181
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.5600000023841858,
+                  "task_il_accuracy": 0.7266666889190674,
+                  "macro_f1": 0.5523167425601644
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.7166666388511658,
+                  "task_il_accuracy": 0.846666693687439,
+                  "macro_f1": 0.7673248948258812
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.7599999904632568,
+                  "task_il_accuracy": 0.8066666722297668,
+                  "macro_f1": 0.7722192940197826
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.9366666674613953,
+                  "task_il_accuracy": 0.9366666674613953,
+                  "macro_f1": 0.9352306806326995
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010825507559712521,
+                "plastic_max_abs": 0.0012948531657457352
+              }
+            },
+            {
+              "stage": 5,
+              "domain": "travel",
+              "steps": 120,
+              "first_loss": 8.216313362121582,
+              "last_loss": 0.0007117950590327382,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.20666666328907013,
+                  "task_il_accuracy": 0.7233333587646484,
+                  "macro_f1": 0.2750726292472023
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.38333332538604736,
+                  "task_il_accuracy": 0.6566666960716248,
+                  "macro_f1": 0.401520819491834
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.3799999952316284,
+                  "task_il_accuracy": 0.6833333373069763,
+                  "macro_f1": 0.41777271127471466
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.6433333158493042,
+                  "task_il_accuracy": 0.7200000286102295,
+                  "macro_f1": 0.674888279965383
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.7400000095367432,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.7596162249928147
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.9766666889190674,
+                  "task_il_accuracy": 0.9766666889190674,
+                  "macro_f1": 0.9768057937505948
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.933352166816633e-05,
+                "plastic_max_abs": 0.0011332593858242035
+              }
+            },
+            {
+              "stage": 6,
+              "domain": "utility",
+              "steps": 120,
+              "first_loss": 10.367971420288086,
+              "last_loss": 0.6285478472709656,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.17666666209697723,
+                  "task_il_accuracy": 0.653333306312561,
+                  "macro_f1": 0.26169822783064545
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.3700000047683716,
+                  "task_il_accuracy": 0.6033333539962769,
+                  "macro_f1": 0.39357449233540603
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.4166666567325592,
+                  "task_il_accuracy": 0.7099999785423279,
+                  "macro_f1": 0.480558214084765
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.5166666507720947,
+                  "task_il_accuracy": 0.7266666889190674,
+                  "macro_f1": 0.563038146461934
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.70333331823349,
+                  "task_il_accuracy": 0.8066666722297668,
+                  "macro_f1": 0.7096009809507672
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.7666666507720947,
+                  "task_il_accuracy": 0.9066666960716248,
+                  "macro_f1": 0.8217718639188007
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.9566666483879089,
+                  "task_il_accuracy": 0.9566666483879089,
+                  "macro_f1": 0.9613585079558152
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.0001190516601678846,
+                "plastic_max_abs": 0.001318780705332756
+              }
+            },
+            {
+              "stage": 7,
+              "domain": "work",
+              "steps": 120,
+              "first_loss": 8.965730667114258,
+              "last_loss": 10.124094009399414,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.06333333253860474,
+                  "task_il_accuracy": 0.5533333420753479,
+                  "macro_f1": 0.10789747021631078
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.2266666740179062,
+                  "task_il_accuracy": 0.6800000071525574,
+                  "macro_f1": 0.27331358898123903
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.2566666603088379,
+                  "task_il_accuracy": 0.5833333134651184,
+                  "macro_f1": 0.29101703293192654
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.5166666507720947,
+                  "task_il_accuracy": 0.6800000071525574,
+                  "macro_f1": 0.5764645902866925
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.7099999785423279,
+                  "task_il_accuracy": 0.8299999833106995,
+                  "macro_f1": 0.7425199085309235
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.6133333444595337,
+                  "task_il_accuracy": 0.9166666865348816,
+                  "macro_f1": 0.685146155248851
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.8666666746139526,
+                  "task_il_accuracy": 0.9399999976158142,
+                  "macro_f1": 0.9075994575267148
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.846666693687439,
+                  "task_il_accuracy": 0.846666693687439,
+                  "macro_f1": 0.8430194122547062
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00011375828509001707,
+                "plastic_max_abs": 0.0013115331530570984
+              }
+            },
+            {
+              "stage": 8,
+              "domain": "small_talk",
+              "steps": 120,
+              "first_loss": 9.935881614685059,
+              "last_loss": 1.8861124515533447,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.029999999329447746,
+                  "task_il_accuracy": 0.4866666793823242,
+                  "macro_f1": 0.04981684981684982
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.1666666716337204,
+                  "task_il_accuracy": 0.6666666865348816,
+                  "macro_f1": 0.211228804830456
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.17000000178813934,
+                  "task_il_accuracy": 0.5933333039283752,
+                  "macro_f1": 0.21432091794410632
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.2866666615009308,
+                  "task_il_accuracy": 0.6333333253860474,
+                  "macro_f1": 0.33490806865419864
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.5766666531562805,
+                  "task_il_accuracy": 0.7633333206176758,
+                  "macro_f1": 0.6112908932001594
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.3799999952316284,
+                  "task_il_accuracy": 0.8066666722297668,
+                  "macro_f1": 0.4694772880139874
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.6299999952316284,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.6890013718402466
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.6866666674613953,
+                  "task_il_accuracy": 0.8133333325386047,
+                  "macro_f1": 0.7405409843720988
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.8666666746139526,
+                  "task_il_accuracy": 0.8666666746139526,
+                  "macro_f1": 0.8549603539416182
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00012004301951774495,
+                "plastic_max_abs": 0.0013634618371725082
+              }
+            },
+            {
+              "stage": 9,
+              "domain": "meta",
+              "steps": 120,
+              "first_loss": 9.37373161315918,
+              "last_loss": 3.8067331314086914,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.05999999865889549,
+                  "task_il_accuracy": 0.40666666626930237,
+                  "macro_f1": 0.07782805429864253
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.20999999344348907,
+                  "task_il_accuracy": 0.5099999904632568,
+                  "macro_f1": 0.24663453807886468
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.15333333611488342,
+                  "task_il_accuracy": 0.4833333194255829,
+                  "macro_f1": 0.1926779640482789
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.15000000596046448,
+                  "task_il_accuracy": 0.5366666913032532,
+                  "macro_f1": 0.17300247408834904
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.44999998807907104,
+                  "task_il_accuracy": 0.6800000071525574,
+                  "macro_f1": 0.4920905837809638
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.4399999976158142,
+                  "task_il_accuracy": 0.7599999904632568,
+                  "macro_f1": 0.5411347940236746
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.47333332896232605,
+                  "task_il_accuracy": 0.8566666841506958,
+                  "macro_f1": 0.5459425175214647
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.6633333563804626,
+                  "task_il_accuracy": 0.8133333325386047,
+                  "macro_f1": 0.7237432755428959
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.6266666650772095,
+                  "task_il_accuracy": 0.846666693687439,
+                  "macro_f1": 0.7055873345808055
+                },
+                {
+                  "task": 9,
+                  "domain": "meta",
+                  "class_il_accuracy": 0.8066666722297668,
+                  "task_il_accuracy": 0.8066666722297668,
+                  "macro_f1": 0.7939576104264552
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00011405518810943068,
+                "plastic_max_abs": 0.0015583307249471545
+              }
+            }
+          ],
+          "wall_time_seconds": 615.6763883889653,
+          "peak_allocated_bytes": 5930449408,
+          "peak_reserved_bytes": 6746537984
+        },
+        {
+          "arm": {
+            "name": "hard_permuted_b0.75",
+            "kind": "hard_permuted",
+            "target_plasticity": 0.75,
+            "budget": 0.75
+          },
+          "discarded": false,
+          "learning_rate": 1e-05,
+          "learning_rate_scaled": false,
+          "registered_mask_count": 72,
+          "accuracy_matrix": [
+            [
+              0.8233333230018616,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.4099999964237213,
+              0.7866666913032532,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.39666667580604553,
+              0.6866666674613953,
+              0.8766666650772095,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.2433333396911621,
+              0.49666666984558105,
+              0.5666666626930237,
+              0.8100000023841858,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.16333332657814026,
+              0.5166666507720947,
+              0.6266666650772095,
+              0.6633333563804626,
+              0.8899999856948853,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.1133333370089531,
+              0.4099999964237213,
+              0.4033333361148834,
+              0.5799999833106995,
+              0.6899999976158142,
+              0.9866666793823242,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.05666666850447655,
+              0.2666666805744171,
+              0.28999999165534973,
+              0.36000001430511475,
+              0.6033333539962769,
+              0.699999988079071,
+              0.9399999976158142,
+              null,
+              null,
+              null
+            ],
+            [
+              0.009999999776482582,
+              0.18333333730697632,
+              0.18000000715255737,
+              0.2933333218097687,
+              0.596666693687439,
+              0.6333333253860474,
+              0.8199999928474426,
+              0.9133333563804626,
+              null,
+              null
+            ],
+            [
+              0.009999999776482582,
+              0.13333334028720856,
+              0.1599999964237213,
+              0.15666666626930237,
+              0.4833333194255829,
+              0.4266666769981384,
+              0.5799999833106995,
+              0.6866666674613953,
+              0.8799999952316284,
+              null
+            ],
+            [
+              0.013333333656191826,
+              0.0833333358168602,
+              0.10333333164453506,
+              0.046666666865348816,
+              0.39666667580604553,
+              0.47333332896232605,
+              0.3499999940395355,
+              0.5400000214576721,
+              0.5566666722297668,
+              0.7833333611488342
+            ]
+          ],
+          "endpoints": {
+            "final_average_accuracy": 0.3346666721627116,
+            "retention_first_task": 0.013333333656191826,
+            "acquisition_last_task": 0.7833333611488342,
+            "mean_forgetting": 0.5937037039548159,
+            "backward_transfer": -0.5937037039548159
+          },
+          "boundaries": [
+            {
+              "boundary": "0->1",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "30961adc8e61f3f8"
+            },
+            {
+              "boundary": "1->2",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "f1f8877811ee0b52"
+            },
+            {
+              "boundary": "2->3",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "fbb27611f6506358"
+            },
+            {
+              "boundary": "3->4",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "9200f67e9c71c762"
+            },
+            {
+              "boundary": "4->5",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "5787e88b7ecb4bde"
+            },
+            {
+              "boundary": "5->6",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "0cb280b54b9b919a"
+            },
+            {
+              "boundary": "6->7",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "092c1e6d8bace2f3"
+            },
+            {
+              "boundary": "7->8",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "a9bdd2052c0cc72b"
+            },
+            {
+              "boundary": "8->9",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": true,
+              "random_fixed": null,
+              "protected_digest": "d819fda3eecfb24b"
+            }
+          ],
+          "stages": [
+            {
+              "stage": 0,
+              "domain": "banking",
+              "steps": 120,
+              "first_loss": 18.003761291503906,
+              "last_loss": 0.013532566837966442,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.8233333230018616,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.8185370525813968
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 0,
+                "protected_rms": null,
+                "protected_max_abs": null,
+                "plastic_count": 313786368,
+                "plastic_rms": 9.09416897736062e-05,
+                "plastic_max_abs": 0.0005767736583948135
+              }
+            },
+            {
+              "stage": 1,
+              "domain": "credit_cards",
+              "steps": 120,
+              "first_loss": 14.106830596923828,
+              "last_loss": 0.09192347526550293,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.4099999964237213,
+                  "task_il_accuracy": 0.753333330154419,
+                  "macro_f1": 0.46543343229057105
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.7866666913032532,
+                  "task_il_accuracy": 0.7866666913032532,
+                  "macro_f1": 0.7706158581422734
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.32786112699197e-05,
+                "plastic_max_abs": 0.0007914714515209198
+              }
+            },
+            {
+              "stage": 2,
+              "domain": "kitchen_and_dining",
+              "steps": 120,
+              "first_loss": 6.405512809753418,
+              "last_loss": 0.00021520908921957016,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.39666667580604553,
+                  "task_il_accuracy": 0.7066666483879089,
+                  "macro_f1": 0.45048297149281313
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.6866666674613953,
+                  "task_il_accuracy": 0.75,
+                  "macro_f1": 0.6871917072685237
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.8766666650772095,
+                  "task_il_accuracy": 0.8766666650772095,
+                  "macro_f1": 0.8764701002383334
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.436892357023348e-05,
+                "plastic_max_abs": 0.0008922815322875977
+              }
+            },
+            {
+              "stage": 3,
+              "domain": "home",
+              "steps": 120,
+              "first_loss": 9.172025680541992,
+              "last_loss": 0.014817897230386734,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.2433333396911621,
+                  "task_il_accuracy": 0.6166666746139526,
+                  "macro_f1": 0.297954127568732
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.49666666984558105,
+                  "task_il_accuracy": 0.6800000071525574,
+                  "macro_f1": 0.5170844860980685
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.5666666626930237,
+                  "task_il_accuracy": 0.846666693687439,
+                  "macro_f1": 0.6102623982715515
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.8100000023841858,
+                  "task_il_accuracy": 0.8100000023841858,
+                  "macro_f1": 0.8080165344022608
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010984785673171353,
+                "plastic_max_abs": 0.0012559443712234497
+              }
+            },
+            {
+              "stage": 4,
+              "domain": "auto_and_commute",
+              "steps": 120,
+              "first_loss": 7.996036529541016,
+              "last_loss": 8.564553718315437e-05,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.16333332657814026,
+                  "task_il_accuracy": 0.5,
+                  "macro_f1": 0.19504949220209233
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.5166666507720947,
+                  "task_il_accuracy": 0.7066666483879089,
+                  "macro_f1": 0.5164027806140336
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.6266666650772095,
+                  "task_il_accuracy": 0.8299999833106995,
+                  "macro_f1": 0.6907490450576519
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.6633333563804626,
+                  "task_il_accuracy": 0.7666666507720947,
+                  "macro_f1": 0.712283293105235
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.8899999856948853,
+                  "task_il_accuracy": 0.8899999856948853,
+                  "macro_f1": 0.8677296799248019
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010181656821670362,
+                "plastic_max_abs": 0.0013272333890199661
+              }
+            },
+            {
+              "stage": 5,
+              "domain": "travel",
+              "steps": 120,
+              "first_loss": 7.25935173034668,
+              "last_loss": 6.842181028332561e-05,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.1133333370089531,
+                  "task_il_accuracy": 0.6033333539962769,
+                  "macro_f1": 0.16253968253968257
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.4099999964237213,
+                  "task_il_accuracy": 0.6033333539962769,
+                  "macro_f1": 0.43845687329558297
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.4033333361148834,
+                  "task_il_accuracy": 0.7066666483879089,
+                  "macro_f1": 0.4614168533801916
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.5799999833106995,
+                  "task_il_accuracy": 0.6966666579246521,
+                  "macro_f1": 0.6199156007074725
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.6899999976158142,
+                  "task_il_accuracy": 0.800000011920929,
+                  "macro_f1": 0.6884228139030841
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.9866666793823242,
+                  "task_il_accuracy": 0.9866666793823242,
+                  "macro_f1": 0.9868852141115328
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.0001100439074919955,
+                "plastic_max_abs": 0.0013494035229086876
+              }
+            },
+            {
+              "stage": 6,
+              "domain": "utility",
+              "steps": 120,
+              "first_loss": 9.272680282592773,
+              "last_loss": 0.19835597276687622,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.05666666850447655,
+                  "task_il_accuracy": 0.5833333134651184,
+                  "macro_f1": 0.09889202584854759
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.2666666805744171,
+                  "task_il_accuracy": 0.49666666984558105,
+                  "macro_f1": 0.2836985370118803
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.28999999165534973,
+                  "task_il_accuracy": 0.7133333086967468,
+                  "macro_f1": 0.35220629397099984
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.36000001430511475,
+                  "task_il_accuracy": 0.7166666388511658,
+                  "macro_f1": 0.43206749011195467
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.6033333539962769,
+                  "task_il_accuracy": 0.7566666603088379,
+                  "macro_f1": 0.6105209940542142
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.699999988079071,
+                  "task_il_accuracy": 0.9366666674613953,
+                  "macro_f1": 0.7558012376617028
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.9399999976158142,
+                  "task_il_accuracy": 0.9399999976158142,
+                  "macro_f1": 0.9411268678277664
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00011104195196525348,
+                "plastic_max_abs": 0.001200484111905098
+              }
+            },
+            {
+              "stage": 7,
+              "domain": "work",
+              "steps": 120,
+              "first_loss": 7.833755016326904,
+              "last_loss": 5.887324333190918,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.009999999776482582,
+                  "task_il_accuracy": 0.46666666865348816,
+                  "macro_f1": 0.01847041847041847
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.18333333730697632,
+                  "task_il_accuracy": 0.5799999833106995,
+                  "macro_f1": 0.2182143271798444
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.18000000715255737,
+                  "task_il_accuracy": 0.6366666555404663,
+                  "macro_f1": 0.2501829379890349
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.2933333218097687,
+                  "task_il_accuracy": 0.6866666674613953,
+                  "macro_f1": 0.34813444315693187
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.596666693687439,
+                  "task_il_accuracy": 0.7599999904632568,
+                  "macro_f1": 0.6069465509751465
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.6333333253860474,
+                  "task_il_accuracy": 0.9733333587646484,
+                  "macro_f1": 0.6906100033785767
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.8199999928474426,
+                  "task_il_accuracy": 0.9166666865348816,
+                  "macro_f1": 0.8665900930099754
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.9133333563804626,
+                  "task_il_accuracy": 0.9133333563804626,
+                  "macro_f1": 0.9115886103626797
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010124541643856211,
+                "plastic_max_abs": 0.001290964661166072
+              }
+            },
+            {
+              "stage": 8,
+              "domain": "small_talk",
+              "steps": 120,
+              "first_loss": 9.21607780456543,
+              "last_loss": 1.4914252758026123,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.009999999776482582,
+                  "task_il_accuracy": 0.4266666769981384,
+                  "macro_f1": 0.017391304347826087
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.13333334028720856,
+                  "task_il_accuracy": 0.5,
+                  "macro_f1": 0.1499926172019195
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.1599999964237213,
+                  "task_il_accuracy": 0.5666666626930237,
+                  "macro_f1": 0.2033956287614824
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.15666666626930237,
+                  "task_il_accuracy": 0.5899999737739563,
+                  "macro_f1": 0.18246792085301403
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.4833333194255829,
+                  "task_il_accuracy": 0.7233333587646484,
+                  "macro_f1": 0.5202801166892429
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.4266666769981384,
+                  "task_il_accuracy": 0.8933333158493042,
+                  "macro_f1": 0.49516094580610714
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.5799999833106995,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.6290447772903913
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.6866666674613953,
+                  "task_il_accuracy": 0.8899999856948853,
+                  "macro_f1": 0.7525791653305559
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.8799999952316284,
+                  "task_il_accuracy": 0.8799999952316284,
+                  "macro_f1": 0.8739278414106789
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00013277722484032785,
+                "plastic_max_abs": 0.001606544479727745
+              }
+            },
+            {
+              "stage": 9,
+              "domain": "meta",
+              "steps": 120,
+              "first_loss": 7.853269577026367,
+              "last_loss": 3.766335964202881,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.013333333656191826,
+                  "task_il_accuracy": 0.3799999952316284,
+                  "macro_f1": 0.02222222222222222
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.0833333358168602,
+                  "task_il_accuracy": 0.43666666746139526,
+                  "macro_f1": 0.09870180959874114
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.10333333164453506,
+                  "task_il_accuracy": 0.5166666507720947,
+                  "macro_f1": 0.13099209027098743
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.046666666865348816,
+                  "task_il_accuracy": 0.40666666626930237,
+                  "macro_f1": 0.0531960531960532
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.39666667580604553,
+                  "task_il_accuracy": 0.6299999952316284,
+                  "macro_f1": 0.42817158686723905
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.47333332896232605,
+                  "task_il_accuracy": 0.8433333039283752,
+                  "macro_f1": 0.5462718148480107
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.3499999940395355,
+                  "task_il_accuracy": 0.7733333110809326,
+                  "macro_f1": 0.42375516719849576
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.5400000214576721,
+                  "task_il_accuracy": 0.8366666436195374,
+                  "macro_f1": 0.6257057467562203
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.5566666722297668,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.6256831833596918
+                },
+                {
+                  "task": 9,
+                  "domain": "meta",
+                  "class_il_accuracy": 0.7833333611488342,
+                  "task_il_accuracy": 0.7833333611488342,
+                  "macro_f1": 0.7799658609503034
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00011389978424083796,
+                "plastic_max_abs": 0.0016042194329202175
+              }
+            }
+          ],
+          "wall_time_seconds": 614.6711876408663,
+          "peak_allocated_bytes": 5932153344,
+          "peak_reserved_bytes": 6752829440
+        },
+        {
+          "arm": {
+            "name": "hard_random_fixed_b0.75",
+            "kind": "hard_random_fixed",
+            "target_plasticity": 0.75,
+            "budget": 0.75
+          },
+          "discarded": false,
+          "learning_rate": 1e-05,
+          "learning_rate_scaled": false,
+          "registered_mask_count": 72,
+          "accuracy_matrix": [
+            [
+              0.8233333230018616,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.4166666567325592,
+              0.7699999809265137,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.4099999964237213,
+              0.6966666579246521,
+              0.8799999952316284,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.22333332896232605,
+              0.5400000214576721,
+              0.550000011920929,
+              0.7900000214576721,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.12999999523162842,
+              0.4933333396911621,
+              0.5199999809265137,
+              0.6499999761581421,
+              0.8966666460037231,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.1066666692495346,
+              0.3766666650772095,
+              0.3733333349227905,
+              0.5366666913032532,
+              0.6666666865348816,
+              0.9933333396911621,
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              0.046666666865348816,
+              0.2566666603088379,
+              0.31333333253860474,
+              0.3733333349227905,
+              0.5933333039283752,
+              0.7266666889190674,
+              0.9599999785423279,
+              null,
+              null,
+              null
+            ],
+            [
+              0.0033333334140479565,
+              0.18333333730697632,
+              0.25333333015441895,
+              0.36000001430511475,
+              0.6266666650772095,
+              0.6600000262260437,
+              0.8666666746139526,
+              0.8933333158493042,
+              null,
+              null
+            ],
+            [
+              0.006666666828095913,
+              0.1666666716337204,
+              0.23333333432674408,
+              0.2133333384990692,
+              0.47333332896232605,
+              0.43666666746139526,
+              0.6033333539962769,
+              0.70333331823349,
+              0.8166666626930237,
+              null
+            ],
+            [
+              0.0033333334140479565,
+              0.10333333164453506,
+              0.1599999964237213,
+              0.0833333358168602,
+              0.4533333480358124,
+              0.39666667580604553,
+              0.3933333456516266,
+              0.5233333110809326,
+              0.5266666412353516,
+              0.8266666531562805
+            ]
+          ],
+          "endpoints": {
+            "final_average_accuracy": 0.34699999722652136,
+            "retention_first_task": 0.0033333334140479565,
+            "acquisition_last_task": 0.8266666531562805,
+            "mean_forgetting": 0.5755555493653648,
+            "backward_transfer": -0.5755555493653648
+          },
+          "boundaries": [
+            {
+              "boundary": "0->1",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "1->2",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "2->3",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "3->4",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "4->5",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "5->6",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "6->7",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "7->8",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            },
+            {
+              "boundary": "8->9",
+              "target_plasticity": 0.75,
+              "achieved_plasticity": 0.75,
+              "plasticity_error": 0.0,
+              "slow_strength": null,
+              "mask": "hard",
+              "protected_units": 29184,
+              "permutation_reordered": null,
+              "random_fixed": true,
+              "protected_digest": "4eb90633103c85e9"
+            }
+          ],
+          "stages": [
+            {
+              "stage": 0,
+              "domain": "banking",
+              "steps": 120,
+              "first_loss": 18.003761291503906,
+              "last_loss": 0.013532566837966442,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.8233333230018616,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.8185370525813968
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 0,
+                "protected_rms": null,
+                "protected_max_abs": null,
+                "plastic_count": 313786368,
+                "plastic_rms": 9.09416897736062e-05,
+                "plastic_max_abs": 0.0005767736583948135
+              }
+            },
+            {
+              "stage": 1,
+              "domain": "credit_cards",
+              "steps": 120,
+              "first_loss": 14.106830596923828,
+              "last_loss": 0.08276600390672684,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.4166666567325592,
+                  "task_il_accuracy": 0.753333330154419,
+                  "macro_f1": 0.47115184159722856
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.7699999809265137,
+                  "task_il_accuracy": 0.7699999809265137,
+                  "macro_f1": 0.7552042409621963
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.267965101408715e-05,
+                "plastic_max_abs": 0.0007856953889131546
+              }
+            },
+            {
+              "stage": 2,
+              "domain": "kitchen_and_dining",
+              "steps": 120,
+              "first_loss": 6.286718368530273,
+              "last_loss": 0.0005227744113653898,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.4099999964237213,
+                  "task_il_accuracy": 0.7133333086967468,
+                  "macro_f1": 0.4686296158983048
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.6966666579246521,
+                  "task_il_accuracy": 0.746666669845581,
+                  "macro_f1": 0.6935658252805553
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.8799999952316284,
+                  "task_il_accuracy": 0.8799999952316284,
+                  "macro_f1": 0.8804762042958896
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.257398357975637e-05,
+                "plastic_max_abs": 0.0008862433023750782
+              }
+            },
+            {
+              "stage": 3,
+              "domain": "home",
+              "steps": 120,
+              "first_loss": 9.050180435180664,
+              "last_loss": 0.021007876843214035,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.22333332896232605,
+                  "task_il_accuracy": 0.5799999833106995,
+                  "macro_f1": 0.2804138617256896
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.5400000214576721,
+                  "task_il_accuracy": 0.6966666579246521,
+                  "macro_f1": 0.5618997637261837
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.550000011920929,
+                  "task_il_accuracy": 0.8233333230018616,
+                  "macro_f1": 0.5969482369482368
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.7900000214576721,
+                  "task_il_accuracy": 0.7900000214576721,
+                  "macro_f1": 0.7805115912721541
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010643910504723155,
+                "plastic_max_abs": 0.0013766773045063019
+              }
+            },
+            {
+              "stage": 4,
+              "domain": "auto_and_commute",
+              "steps": 120,
+              "first_loss": 8.122453689575195,
+              "last_loss": 0.0006484588957391679,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.12999999523162842,
+                  "task_il_accuracy": 0.49666666984558105,
+                  "macro_f1": 0.14597367982675327
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.4933333396911621,
+                  "task_il_accuracy": 0.6833333373069763,
+                  "macro_f1": 0.49671873668010635
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.5199999809265137,
+                  "task_il_accuracy": 0.8166666626930237,
+                  "macro_f1": 0.5936555702399728
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.6499999761581421,
+                  "task_il_accuracy": 0.7366666793823242,
+                  "macro_f1": 0.6808193299097506
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.8966666460037231,
+                  "task_il_accuracy": 0.8966666460037231,
+                  "macro_f1": 0.8738909544407432
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.284035921398916e-05,
+                "plastic_max_abs": 0.0013256818056106567
+              }
+            },
+            {
+              "stage": 5,
+              "domain": "travel",
+              "steps": 120,
+              "first_loss": 7.753556251525879,
+              "last_loss": 7.808172085788101e-06,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.1066666692495346,
+                  "task_il_accuracy": 0.6433333158493042,
+                  "macro_f1": 0.14683834683834684
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.3766666650772095,
+                  "task_il_accuracy": 0.5933333039283752,
+                  "macro_f1": 0.39383988810540266
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.3733333349227905,
+                  "task_il_accuracy": 0.6700000166893005,
+                  "macro_f1": 0.40495779827376693
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.5366666913032532,
+                  "task_il_accuracy": 0.653333306312561,
+                  "macro_f1": 0.5712495553085907
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.6666666865348816,
+                  "task_il_accuracy": 0.7866666913032532,
+                  "macro_f1": 0.6654926151780242
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.9933333396911621,
+                  "task_il_accuracy": 0.9933333396911621,
+                  "macro_f1": 0.9933291640608714
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 8.882763625673093e-05,
+                "plastic_max_abs": 0.0012396983802318573
+              }
+            },
+            {
+              "stage": 6,
+              "domain": "utility",
+              "steps": 120,
+              "first_loss": 9.670401573181152,
+              "last_loss": 0.23845621943473816,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.046666666865348816,
+                  "task_il_accuracy": 0.5433333516120911,
+                  "macro_f1": 0.07781107781107781
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.2566666603088379,
+                  "task_il_accuracy": 0.5299999713897705,
+                  "macro_f1": 0.274578298015151
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.31333333253860474,
+                  "task_il_accuracy": 0.7133333086967468,
+                  "macro_f1": 0.3675531941025001
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.3733333349227905,
+                  "task_il_accuracy": 0.6666666865348816,
+                  "macro_f1": 0.4287843943984294
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.5933333039283752,
+                  "task_il_accuracy": 0.7699999809265137,
+                  "macro_f1": 0.587354706773271
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.7266666889190674,
+                  "task_il_accuracy": 0.9200000166893005,
+                  "macro_f1": 0.7720850779674309
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.9599999785423279,
+                  "task_il_accuracy": 0.9599999785423279,
+                  "macro_f1": 0.9630248321647552
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00010802385180965827,
+                "plastic_max_abs": 0.0011192113161087036
+              }
+            },
+            {
+              "stage": 7,
+              "domain": "work",
+              "steps": 120,
+              "first_loss": 7.965917587280273,
+              "last_loss": 5.829023838043213,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.0033333334140479565,
+                  "task_il_accuracy": 0.43666666746139526,
+                  "macro_f1": 0.006349206349206349
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.18333333730697632,
+                  "task_il_accuracy": 0.6033333539962769,
+                  "macro_f1": 0.2105644147623158
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.25333333015441895,
+                  "task_il_accuracy": 0.6299999952316284,
+                  "macro_f1": 0.3296774623226236
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.36000001430511475,
+                  "task_il_accuracy": 0.653333306312561,
+                  "macro_f1": 0.413841191197513
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.6266666650772095,
+                  "task_il_accuracy": 0.7666666507720947,
+                  "macro_f1": 0.6181678095953693
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.6600000262260437,
+                  "task_il_accuracy": 0.9200000166893005,
+                  "macro_f1": 0.7119708635498109
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.8666666746139526,
+                  "task_il_accuracy": 0.9433333277702332,
+                  "macro_f1": 0.908518384238428
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.8933333158493042,
+                  "task_il_accuracy": 0.8933333158493042,
+                  "macro_f1": 0.8905691730610242
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 9.609224820601584e-05,
+                "plastic_max_abs": 0.001480747014284134
+              }
+            },
+            {
+              "stage": 8,
+              "domain": "small_talk",
+              "steps": 120,
+              "first_loss": 8.553516387939453,
+              "last_loss": 1.42319917678833,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.006666666828095913,
+                  "task_il_accuracy": 0.41999998688697815,
+                  "macro_f1": 0.012121212121212121
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.1666666716337204,
+                  "task_il_accuracy": 0.5066666603088379,
+                  "macro_f1": 0.17331953071083503
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.23333333432674408,
+                  "task_il_accuracy": 0.6466666460037231,
+                  "macro_f1": 0.2923480124123233
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.2133333384990692,
+                  "task_il_accuracy": 0.54666668176651,
+                  "macro_f1": 0.2423232543987261
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.47333332896232605,
+                  "task_il_accuracy": 0.6600000262260437,
+                  "macro_f1": 0.4933342690083188
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.43666666746139526,
+                  "task_il_accuracy": 0.8766666650772095,
+                  "macro_f1": 0.5045069649475227
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.6033333539962769,
+                  "task_il_accuracy": 0.7933333516120911,
+                  "macro_f1": 0.6570748052936886
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.70333331823349,
+                  "task_il_accuracy": 0.7766666412353516,
+                  "macro_f1": 0.7321467456085184
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.8166666626930237,
+                  "task_il_accuracy": 0.8166666626930237,
+                  "macro_f1": 0.8053235309344774
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00012615503271047086,
+                "plastic_max_abs": 0.0015711844898760319
+              }
+            },
+            {
+              "stage": 9,
+              "domain": "meta",
+              "steps": 120,
+              "first_loss": 8.097532272338867,
+              "last_loss": 3.6946840286254883,
+              "evaluations": [
+                {
+                  "task": 0,
+                  "domain": "banking",
+                  "class_il_accuracy": 0.0033333334140479565,
+                  "task_il_accuracy": 0.41333332657814026,
+                  "macro_f1": 0.006349206349206349
+                },
+                {
+                  "task": 1,
+                  "domain": "credit_cards",
+                  "class_il_accuracy": 0.10333333164453506,
+                  "task_il_accuracy": 0.5066666603088379,
+                  "macro_f1": 0.12984015984015984
+                },
+                {
+                  "task": 2,
+                  "domain": "kitchen_and_dining",
+                  "class_il_accuracy": 0.1599999964237213,
+                  "task_il_accuracy": 0.5099999904632568,
+                  "macro_f1": 0.2048298654750268
+                },
+                {
+                  "task": 3,
+                  "domain": "home",
+                  "class_il_accuracy": 0.0833333358168602,
+                  "task_il_accuracy": 0.4233333468437195,
+                  "macro_f1": 0.08011708431498536
+                },
+                {
+                  "task": 4,
+                  "domain": "auto_and_commute",
+                  "class_il_accuracy": 0.4533333480358124,
+                  "task_il_accuracy": 0.6000000238418579,
+                  "macro_f1": 0.47945105713433306
+                },
+                {
+                  "task": 5,
+                  "domain": "travel",
+                  "class_il_accuracy": 0.39666667580604553,
+                  "task_il_accuracy": 0.7833333611488342,
+                  "macro_f1": 0.44907285016177934
+                },
+                {
+                  "task": 6,
+                  "domain": "utility",
+                  "class_il_accuracy": 0.3933333456516266,
+                  "task_il_accuracy": 0.79666668176651,
+                  "macro_f1": 0.47014005602240894
+                },
+                {
+                  "task": 7,
+                  "domain": "work",
+                  "class_il_accuracy": 0.5233333110809326,
+                  "task_il_accuracy": 0.8100000023841858,
+                  "macro_f1": 0.5900426097200291
+                },
+                {
+                  "task": 8,
+                  "domain": "small_talk",
+                  "class_il_accuracy": 0.5266666412353516,
+                  "task_il_accuracy": 0.7566666603088379,
+                  "macro_f1": 0.6123512290375802
+                },
+                {
+                  "task": 9,
+                  "domain": "meta",
+                  "class_il_accuracy": 0.8266666531562805,
+                  "task_il_accuracy": 0.8266666531562805,
+                  "macro_f1": 0.8195715242538093
+                }
+              ],
+              "importance_health": {
+                "layer_density_min": 1.0,
+                "layer_density_mean": 1.0,
+                "layers_with_signal": 24,
+                "layers_total": 24
+              },
+              "drift": {
+                "protected_count": 78446592,
+                "protected_rms": 0.0,
+                "protected_max_abs": 0.0,
+                "plastic_count": 235339776,
+                "plastic_rms": 0.00011325132730675051,
+                "plastic_max_abs": 0.0015794076025485992
+              }
+            }
+          ],
+          "wall_time_seconds": 614.1208960779477,
+          "peak_allocated_bytes": 5932153344,
+          "peak_reserved_bytes": 6740246528
+        }
+      ]
+    }
+  }
+}

@@ -787,6 +787,7 @@ def _run_arm_body(
     resolved_beta: float | None = None
     started = time.perf_counter()
 
+    frozen_heat: list[Tensor] = []
     for stage, task in enumerate(tasks):
         drift_reference = (
             capture_parameter_drift_reference(model.mask_bindings(hard=True))
@@ -858,7 +859,9 @@ def _run_arm_body(
                 mask_frozen = stage >= arm.mask_updates
                 if mask_frozen:
                     with torch.no_grad():
-                        for tracker, saved in zip(model.get_slow_states(), frozen_heat):
+                        for tracker, saved in zip(
+                            model.get_slow_states(), frozen_heat, strict=True
+                        ):
                             tracker.slow_heat.copy_(saved)
                 else:
                     frozen_heat = [t.slow_heat.detach().clone() for t in model.get_slow_states()]

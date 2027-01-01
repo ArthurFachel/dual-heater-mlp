@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import os
+import sys
 import threading
 import weakref
 from collections.abc import Callable
@@ -15,9 +17,48 @@ import torch
 MemoryResult = dict[str, int | float | str | bool | None]
 
 
-def process_rss_bytes() -> int:
-    """Return this Linux process's current resident set size in bytes."""
+class _ProcessMemoryCounters(ctypes.Structure):
+    """Win32 PROCESS_MEMORY_COUNTERS."""
 
+    _fields_ = [
+        ("cb", ctypes.c_uint32),
+        ("PageFaultCount", ctypes.c_uint32),
+        ("PeakWorkingSetSize", ctypes.c_size_t),
+        ("WorkingSetSize", ctypes.c_size_t),
+        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+        ("PagefileUsage", ctypes.c_size_t),
+        ("PeakPagefileUsage", ctypes.c_size_t),
+    ]
+
+
+def _windows_rss_bytes() -> int:
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    query = kernel32.K32GetProcessMemoryInfo
+    query.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(_ProcessMemoryCounters),
+        ctypes.c_uint32,
+    ]
+    query.restype = ctypes.c_int
+    counters = _ProcessMemoryCounters()
+    counters.cb = ctypes.sizeof(counters)
+    if not query(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+        raise RuntimeError(
+            "process RSS is unavailable from GetProcessMemoryInfo "
+            f"(error {ctypes.get_last_error()})"
+        )
+    return int(counters.WorkingSetSize)
+
+
+def process_rss_bytes() -> int:
+    """Return this process's current resident set size in bytes (Linux, Windows)."""
+
+    if sys.platform == "win32":
+        return _windows_rss_bytes()
     try:
         resident_pages = int(
             Path("/proc/self/statm").read_text(encoding="ascii").split()[1]

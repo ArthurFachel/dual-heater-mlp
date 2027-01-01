@@ -150,7 +150,7 @@ SUPPORTED_METHODS = (
     "slowheat_ffn_attention",
     "slowheat_ffn_attention_replay",
 )
-PlasticityMaskMode = Literal["soft", "hard", "random_hard"]
+PlasticityMaskMode = Literal["soft", "hard", "random_hard", "random_soft", "uniform_hard", "uniform_soft"]
 BERT_HEAT_VARIANTS = (
     "slowheat_bound",
     "slowheat_global",
@@ -263,6 +263,9 @@ class SplitCLINC150Config:
     #: goals/protocol_importance_criterion_ablation.md (I2).
     importance_criterion: str = "functional"
     task_limit: int | None = None
+    # F5 (exploratory): explicit domain order, e.g. a different pair first. None
+    # keeps the protocol order (banking, credit_cards, ...).
+    domain_order: tuple[str, ...] | None = None
     methods: tuple[str, ...] = (
         "vanilla", "slowheat_none", "slowheat_ffn", "slowheat", "replay",
         "slowheat_replay",
@@ -297,9 +300,9 @@ class SplitCLINC150Config:
             raise TypeError("evaluate_test deve ser booleano")
         if self.scheduler_scope not in ("task", "stream"):
             raise ValueError("scheduler_scope deve ser 'task' ou 'stream'")
-        if self.plasticity_mask_mode not in ("soft", "hard", "random_hard"):
+        if self.plasticity_mask_mode not in ("soft", "hard", "random_hard", "random_soft", "uniform_hard", "uniform_soft"):
             raise ValueError(
-                "plasticity_mask_mode deve ser 'soft', 'hard' ou 'random_hard'"
+                "plasticity_mask_mode deve ser 'soft', 'hard', 'random_hard', 'random_soft', 'uniform_hard' ou 'uniform_soft'"
             )
         if self.task_limit is not None:
             if not isinstance(self.task_limit, int) or isinstance(self.task_limit, bool):
@@ -842,6 +845,29 @@ def randomize_slowheat_protection(
             state.slow_heat[indices] = 1.0
 
 
+def permute_slowheat_protection(
+    model: SlowHeatBertForSequenceClassification,
+    *,
+    seed: int,
+) -> None:
+    """Shuffle the soft protection vector of every state across its units.
+
+    Random control for the SOFT mask (T3b): same multiset of slow_heat values per
+    state (same count protected, same lr-scale values, same mean plasticity),
+    assigned to units drawn at random instead of by importance. The hard
+    counterpart is randomize_slowheat_protection.
+    """
+
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.no_grad():
+        for state in model.get_slow_states():
+            values = state.slow_heat.detach().cpu().clone()
+            if int(torch.count_nonzero(values).item()) == 0:
+                continue
+            order = torch.randperm(values.numel(), generator=generator)
+            state.slow_heat.copy_(values[order].to(state.slow_heat.device))
+
+
 @dataclass(frozen=True)
 class ParameterDriftReference:
     kind: str
@@ -933,6 +959,47 @@ def _build_model(
     return model
 
 
+class UniformPlasticity:
+    """Plasticity-matched control for a hard mask: no unit selection.
+
+    Every entry covered by the hard mask gets the same update factor, equal to the
+    mean of the hard mask over the covered surface. Same surface plasticity as the
+    hard arms, but nothing is frozen and nothing is chosen. Refreshed at each
+    consolidation, right where the hard arms change their mask.
+    """
+
+    def __init__(self, hard_bindings: Sequence[PlasticityMaskBinding]) -> None:
+        self._hard = list(hard_bindings)
+        self.level = torch.tensor(1.0)
+        self.history: list[dict[str, float]] = []
+
+    def refresh(self, stage: int) -> float:
+        kept, total = 0.0, 0
+        for binding in self._hard:
+            mask = binding.mask() if callable(binding.mask) else binding.mask
+            mask = torch.broadcast_to(mask.detach().float().cpu(), binding.parameter.shape)
+            kept += float(mask.sum())
+            total += binding.parameter.numel()
+        level = kept / total if total else 1.0
+        self.level = torch.tensor(level)
+        self.history.append({"stage": stage, "level": level, "covered_entries": total,
+                             "hard_protected_entries": int(round(total - kept))})
+        return level
+
+    def _source(self) -> Tensor:
+        return self.level
+
+    def bindings(self) -> list[PlasticityMaskBinding]:
+        return [
+            PlasticityMaskBinding(
+                parameter=binding.parameter,
+                mask=self._source,
+                kind=binding.kind.replace("hard", "uniform"),
+            )
+            for binding in self._hard
+        ]
+
+
 def _build_optimizer_and_scheduler(
     model: nn.Module,
     method: str,
@@ -954,12 +1021,20 @@ def _build_optimizer_and_scheduler(
             register_exact_lora_masks(
                 model,
                 optimizer,
-                hard=config.plasticity_mask_mode != "soft",
+                hard=config.plasticity_mask_mode not in ("soft", "random_soft"),
             )
+        elif config.plasticity_mask_mode in ("uniform_hard", "uniform_soft"):
+            if slow_model.slowheat_config.freeze_unbound_parameters:
+                slow_model.validate_trainable_mask_coverage()
+            holder = UniformPlasticity(
+                slow_model.mask_bindings(hard=config.plasticity_mask_mode == "uniform_hard")
+            )
+            optimizer.register_mask_bindings(holder.bindings())
+            optimizer.uniform_plasticity = holder
         else:
             slow_model.register_plasticity_masks(
                 optimizer,
-                hard=config.plasticity_mask_mode != "soft",
+                hard=config.plasticity_mask_mode not in ("soft", "random_soft"),
             )
     else:
         optimizer = torch.optim.AdamW(parameters, **kwargs)
@@ -1072,7 +1147,10 @@ def _run_split_clinc150(
     config.validate()
     if len(tasks) != 10 or any(len(task.classes) != 15 for task in tasks):
         raise ValueError("CLINC150 requer dez tasks de quinze classes")
-    if tuple(task.domain for task in tasks) != tuple(CLINC150_DOMAINS):
+    expected_order = tuple(CLINC150_DOMAINS) if config.domain_order is None else tuple(config.domain_order)
+    if sorted(expected_order) != sorted(CLINC150_DOMAINS):
+        raise ValueError("domain_order deve ser uma permutação dos dez domínios")
+    if tuple(task.domain for task in tasks) != expected_order:
         raise ValueError("ordem de domínios diverge do protocolo")
     if config.task_limit is not None:
         tasks = tasks[: config.task_limit]
@@ -1463,10 +1541,18 @@ def _run_split_clinc150(
             if method in SLOWHEAT_METHODS and method != "slowheat_none":
                 assert slow_model is not None
                 slow_model.consolidate(strategy="max")
+                if config.plasticity_mask_mode in ("uniform_hard", "uniform_soft"):
+                    level = optimizer.uniform_plasticity.refresh(stage)
+                    print(f"[{config.plasticity_mask_mode}] seed={config.seed} stage={stage} level={level:.6f}", flush=True)
                 if config.plasticity_mask_mode == "random_hard":
                     randomize_slowheat_protection(
                         slow_model,
                         seed=config.seed * 1_000_003 + stage * 10_007 + 97,
+                    )
+                if config.plasticity_mask_mode == "random_soft":
+                    permute_slowheat_protection(
+                        slow_model,
+                        seed=config.seed * 1_000_003 + stage * 10_007 + 101,
                     )
                 capacity_history.append(slow_model.capacity_metrics())
                 # Section F of goals/protocol_importance_criterion_ablation.md:
@@ -1684,6 +1770,11 @@ def _run_split_clinc150(
             ),
             "training_losses": training_losses,
             "capacity_history": capacity_history,
+            "uniform_plasticity_history": (
+                optimizer.uniform_plasticity.history
+                if hasattr(optimizer, "uniform_plasticity")
+                else None
+            ),
             "degeneracy_history": degeneracy_history,
             "parameter_drift_history": parameter_drift_history,
             "mask_coverage": (

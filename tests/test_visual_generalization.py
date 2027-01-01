@@ -65,8 +65,34 @@ def test_generalization_configs_preserve_scenario_semantics():
     # the L3 sweep, and sweeping it alongside real methods would compare a
     # control against methods it was never paired with.
     DEFERRED_UNTIL_PREREGISTERED = {"mas", "lr_control"}
+    # Matched controls of the confirmatory families are held out on the same
+    # grounds as `lr_control`: each one is meaningful only opposite the arm it
+    # was pre-registered against, and it runs only from its own frozen runner,
+    # never from a historical sweep. uniform_* are the plasticity-matched
+    # uniform controls (F4/F7/F8/F10, confirmatory F11,
+    # scripts/run_uniform_lr_control.py); random_fixed_* are the fixed random-order
+    # controls of T3c (scripts/run_t3c_random_mlp.py); replay_upgd* are the
+    # four UPGD arms of F19 (scripts/run_f19_upgd.py). The list is explicit so
+    # that any other new method still has to join a versioned suite.
+    CONFIRMATORY_CONTROL_ARMS = {
+        "uniform_hard_freeze",
+        "uniform_replay_hidden_beta_30_budget_0.25",
+        "uniform_replay_hidden_beta_30_budget_0.25_calibrated",
+        "uniform_derpp_hidden_beta_30_budget_0.25",
+        "uniform_er_ace_hidden_beta_30_budget_0.25",
+        "random_fixed_hard_freeze",
+        "random_fixed_replay_hidden_beta_30_budget_0.25",
+        "random_fixed_replay_hidden_beta_30_budget_0.25_calibrated",
+        "random_fixed_derpp_hidden_beta_30_budget_0.25",
+        "random_fixed_er_ace_hidden_beta_30_budget_0.25",
+        "replay_upgd_vanilla",
+        "replay_upgd",
+        "replay_upgd_uniform",
+        "replay_upgd_random_fixed",
+    }
+    assert CONFIRMATORY_CONTROL_ARMS <= SUPPORTED_METHODS
 
-    assert SUPPORTED_METHODS - DEFERRED_UNTIL_PREREGISTERED <= set(
+    assert SUPPORTED_METHODS - DEFERRED_UNTIL_PREREGISTERED - CONFIRMATORY_CONTROL_ARMS <= set(
         ALL_VISUAL_METHODS
     ) | set(visual.CNN_VISUAL_METHODS) | set(HARD_VS_SOFT_METHODS)
     for config in configs.values():

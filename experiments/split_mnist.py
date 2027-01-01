@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import math
 import time
@@ -26,6 +27,7 @@ from dual_heater.ewc import (
     ewc_penalty,
 )
 from dual_heater.plasticity import measure_shadow_step
+from dual_heater.upgd import UPGD
 from experiments.artifacts import (
     atomic_text_writer,
     build_run_identity,
@@ -232,6 +234,122 @@ _METHOD_SPECS = {
         budget=0.25,
         protect_output=False,
     ),
+    # Plasticity-matched control for the confirmatory candidate (F4, exploratory,
+    # 2026-11-05). Same model, same SlowHeat tracking and consolidation, but every
+    # entry covered by the SlowHeat mask gets one shared factor equal to the mean of
+    # that mask over the covered surface. Same surface plasticity, no unit selection.
+    "uniform_replay_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    # F7 (exploratory, 2026-11-06): the same plasticity-matched control on the
+    # stronger baselines. Each spec mirrors its SlowHeat arm field by field; only
+    # the unit selection is removed (UniformPlasticityLevel).
+    "uniform_derpp_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        derpp=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    "uniform_replay_hidden_beta_30_budget_0.25_calibrated": MethodSpec(
+        slowheat=True,
+        replay=True,
+        calibrated=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    # F8 (exploratory, 2026-11-06): hard_freeze with one shared factor equal to the
+    # plastic fraction of its own binary mask (output layer covered, iso-scope).
+    "uniform_hard_freeze": MethodSpec(slowheat=True),
+    # F10 (exploratory, 2026-11-06): same control on ER-ACE.
+    "uniform_er_ace_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        er_ace=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    # T3c (confirmatory, protocol docs/protocols/confirmatory_random_fixed_mlp.md):
+    # same-shape random control R. Each spec mirrors its SlowHeat arm field by
+    # field; after every consolidation the per-layer heat values are handed to the
+    # units of ONE random order per layer, drawn once per run from the seed
+    # (reassign_to_fixed_random_units). Same count, same values, same hardness.
+    "random_fixed_replay_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    "random_fixed_derpp_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        derpp=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    "random_fixed_replay_hidden_beta_30_budget_0.25_calibrated": MethodSpec(
+        slowheat=True,
+        replay=True,
+        calibrated=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    "random_fixed_er_ace_hidden_beta_30_budget_0.25": MethodSpec(
+        slowheat=True,
+        replay=True,
+        er_ace=True,
+        strength=30.0,
+        budget=0.25,
+        protect_output=False,
+    ),
+    "random_fixed_hard_freeze": MethodSpec(slowheat=True),
+    # F19 (confirmatory, protocol docs/protocols/confirmatory_f19_upgd_decomp.md):
+    # the plain replay baseline with its optimizer swapped for UPGD (Elsayed and
+    # Mahmood, ICLR 2024). V factor 1, M UPGD utility factor, U constant
+    # config.upgd_uniform_factor, R UPGD's own factor permuted per parameter by a
+    # permutation drawn once per run (dual_heater.upgd).
+    "replay_upgd_vanilla": MethodSpec(replay=True, upgd="vanilla"),
+    "replay_upgd": MethodSpec(replay=True, upgd="utility"),
+    "replay_upgd_uniform": MethodSpec(replay=True, upgd="uniform"),
+    "replay_upgd_random_fixed": MethodSpec(replay=True, upgd="random_fixed"),
+}
+UPGD_METHODS = {
+    "replay_upgd_vanilla",
+    "replay_upgd",
+    "replay_upgd_uniform",
+    "replay_upgd_random_fixed",
+}
+
+UNIFORM_PLASTICITY_METHODS = {
+    "uniform_replay_hidden_beta_30_budget_0.25",
+    "uniform_derpp_hidden_beta_30_budget_0.25",
+    "uniform_replay_hidden_beta_30_budget_0.25_calibrated",
+    "uniform_hard_freeze",
+    "uniform_er_ace_hidden_beta_30_budget_0.25",
+}
+RANDOM_FIXED_METHODS = {
+    "random_fixed_replay_hidden_beta_30_budget_0.25",
+    "random_fixed_derpp_hidden_beta_30_budget_0.25",
+    "random_fixed_replay_hidden_beta_30_budget_0.25_calibrated",
+    "random_fixed_er_ace_hidden_beta_30_budget_0.25",
+    "random_fixed_hard_freeze",
+}
+RANDOM_FIXED_ORDER_SEED_OFFSET = 500_000  # same offset as F16 / 3c
+HARD_MASK_METHODS = {
+    "hard_freeze",
+    "hard_freeze_replay",
+    "uniform_hard_freeze",
+    "random_fixed_hard_freeze",
 }
 
 FUNCTIONAL_DUALHEAT_METHODS = {
@@ -428,6 +546,12 @@ class SplitMNISTConfig:
     max_train_examples_per_task: int | None = None
     bootstrap_resamples: int = 10_000
     bootstrap_seed: int = 20_260_815
+    #: F19 (UPGD arms only; popped from the payload otherwise, so frozen
+    #: protocol hashes do not move).
+    upgd_lr: float = 0.01
+    upgd_sigma: float = 0.001
+    upgd_beta_utility: float = 0.999
+    upgd_uniform_factor: float | None = None
     methods: tuple[str, ...] = (
         "vanilla",
         "slowheat",
@@ -707,6 +831,9 @@ def config_payload(config: SplitMNISTConfig) -> dict[str, Any]:
     # Mesma convenção para o escalar do `lr_control`
     # (`goals/protocol_penalty_pass2.md` §C): ele só existe nessa passada, e
     # deixá-lo no payload com o valor default moveria hashes já fechados.
+    if not any(method in UPGD_METHODS for method in config.methods):
+        for field in ("upgd_lr", "upgd_sigma", "upgd_beta_utility", "upgd_uniform_factor"):
+            payload.pop(field)
     if config.learning_rate_scale == 1.0:
         payload.pop("learning_rate_scale")
     # Mesma convenção: a medição de plasticidade foi adicionada depois que
@@ -1086,6 +1213,15 @@ def _build_optimizer(
     model: nn.Module,
     config: SplitMNISTConfig,
 ) -> torch.optim.Optimizer:
+    spec = _method_spec(method)
+    if spec is not None and spec.upgd is not None:
+        # F19: UPGD replaces AdamW; weight_decay 0 (V = SGD + Gaussian noise).
+        return UPGD(
+            [p for p in model.parameters() if p.requires_grad],
+            lr=config.upgd_lr, sigma=config.upgd_sigma,
+            beta_utility=config.upgd_beta_utility, mode=spec.upgd,
+            uniform_factor=config.upgd_uniform_factor, seed=config.seed,
+        )
     learning_rate = config.learning_rate
     if method == "replay_global_lr_reduction":
         learning_rate *= config.global_lr_reduction
@@ -1136,9 +1272,103 @@ def _build_optimizer(
             optimizer.register_slow_heat_module(layer)
     else:
         optimizer.register_slow_heat_model(
-            model, hard=method in {"hard_freeze", "hard_freeze_replay"}
+            model, hard=method in HARD_MASK_METHODS
         )
+    if method in UNIFORM_PLASTICITY_METHODS:
+        apply_uniform_plasticity(optimizer)
     return optimizer
+
+
+class UniformPlasticityLevel:
+    """Replace every registered SlowHeat mask by its mean over the covered surface.
+
+    The level is recomputed once per optimizer step (step pre-hook) from the
+    original, still-live SlowHeat masks of this very model, so the uniform arm has
+    exactly the surface plasticity its own SlowHeat mask would give, at every step,
+    with nothing chosen. Covered surface = every entry of every parameter that has
+    a registered mask (output layer excluded when protect_output=False).
+    """
+
+    def __init__(self, optimizer) -> None:
+        registrations = list(optimizer._plasticity_masks.items())
+        if not registrations:
+            raise RuntimeError("uniform control requires registered SlowHeat masks")
+        self._originals = [(parameter, source) for _, (parameter, source, _) in registrations]
+        self.level = torch.tensor(1.0)
+        self.history: list[float] = []
+        self.refresh()
+        for key, (parameter, _, kind) in registrations:
+            optimizer._plasticity_masks[key] = (parameter, self._source, f"uniform:{kind}")
+        optimizer.register_step_pre_hook(self._pre_step)
+
+    def _pre_step(self, *_args) -> None:
+        self.refresh()  # torch requires step pre-hooks to return None
+
+    @torch.no_grad()
+    def refresh(self) -> float:
+        kept, total = 0.0, 0
+        for parameter, source in self._originals:
+            mask = source() if callable(source) else source
+            mask = torch.broadcast_to(mask.detach().float(), parameter.shape)
+            kept += float(mask.sum())
+            total += parameter.numel()
+        level = kept / total
+        self.level = torch.tensor(level)
+        if not self.history or self.history[-1] != level:
+            self.history.append(level)
+        return level
+
+    def _source(self) -> Tensor:
+        return self.level
+
+
+def apply_uniform_plasticity(optimizer) -> UniformPlasticityLevel:
+    control = UniformPlasticityLevel(optimizer)
+    optimizer.uniform_plasticity = control
+    return control
+
+
+@torch.no_grad()
+def reassign_to_fixed_random_units(model: nn.Module, *, seed: int) -> dict[str, Any]:
+    """Hand each layer's heat values to the units of one fixed random order.
+
+    The order of layer k is drawn once per run with seed
+    (seed + RANDOM_FIXED_ORDER_SEED_OFFSET) * 1009 + k and cached on the model. The
+    i-th largest heat value goes to unit order[i], so the protected units are
+    order[:count] at every boundary (nested when the count grows). Values,
+    protected count and hardness are those the arm's own importance produced;
+    importance_memory is untouched, so tracking stays on the arm's trajectory.
+    """
+
+    layers = _slow_states(model)
+    orders = getattr(model, "_random_fixed_orders", None)
+    if orders is None:
+        orders = []
+        for index, layer in enumerate(layers):
+            generator = torch.Generator().manual_seed(
+                (seed + RANDOM_FIXED_ORDER_SEED_OFFSET) * 1009 + index
+            )
+            orders.append(torch.randperm(layer.slow_heat.numel(), generator=generator))
+        model._random_fixed_orders = orders
+    digests, counts, own, shared = [], [], 0, 0
+    for layer, order in zip(layers, orders):
+        heat = layer.slow_heat
+        flat = heat.detach().flatten()
+        own_set = set(torch.nonzero(flat > 0.0).flatten().tolist())
+        values = torch.sort(flat, descending=True, stable=True).values
+        moved = torch.empty_like(values)
+        moved[order.to(values.device)] = values
+        heat.copy_(moved.view_as(heat))
+        protected = torch.nonzero(moved > 0.0).flatten().tolist()
+        digests.append(hashlib.sha1(",".join(map(str, sorted(protected))).encode()).hexdigest()[:16])
+        counts.append(len(protected))
+        own += len(own_set)
+        shared += len(own_set & set(protected))
+    return {
+        "digests": digests,
+        "protected_counts": counts,
+        "overlap_with_own_selection": (shared / own) if own else 0.0,
+    }
 
 
 @torch.no_grad()
@@ -1871,6 +2101,9 @@ def run_split_mnist(
         validation_history: list[list[float]] = []
         completed_epochs: list[int] = []
         capacity_history: list[list[dict[str, float]]] = []
+        random_fixed_history: list[dict[str, Any]] = []
+        upgd_history: list[dict[str, Any]] = []
+        upgd_previous = (0.0, 0)
         teacher: nn.Module | None = None
         replay_buffer = ReplayBuffer()
         ewc_importance: dict[str, Tensor] = {}
@@ -2444,6 +2677,21 @@ def run_split_mnist(
                 logit_bias=logit_bias,
             )
             validation_acquisition.append(acquisition)
+            if isinstance(optimizer, UPGD):
+                stage_sum = optimizer.factor_sum - upgd_previous[0]
+                stage_count = optimizer.factor_count - upgd_previous[1]
+                upgd_previous = (optimizer.factor_sum, optimizer.factor_count)
+                upgd_history.append(
+                    {
+                        "stage": stage,
+                        "factor_mean": optimizer.factor_mean,
+                        "stage_factor_mean": (
+                            stage_sum / stage_count if stage_count else None
+                        ),
+                        "factor_count": optimizer.factor_count,
+                        "perm_digest": optimizer.perm_digest(),
+                    }
+                )
 
             if method == "ewc":
                 _consolidate_ewc_importance(
@@ -2492,6 +2740,10 @@ def run_split_mnist(
                         maximum=config.adaptive_maximum,
                     )
                 model.consolidate(strategy="max")
+                if method in RANDOM_FIXED_METHODS:
+                    random_fixed_history.append(
+                        reassign_to_fixed_random_units(model, seed=config.seed)
+                    )
                 cost["consolidation_seconds"] += (
                     time.perf_counter() - consolidation_started
                 )
@@ -2594,6 +2846,8 @@ def run_split_mnist(
             "baseline_scores": baseline_scores.tolist(),
             "pretrain_scores": pretrain_scores.tolist(),
             "capacity_history": capacity_history,
+            "random_fixed_history": random_fixed_history,
+            "upgd_history": upgd_history,
             "selection_history": replay_buffer.selection_history,
             "final_logit_bias": logit_bias.detach().cpu().tolist(),
             "elapsed_seconds": elapsed,
