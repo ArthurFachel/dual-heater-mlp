@@ -15,7 +15,6 @@ Only the second is ours to claim.
 
 from __future__ import annotations
 
-import pytest
 
 
 def test_frozen_a_control_is_a_declared_method() -> None:

@@ -253,8 +253,6 @@ def test_run_diagnostic_accepts_a_condition_matrix_and_propagates_the_criterion(
     null result with no way to notice from the artefacts.
     """
 
-    from dataclasses import replace as dc_replace
-
     import experiments.bert_slowheat_diagnostic as diagnostic
     from experiments.split_clinc150 import SplitCLINC150Config
     from tests.test_bert_slowheat_diagnostic import _fake_result

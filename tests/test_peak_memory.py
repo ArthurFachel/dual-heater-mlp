@@ -1,10 +1,24 @@
 from __future__ import annotations
 
+import sys
+
 import pytest
 import torch
 
-from experiments.peak_memory import PeakMemoryTracker
+from experiments.peak_memory import PeakMemoryTracker, process_rss_bytes
 from experiments.split_mnist import _merge_peak_memory, _unavailable_peak_memory
+
+
+@pytest.mark.skipif(
+    sys.platform not in ("linux", "win32"), reason="RSS reader covers Linux and Windows"
+)
+def test_process_rss_grows_with_a_touched_allocation():
+    before = process_rss_bytes()
+    block = torch.ones(64 * 2**20, dtype=torch.uint8)
+    after = process_rss_bytes()
+
+    assert before > 0
+    assert after - before > block.numel() // 2
 
 
 def test_cpu_tracker_reports_sampled_rss_peak_and_stops_thread():

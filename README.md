@@ -1,19 +1,87 @@
-# DualHeat / SlowHeat Research Prototype
+# SlowHeat: how much of a continual-learning gain is just learning less?
 
-Research code for neuron-level plasticity mechanisms in continual learning.
-SlowHeat scores each neuron's functional importance as |z * dL/dz|,
-consolidates it at task boundaries and limits how much important units can
-change. FastHeat adds top-k divisive competition on activations. DualHeat
-combines both.
+Research code for neuron-level protection in continual learning, and for the
+controls that show what such protection is worth.
+
+A method that protects important neurons does two things at once. It chooses
+*where* the network may change, and it reduces *how much* the network changes.
+The second effect alone already reduces forgetting. This repository splits the
+gain of a masking method into three paired terms:
+
+```text
+M - V  =  (U - V)     +  (R - U)  +  (M - R)
+          plasticity     shape       selection
+```
+
+| Arm | What it is |
+|---|---|
+| **V** | the unprotected learner |
+| **U** | every update scaled by the method's mean factor, with no selection |
+| **R** | the method's mask placed on randomly chosen units |
+| **M** | the method, with units chosen by importance |
+
+Only the last term, selection, is evidence that the importance score matters.
 
 Status: active research, not yet published.
 
+## Results at a glance
 
-## Current focus
+Differences in percentage points; positive favours the first arm. Brackets are
+95% paired *t* intervals over seeds. Selection was the preregistered primary
+contrast in every row; the other two columns are descriptive.
 
-The repository now distinguishes **Functional SlowHeat**, the new
-**Functional DualHeat** (activation FastHeat + Functional SlowHeat), and the
-historical `DualHeatLinear`/`DualHeatMLP` API.
+| Setting | Endpoint | Seeds | Plasticity U - V | Shape R - U | **Selection M - R** |
+|---|---|---:|---:|---:|---:|
+| MLP, Split-MNIST, Replay | final accuracy | 20 | +0.02 | -0.28 | **+1.14** [+0.64, +1.64] |
+| MLP, Split-MNIST, DER++ | final accuracy | 20 | +1.59 | +0.47 | **+1.14** [+0.87, +1.40] |
+| MLP, Split-MNIST, calibrated Replay | final accuracy | 20 | +0.66 | +0.09 | **+1.19** [+0.71, +1.66] |
+| MLP, Split-MNIST, ER-ACE | final accuracy | 20 | -0.56 | -0.37 | **+0.79** [+0.37, +1.20] |
+| MLP, Permuted-MNIST, hard mask | final accuracy | 10 | +3.17 | +12.34 | **+3.22** [+1.95, +4.49] |
+| BERT (4 layers), CLINC150, 5 domain pairs | first-task retention | 20 per pair | +4.88 to +11.20 | -0.75 to -0.40 | **+3.62 to +6.07** |
+| Qwen2.5-0.5B, FFN fine-tuning, CLINC150 | first-task retention | 12 | +0.47 | +0.83 | **+4.25** [+2.31, +6.19] |
+| UPGD (external method), Split-MNIST, Replay | final accuracy | 20 | -1.52 | -0.03 | **-0.24** [-0.37, -0.11] |
+
+Sources: [MLP](results/t3c_random_fixed_mlp/analysis_preregistered.txt),
+[BERT](docs/results/confirmatory_t3b_bert_random_soft_results.md),
+[Qwen](docs/results/confirmatory_qwen_decomp_4arms_results.md),
+[UPGD](docs/results/confirmatory_f19_upgd_decomp_results.md).
+
+### What went against the method
+
+- **Qwen is unstable.** An earlier 10-seed run of the same selection contrast
+  failed its preregistered test: +1.50 [-0.07, +3.07], p = 0.060
+  ([F16](docs/results/confirmatory_qwen_hard_random_fixed_results.md)). A
+  20-seed run then gave +5.25 [+3.25, +7.25]
+  ([F17](results/f17_confirm_qwen_hard_random_fixed/analysis_preregistered.txt)). Absolute retention stays below
+  10% in all of them, close to the floor.
+- **Masking inside LoRA training adds nothing** to freezing the LoRA `A`
+  matrix, which is a published method (LoRA-FA). See
+  [the decomposition](docs/results/exact_decomposition_results.md).
+- **With ER-ACE the total gain is null.** Selection is positive, but SlowHeat
+  does not beat plain ER-ACE: -0.15 [-0.82, +0.52].
+- **UPGD's utility score does worse than random** in this setting.
+- **The gradient term may not be needed.** In BERT, ranking units by activation
+  magnitude alone matched `|z * dL/dz|`. See
+  [the criterion ablation](docs/results/criterion_ablation_results.md).
+
+The [results index](docs/results/results_index.md) lists every run, including
+the exploratory ones.
+
+## The mechanism
+
+SlowHeat scores each neuron by `|z * dL/dz|`, consolidates the scores at task
+boundaries under a per-layer capacity budget, and masks the optimizer's final
+update. It recombines known ingredients: first-order unit importance,
+max-consolidation across tasks and per-unit plasticity. It is not presented as a
+new importance measure.
+
+- **Functional SlowHeat** is the mechanism above.
+- **Functional DualHeat** adds FastHeat, a top-k divisive competition on
+  activations.
+- `DualHeatLinear` and `DualHeatMLP` are the historical API, kept for
+  reproducibility.
+
+## Earlier Split-MNIST confirmation
 
 A runner audit on 2026-09-02 found that epoch-end evaluation entered eval mode
 without restoring the learner's previous mode. SlowHeat sweeps without any
@@ -100,7 +168,7 @@ The mechanism is not EWC. It does not use Fisher information, old-parameter anch
 python -m pip install -e .
 ```
 
-Development dependencies:
+Development dependencies, including the NLP packages the test suite needs:
 
 ```bash
 python -m pip install -e '.[dev]'
@@ -476,15 +544,14 @@ See `docs/results/synthetic_ablation_pilot.md`.
 
 ## Known limitations
 
-- No confirmatory full-sequence result on a harder visual or language
-  continual-learning benchmark is versioned. The frozen confirmation covers
-  Split-MNIST only. BERT/CLINC150 has a completed exploratory two-task
-  diagnostic. Split-CIFAR-10 and Split-CIFAR-100 ten-seed aggregates exist
+- Confirmatory evidence covers small models and few datasets: an MLP on
+  Split-MNIST and Permuted-MNIST, a 4-layer BERT on two-task CLINC150 streams
+  and Qwen2.5-0.5B on a ten-task CLINC150 stream. Split-CIFAR-10 and Split-CIFAR-100 ten-seed aggregates exist
   under `results/split_mnist_protocol/` and `results/dualheat_pairs/`, but they
   are exploratory and not yet analysed in the documentation.
-- Replay, DER++, ER-ACE, A-GEM, EWC, SI and calibrated LwF are implemented in
+- Replay, DER++, ER-ACE, A-GEM, EWC, SI, MAS and calibrated LwF are implemented in
   the shared Split-MNIST/visual runner, but they have not all received
-  method-specific tuning or independent replication. MAS, UCB, HAT, NAI,
+  method-specific tuning or independent replication. UCB, HAT, NAI,
   SLNID and joint-training controls are not implemented.
 - The output classifier is protected by default, but classifier expansion and
   alignment have not yet been evaluated on a standard benchmark.
@@ -525,6 +592,8 @@ Supported:
 - in a two-task BERT/CLINC150 diagnostic, SlowHeat improved final average
   accuracy over sequential BERT, while replay comparisons exposed an
   acquisition-retention trade-off;
+- choosing units by importance beat a fixed random choice of the same size in
+  all five preregistered MLP contrasts and all five BERT domain pairs;
 - in the frozen 20-seed Split-MNIST confirmation, SlowHeat+Replay beat Replay
   by +0.87 p.p. final accuracy (p = 0.0052) and reduced forgetting by 1.46 p.p.
   (p = 0.00059), at roughly 1.9x the wall-clock time.
@@ -532,8 +601,9 @@ Supported:
 Not supported:
 
 - a general reduction of forgetting by 34%;
-- superiority to EWC, DER++, ER-ACE or other continual-learning baselines; the
-  confirmed contrast is against plain Replay on Split-MNIST alone;
+- superiority to continual-learning baselines in general. SlowHeat was tested as
+  an add-on to Replay, DER++ and ER-ACE, and did not improve on ER-ACE;
+- a stable selection effect in Qwen, where one of the replications failed;
 - novelty of MAX consolidation by itself;
 - guaranteed convergence, specialization or neuron recruitment;
 - validated effectiveness across other Transformer architectures, datasets,
@@ -716,10 +786,11 @@ PYTHONPATH=src:. pytest -q -p no:cacheprovider
 ruff check .
 ```
 
+On Windows, separate the `PYTHONPATH` entries with `;` instead of `:`.
+
 ## Manuscript
 
-The current technical draft is available at:
-
-`article/_archive/manuscript_functional_slowheat.md`
-
-It is intentionally conservative and lists the experiments required before submission.
+The current draft is being written on the
+[`paper/icml-draft`](https://github.com/ArthurFachel/dual-heater-mlp/tree/paper/icml-draft/article/icml)
+branch. The earlier technical draft is archived at
+`article/_archive/manuscript_functional_slowheat.md`.

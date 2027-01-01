@@ -7,7 +7,6 @@ random_hard control, but keeps the soft factors instead of binarizing them.
 
 from __future__ import annotations
 
-import pytest
 import torch
 import transformers
 
