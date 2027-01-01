@@ -468,6 +468,18 @@ Each subsection translates the frozen protocol (most were written in Portuguese)
 \item \textbf{Outcome.} Integrity OK. REFUTED: M - R -0.24 pp [-0.37, -0.11], 2/20, p 9.99e-4, a bounded null. Secondary (FAA): U - V -1.52 pp, 0/20; R - U -0.03 pp, 6/20; M - V -1.80 pp, 0/20. Mean factor E\_M 0.4992. All 20 seeds completed in one process; none was re-run.
 \end{itemize}
 
+\subsection{HM and HM-A1: the importance factor at LoRA consolidation, Qwen2.5-1.5B}\label{app:B.20}
+
+\begin{itemize}
+\item \textbf{Question.} Does scaling the rows of each task's finished LoRA update by earlier importance reduce forgetting more than keeping the same fraction uniformly, or on random rows?
+\item \textbf{Setting.} Qwen2.5-1.5B, CLINC150, 10 tasks, LoRA r = 16, fp32. Target retained fraction 0.85 at every boundary from the second task on.
+\item \textbf{Arms.} HM: vanilla, masked LoRA (exact), and a fresh adapter per task whose update is kept in full, scaled uniformly, scaled by importance, or scaled by the same factors in a fixed random row order. HM-A1: vanilla, exact, LoRA-FA (frozen A), importance scaling, and a hard trim by update magnitude.
+\item \textbf{Rule.} Two-sided exact sign test over 15 paired seeds, Holm over 3 contrasts in each study.
+\item \textbf{Protocol commits.} HM 58327af, \texttt{goals/\allowbreak{}protocol\_\allowbreak{}heat\_\allowbreak{}merge.md}; HM-A1 d4f2fdf, \texttt{goals/\allowbreak{}protocol\_\allowbreak{}heat\_\allowbreak{}merge\_\allowbreak{}a1.md} (branch exp/heat-merge).
+\item \textbf{Outcome.} All six primaries confirmed. HM: forgetting against uniform -0.0241 [-0.0380, -0.0102], 12/15, $p_{\mathrm{Holm}}$ 0.03516; against random rows -0.0387 [-0.0519, -0.0254], 15/15; final accuracy against exact +0.0406 [+0.0232, +0.0580], 15/15. HM-A1: against LoRA-FA, final accuracy +0.0627 [+0.0406, +0.0848], 14/15, and forgetting -0.0385 [-0.0627, -0.0142], 13/15; against the magnitude trim, forgetting -0.0596 [-0.0758, -0.0434], 15/15.
+\item \textbf{Declared limitations.} One model and one stream. The stored updates reach rank 144 against 16 for LoRA-FA. The magnitude trim is hard and the importance factor is soft, so that contrast mixes criterion and shape. No published merging method was run.
+\end{itemize}
+
 \subsection{Unresolved}
 
 \begin{enumerate}

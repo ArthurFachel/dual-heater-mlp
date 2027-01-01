@@ -586,6 +586,25 @@ def _sw1_entries() -> list[tuple[str, str, str]]:
 fam("SW1", _SW1, _sw1_entries())
 
 
+# ------------------------------------------- HM (importance factor at LoRA consolidation)
+def _hm_contrast(label: str) -> str:
+    return (re.escape(label) + r": (?:media )?" + V + r" (?:IC95 t )?" + CI + r" a favor " + KN
+            + r" p " + P + r"(?: p_Holm " + PH + r")?")
+
+
+fam("HM", f"{L}/dh-paper/results/heat_merge/analysis_preregistered.txt", [
+    ("hm.uniform.fgt", _hm_contrast("P1 merge_heat - merge_uniform [average_forgetting]"), "C"),
+    ("hm.random.fgt", _hm_contrast("P2 merge_heat - merge_random [average_forgetting]"), "C"),
+    ("hm.exact.faa", _hm_contrast("P3 merge_heat - exact [final_average_accuracy]"), "C"),
+    ("hm.exact.fgt", _hm_contrast("merge_heat - exact [average_forgetting]"), "c"),
+])
+fam("HMA1", f"{L}/dh-paper/results/heat_merge_a1/analysis_preregistered.txt", [
+    ("hma1.lorafa.faa", _hm_contrast("Q1 merge_heat - frozen_a_control [final_average_accuracy]"), "C"),
+    ("hma1.lorafa.fgt", _hm_contrast("Q2 merge_heat - frozen_a_control [average_forgetting]"), "C"),
+    ("hma1.magnitude.fgt", _hm_contrast("Q3 merge_heat - merge_magnitude [average_forgetting]"), "C"),
+])
+
+
 # ---------------------------------------------------------------- extraction
 def _num(s: str | None) -> float | None:
     if s is None:
