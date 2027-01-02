@@ -4,6 +4,16 @@
 
 This appendix lists, for every confirmatory study, the primary endpoint of every seed and arm, and the paired difference that the test fixed in advance was run on. The tables are generated from the per-seed results, and the mean of each primary difference is recomputed from them and checked against the value reported in the body. Seeds are numbered from 1 within each table. Arms: V the unconstrained learner, U uniform plasticity at the same E, R the same mask on random units, M the method. ``In favour'' counts the seeds where the difference has the sign that favours the first arm.
 
+\subsection{How to read Table~\ref{tab:1}}\label{app:D.0}
+
+Table~\ref{tab:1} splits the gain of each setting over the unconstrained learner into the three terms of Section~\ref{sec:3}. In eight of its rows the four arms (V, M, U and R) were run on the same seeds, so the terms add up exactly to the total M - V. On the banking domain pair of BERT, for example, +7.25 pp of plasticity, -0.52 pp of shape and +3.87 pp of selection give a total of +10.60 pp. The remaining rows combine runs on different seeds or are exploratory, and the table marks them as such.
+
+The MLP rows use one operating point (budget 0.25, mask strength 30). A sweep over both factors (Appendix~\ref{app:G}) leaves the direction of the decomposition unchanged wherever selection pays, and the share of the gain that comes from selection grows with the budget.
+
+One cell needs a word of explanation. The M - U value of the Qwen-FFN row in Table~\ref{tab:1}, +5.08 pp, comes from the replication that trained all four arms on its own seeds (twelve of them); the value quoted in Section~\ref{sec:5.1}, +5.67 pp, comes from an earlier replication of the same comparison on ten other seeds. Both are positive, neither replaces the other, and the table reports the one whose seeds the row's other three terms share.
+
+\textbf{The Qwen-FFN replications.} Qwen-FFN is where the term was hardest to pin down, and we report every attempt and pool them. Across four pre-registered replications, selection added +4.10, +1.50, +5.25 and +4.25 pp of first-task retention: positive every time, significant three times. One failed its pre-registered test, and it stays in the record as inconclusive: its interval included zero and was not bounded inside a margin we had pre-declared. Pooling the three replications that used a fixed random set gives +3.22 pp (95\% interval [+2.29, +4.15], fixed effect; +3.60 pp under a random-effects model), with heterogeneity a single number hides: I2 = 83\% (Q = 11.96 on 2 degrees of freedom, p = 0.003). The band that failed is also the one with the lowest absolute retention, 4.8\% against 7.3 to 8.5\% in the others, which is consistent with the floor discussed in Section~\ref{sec:6.2}. In the replication that trained all four arms together, selection is 76\% of the total gain, and plasticity and shape cannot be told apart from zero.
+
 \subsection{MLP-S and MLP-P}
 \input{tables/app_D_mlps_uniform}
 \input{tables/app_D_mlps_decomp_a}

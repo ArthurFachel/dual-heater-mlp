@@ -1,6 +1,6 @@
 # Body cut candidates (T9 / TZ)
 
-**Nothing here is cut.** This is the measured menu the parent plan (T9) asks for, so
+**Applied on 2027-01-01, see the last section.** The text below is the original menu. This is the measured menu the parent plan (T9) asks for, so
 Fachel can decide. Body = everything before the References heading.
 
 ## Current measurement (HEAD of the built draft)
@@ -56,3 +56,28 @@ apply them in the order above and rebuild between steps.
 
 Do **not** touch: the negative-results table as a whole (paper thesis), the
 Impact Statement, or the decomposition identity (§3.3).
+
+## Applied on 2027-01-01
+
+The body was condensed by rewriting, not only by the ten moves above. Measured with
+Tectonic: the Impact Statement now starts on page 8 and so do the References, against
+page 12 before.
+
+| cut from the body | where the full text is now |
+|---|---|
+| description of the score, consolidation, factor and cost; E for penalties; the norm and direction probe | Appendix I |
+| devices, language-model stream, LoRA structural variants, full pre-registration procedure | Appendix C |
+| walk-through of Table 1, pooled Qwen-FFN replications | Appendix D |
+| first case-study episode in full | Appendix J |
+| long related-work paragraphs, UPGD in detail | Appendix L |
+
+Kept in the body: the settings table, all ten negative results, the re-run table and the
+decomposition identity. The letters are the source file names; the PDF renumbers them.
+
+Wording corrected while condensing:
+
+- Selection is most of the gain *over the matched control* on Split-MNIST, not of the total
+  gain. For DER++ it is 1.14 of 3.20 pp of the total.
+- The Qwen replication with p = 0.060 is called inconclusive everywhere in the body. The
+  abstract and the introduction still said refuted.
+- Qwen-FFN is no longer described as full fine-tuning; attention and embeddings are frozen.

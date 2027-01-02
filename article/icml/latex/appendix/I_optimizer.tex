@@ -1,5 +1,35 @@
 % Appendix I: optimizer contract.
-\section{Optimizer contract}\label{app:I}
+\section{Method details and optimizer contract}\label{app:I}
+
+\subsection{Importance, consolidation and cost in full}\label{app:I.0}
+
+\textbf{Importance.} The functional score estimates, to first order, how much the loss would change if the unit's contribution were removed: for a small perturbation of that unit's output, the change in loss is $|z_i\,\partial L/\partial z_i|$. The estimate is local and one-sided. It is exact only in the limit of a vanishing perturbation, it ignores terms of second order and higher, and it measures sensitivity rather than the effect of actually deleting the unit, which a masked learner does not do. Taking the absolute value keeps the size of the effect and discards its direction, which is what a ranking needs. We average it over samples within a task, where the samples are the minibatches seen so far, and Sections~\ref{sec:2.2} and \ref{sec:5.5} report what the ranking does with it. For a positively homogeneous unit it is invariant to the rescaling that leaves the unit's function unchanged (incoming weights times c, outgoing times 1/c), and a dead ReLU receives zero utility. It needs an activation-gradient hook; the magnitude score needs only a forward hook. During a task the layer keeps an online mean followed by an EMA of $u_{\mathrm{norm}}$. Section~\ref{sec:5.5} compares the two criteria under matched capacity and finds no difference it can detect, which is not the same as equivalence; the appendix reports which criterion each setting used.
+
+\textbf{Consolidation.} At a task boundary the task score is merged into a persistent importance memory (element-wise max over tasks by default; mean and sum are supported) and the task EMA is reset. A protection vector $h \in [0,1]$ is derived from the memory, and the highest-scoring units are protected subject to a per-layer budget p, the fraction of units that must stay free:
+
+\begin{equation*}
+n_{\mathrm{protected}} \le \lfloor (1 - p)\, n_{\mathrm{units}} \rfloor
+\end{equation*}
+
+This guarantees at least the requested free capacity up to integer rounding. Because the max is re-ranked at every boundary, the protected set can change between tasks; in Qwen, 5 to 15\% of the set turns over per boundary (Section~\ref{sec:5.4}, exploratory measurement).
+
+\textbf{Factor.} An important unit protects both its incoming row and its outgoing column. In a transformer FFN one unit is a row of the up-projection (and its bias) plus the matching column of the down-projection. Attention, embeddings and normalization layers are left unprotected unless stated (Table~\ref{tab:settings}). Under LoRA, our masked variant freezes the down-projection A and applies the factor to the rows of B; Section~\ref{sec:5.4} shows that the freeze, not the row mask, carries the effect.
+
+\textbf{Cost.} The magnitude criterion adds one forward hook per protected layer and a buffer per unit. The functional criterion adds a backward hook. Under LoRA the masked arm took 1.8x the wall time of the frozen-A arm (611 s vs 336 s per seed, Section~\ref{sec:5.4}).
+
+\subsection{Effective plasticity: penalties and the binding average}\label{app:I.E}
+
+For methods that do not act through a multiplicative mask (penalties, regularizers) we use the ratio of update norms against a shadow vanilla step taken from the same state,
+
+\begin{equation*}
+E = \lVert \Delta_{\mathrm{method}} \rVert / \lVert \Delta_{\mathrm{vanilla}} \rVert,
+\end{equation*}
+
+measured at every step. The two forms are ordered. Write $B = \{\theta \in S : M_\theta > 0\}$ for the binding parameters and $E_{\mathrm{bind}} = \frac{1}{|B|}\sum_{\theta \in B} M_\theta$ for their average factor; since $0 \le M_\theta \le 1$ (Appendix~\ref{app:I}), $E_{\mathrm{sup}} = \frac{|B|}{|S|}\,E_{\mathrm{bind}} \le E_{\mathrm{bind}}$, with equality iff the method freezes nothing ($B = S$) or $E_{\mathrm{bind}} = 0$. Accounting only for the binding parameters can therefore only overstate the plasticity that is kept, never understate it.
+
+\subsection{Does matching the mean factor match the amount of learning?}\label{app:I.P}
+
+We measured it on the Split-MNIST rows. At sampled steps a probe records the update an arm applies and the update a plain optimizer step would have applied from the same parameters, state and gradients, with weight decay counted in both, and reports their norm ratio and their direction cosine. Over three seeds and ninety-six sampled steps, the masked arm and the uniform control were matched on the mean factor (0.507 against 0.496; paired difference 0.011, sd 0.023) and nearly matched on the norm of the applied update (0.484 against 0.505; paired difference -0.021, sd 0.074, whose sign flips across seeds). The mean factor tracks the size of the update closely here, with a correlation of 0.96 for the masked arm. The direction is where the two differ: the uniform control is a near-pure rescale of the native step (cosine 0.989), while a per-unit mask rotates it (0.773 for the masked arm and 0.769 for the random mask). The control therefore matches the amount of plasticity but not the direction of the update, and the plasticity term of Section~\ref{sec:3.3} is a difference in amount that also carries a change of direction. The rotation is generic to per-unit masks, so the selection contrast, masked against random, has it on both sides; that is the one contrast this measurement leaves untouched. This measurement is exploratory: one host, three seeds.
 
 \subsection{Why the mask acts on the optimizer update}\label{app:I.1}
 
@@ -28,7 +58,7 @@ The contract has its own unit tests. They check, among others, that:
 \begin{itemize}
 \item AdamW with an all-one mask matches native AdamW;
 \item a zero mask blocks both the gradient and the weight-decay update;
-\item a fractional mask scales the final preconditioned AdamW update, and the SGD momentum and decay update, by the mask value (the body's ``$M = 0.1$ yields a tenth of the native update'');
+\item a fractional mask scales the final preconditioned AdamW update, and the SGD momentum and decay update, by the mask value ($M = 0.1$ yields a tenth of the native update);
 \item the default policy masks the Adam moment state, while the alternative keeps the moments of a blocked parameter;
 \item the factorised mask protects rows and columns, and a hard factorised mask freezes the protected rows and columns exactly;
 \item registering a masked module applies the mask exactly once, and a failed registration leaves the optimizer unchanged;
