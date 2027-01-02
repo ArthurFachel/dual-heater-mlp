@@ -6,6 +6,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+RAW_RESULTS = Path("/mnt/B-SSD/fachel")
+if not RAW_RESULTS.is_dir():
+    pytest.skip(f"raw experiment results not available at {RAW_RESULTS}", allow_module_level=True)
+
 _spec = importlib.util.spec_from_file_location("icml_numbers", ROOT / "scripts" / "icml_numbers.py")
 n = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(n)
