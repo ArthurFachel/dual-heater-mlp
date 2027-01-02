@@ -195,6 +195,8 @@ def test_real_derived_arithmetic(entry):
 
 @pytest.mark.parametrize("entry", [e for e in _real_entries() if e.kind == "setting"], ids=lambda e: e.token)
 def test_real_settings_exist_in_source(entry):
+    if entry.formula.startswith("/mnt/") and not Path("/mnt/B-SSD/fachel").is_dir():
+        pytest.skip("source lives on the lab machine")
     assert c.setting_ok(entry, ROOT), f"{entry.token}: not found in {entry.formula}"
 
 
