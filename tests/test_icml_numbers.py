@@ -250,6 +250,13 @@ def test_t7_families(reg):
     assert reg["pm.prior.E085"]["p"] == pytest.approx(0.754)
 
 
+def test_heat_merge(reg):
+    _check(reg, "hm.uniform.fgt", -0.0241, -0.0380, -0.0102, 12, 15)
+    _check(reg, "hm.random.fgt", -0.0387, -0.0519, -0.0254, 15, 15)
+    _check(reg, "hm.exact.fgt", -0.0074, -0.0275, 0.0128, 8, 15)
+    _check(reg, "hma1.lorafa.faa", 0.0627, 0.0406, 0.0848, 14, 15)
+
+
 def test_pen2(reg):
     _check(reg, "pen2.ML.fgt", -0.0400, k=12, cnt=12)
     assert reg["pen2.ML.fgt"]["p"] == pytest.approx(0.00049)

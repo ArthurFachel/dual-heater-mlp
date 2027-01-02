@@ -5,7 +5,7 @@ Table~\ref{tab:closest} compares the methods closest to ours on the axes that de
 \begin{table}[t]
 \caption{The closest importance-based masking and parameter-isolation methods, and the controls each reports.}\label{tab:closest}
 \centering\footnotesize
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.5cm}}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X}
 \toprule
 method & importance criterion & granularity & mask & optimizer state masked & plasticity-matched control / random-mask control \\
 \midrule
@@ -14,6 +14,9 @@ HAT & learned gates over gradients & weights & hard & no & no (it uses parameter
 Piggyback & learned binary gates & weights & hard & no & no / no \\
 UPGD & first-order utility of each weight, from its gradient and value & weights & soft gate & no & no (it compares unconstrained learners and a variant without protection) / no \\
 AWARe & activation saliency & rows of a layer & hard on gradients & not reported & no / yes, random selection at the same protected ratio \\
+GateON & first-order utility of each unit, squared & units or weights & soft, through the learning rate & not reported & not reported / not reported \\
+Metaplastic BNN & magnitude of the hidden weight & weights & soft & not reported & no (it uses a learning-rate decay, with no reported matching) / yes, random importance factors \\
+FEGP & free energy of the model, over time & whole network & soft gate & not reported & yes, a constant rate equal to the time average / not applicable; it permutes the gains in time \\
 SPARS & stability-plasticity score & regions & not reported & no & no / no \\
 Random masks for LoRA & gradient attribution compared with random rows & rows of the LoRA up-projection & hard & no & no / yes, matched in density by construction \\
 LoRA-FA & structural choice, no score & whole matrices & hard freeze & no & no / no \\

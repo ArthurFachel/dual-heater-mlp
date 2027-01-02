@@ -3596,6 +3596,83 @@
   "tag": "E",
   "value": 2.4
  },
+ "hm.exact.faa": {
+  "hi": 0.058,
+  "k": 15,
+  "lo": 0.0232,
+  "n": 15,
+  "p": 6.104e-05,
+  "p_holm": 0.0001831,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge/analysis_preregistered.txt",
+  "tag": "C",
+  "value": 0.0406
+ },
+ "hm.exact.fgt": {
+  "hi": 0.0128,
+  "k": 8,
+  "lo": -0.0275,
+  "n": 15,
+  "p": 1.0,
+  "p_holm": null,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge/analysis_preregistered.txt",
+  "tag": "c",
+  "value": -0.0074
+ },
+ "hm.random.fgt": {
+  "hi": -0.0254,
+  "k": 15,
+  "lo": -0.0519,
+  "n": 15,
+  "p": 6.104e-05,
+  "p_holm": 0.0001831,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge/analysis_preregistered.txt",
+  "tag": "C",
+  "value": -0.0387
+ },
+ "hm.uniform.fgt": {
+  "hi": -0.0102,
+  "k": 12,
+  "lo": -0.038,
+  "n": 15,
+  "p": 0.03516,
+  "p_holm": 0.03516,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge/analysis_preregistered.txt",
+  "tag": "C",
+  "value": -0.0241
+ },
+ "hma1.lorafa.faa": {
+  "hi": 0.0848,
+  "k": 14,
+  "lo": 0.0406,
+  "n": 15,
+  "p": 0.0009766,
+  "p_holm": 0.001953,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge_a1/analysis_preregistered.txt",
+  "tag": "C",
+  "value": 0.0627
+ },
+ "hma1.lorafa.fgt": {
+  "hi": -0.0142,
+  "k": 13,
+  "lo": -0.0627,
+  "n": 15,
+  "p": 0.007385,
+  "p_holm": 0.007385,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge_a1/analysis_preregistered.txt",
+  "tag": "C",
+  "value": -0.0385
+ },
+ "hma1.magnitude.fgt": {
+  "hi": -0.0434,
+  "k": 15,
+  "lo": -0.0758,
+  "n": 15,
+  "p": 6.104e-05,
+  "p_holm": 0.0001831,
+  "source": "/mnt/B-SSD/fachel/dh-paper/results/heat_merge_a1/analysis_preregistered.txt",
+  "tag": "C",
+  "value": -0.0596
+ },
  "hs.c100.faa": {
   "hi": null,
   "k": 0,

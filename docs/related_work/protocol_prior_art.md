@@ -5,7 +5,7 @@
 > existe: impedir que o resultado da busca seja reinterpretado para preservar a
 > contribuição desejada.
 
-**Estado:** CONCLUÍDO em 28/09/2026. Veredito na última seção.
+**Estado:** CONCLUÍDO em 28/09/2026. Veredito na última seção, **revisto em 01/01/2027** (ver Adendo).
 **Bloqueia:** toda a redação do artigo, e a justificativa de QB-2.
 
 ---
@@ -157,3 +157,26 @@ página estava indisponível, então os abstracts foram lidos via resultados de 
 no texto integral. Os riscos residuais são: trabalho que use vocabulário completamente
 diferente para a mesma ideia, e trabalho muito recente ainda não indexado. Antes da
 submissão, vale uma passada em anais de CoLLAs e nos workshops de CL de NeurIPS/ICML.
+
+---
+
+## Adendo de 01/01/2027: a âncora enfraquece
+
+Uma nova busca achou trabalhos que o levantamento de setembro não cobriu. O texto acima
+fica como foi escrito; este adendo corrige a conclusão.
+
+| Trabalho | O que já faz | O que não faz |
+|---|---|---|
+| FEGP, Sawada e Tani ([2608.23000](https://arxiv.org/abs/2608.23000), ago/2026) | Compara o método com um LR constante igual à média temporal do LR efetivo e com os mesmos ganhos em outra ordem temporal | Não separa por unidade: o ganho é da rede inteira, no tempo |
+| Laborieux et al. ([Nat. Commun. 2021](https://doi.org/10.1038/s41467-021-22768-y)) | Compara com fatores de importância aleatórios e com decaimento de LR | Não relata pareamento por plasticidade medida |
+| GateON, Barry et al. ([2306.01690](https://arxiv.org/abs/2306.01690)) | Importância por neurônio `(x * dL/dx)^2` reduzindo o LR | Não encontramos controle uniforme pareado |
+| Perturb-and-Merge ([2505.22389](https://arxiv.org/abs/2505.22389), NeurIPS 2025) | Escala o update de cada tarefa antes do merge, com um coeficiente global | Não escolhe linhas por importância |
+
+O FEGP é aprendizado contínuo online e pareia pela taxa efetiva média medida. Pelo
+critério declarado antes da busca, isso derruba a versão ampla da âncora ("ninguém pareia
+por plasticidade medida em CL"). O que se sustenta é mais estreito: a **decomposição por
+unidade em plasticidade, forma e seleção, testada em várias arquiteturas**. O artigo passa
+a afirmar só isso.
+
+Do GateON foi lida a v1 do arXiv; a versão publicada em Neural Networks (2025) precisa ser
+conferida antes da submissão.

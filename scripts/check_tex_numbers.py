@@ -54,7 +54,7 @@ ALLOWLIST = Path("article/icml/numbers_allowlist.txt")
 NAT_KEYS = re.compile(r"^(t3a|f13|f2|f3|f1|f6|f9|x2x2s30|x2x2|q1)\.")
 # keys whose value/lo/hi are fractions (display multiplies by 100)
 FRACTION_KEYS = re.compile(
-    r"^(?:3b\.|3c\.|pen2\.|pm\.(?!lr_scale)|rc\.(?!time)"
+    r"^(?:3b\.|3c\.|hm\.|hma1\.|pen2\.|pm\.(?!lr_scale)|rc\.(?!time)"
     r"|bh\.(?:acq1|ret|acq2|faa)\.|f11\.(?:faa|fgt)\.|f12\.(?:ret|faa)\.(?:VA|SH|UN)\."
     r"|f1[4-8]\.mean\.|t3b\.mean_ret\.|f19\.mean_|t3c\.overlap\."
     r"|rd\.|rdp\.|rd50\.|hs\.c100\.faa\.(?:hard|soft)$|rank\.|churn\.)")
