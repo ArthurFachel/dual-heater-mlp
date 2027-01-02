@@ -649,7 +649,7 @@ _HP_NAME = {
     "warmup_ratio": "warm-up fraction", "max_grad_norm": "gradient clipping norm", "clip": "gradient clipping norm",
     "max_length": "maximum sequence length", "seq_len": "sequence length", "plasticity_mask_mode": "mask type",
     "importance_criterion": "importance criterion", "importance_decay": "importance decay", "hard": "mask type",
-    "families": "masked layers", "tokens": "token budget", "max_steps": "training steps", "grad_accum": "gradient accumulation steps",
+    "families": "masked layers", "tokens": "token budget", "grad_accum": "gradient accumulation steps",
     "warmup": "warm-up steps", "importance_seqs": "sequences for importance", "max_steps": "maximum steps",
     "eval_seqs": "evaluation sequences", "final_eval_seqs": "final evaluation sequences",
     "steps_per_task": "steps per task", "targets": "target plasticity", "precision": "precision",
@@ -902,7 +902,6 @@ def g_sw1() -> None:
     """Exploratory MLP budget x beta sweep. Every cell is read from the registry entries
     written by scripts/icml_numbers.py from dh-sweep-mlp/results/sw1_budget_sweep/analysis.txt, so the
     printed interval ends and seed counts match the number checker by construction."""
-    src = f"{L}/dh-sweep-mlp/results/sw1_budget_sweep/analysis.txt"
     for host, lab, betas in _SW1_HOSTS:
         rows = []
         for b in betas:
